@@ -754,10 +754,17 @@ export function applyEndAction(state: GameState, action: GameAction): GameState 
   return state;
 }
 
+/** Mission ids carry their faction as a whole token (`ta_heist`,
+ *  `sense_net_tip`). A substring rule read `vegas_stakeout` as `ta` (the
+ *  letters sit inside "stakeout") and `data_retrieval` / `first_contact` /
+ *  `armitage_infiltration` as `ta` as well — 4 of 6 "ta" missions were false,
+ *  which quietly discounted Info Market prices (2026-11-26 measurement). Exact
+ *  tokens keep the rule honest; a mission with no token belongs to nobody. */
 function getMissionFaction(missionId: string): FactionId | null {
-  if (missionId.includes("hosaka")) return "hosaka";
-  if (missionId.includes("maas")) return "maas";
-  if (missionId.includes("sense") || missionId.includes("net")) return "sense_net";
-  if (missionId.includes("ta")) return "ta";
+  const tokens = missionId.split("_");
+  if (tokens.includes("hosaka")) return "hosaka";
+  if (tokens.includes("maas")) return "maas";
+  if (tokens.includes("sense") || tokens.includes("net")) return "sense_net";
+  if (tokens.includes("ta")) return "ta";
   return null;
 }

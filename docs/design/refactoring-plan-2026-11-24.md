@@ -209,7 +209,7 @@ export function handlePreGameInput(host: PreGameHost, action: GameAction): boole
 | 3a-2 잔여 (라우터) | ⬜ | `draw` 라우터 본체 — 비트카드/런인트로 오버레이 · 비전투 런(matrix/ending/loot) · 전투 경로. 프레임마다 `this.state` 를 변이하고 `autosave()`·`syncPhase()` 를 호출하므로 **컨트롤러에 남기는 것이 맞다**(오너 확인 대상). |
 | 3a-3 런 수명주기 | ✅ `7703a69b` | `launchSelected`(60줄) · `handleContinue`(37) · `endRun`(15) · `startDungeonCrawl`(4) · `autosave`(13) · `noteRunFinished`(3) · `refreshSaveCache`(6) → `src/app/run_lifecycle.ts` (`RunLifecycleHost`, 265줄). 모듈명은 `startRun`/`continueRun`/`settleRun`/`autosaveRun`. `main.ts` **1,827 → 1,634줄**. 정규화 diff **7/7 동일**(유일한 차이: prettier 가 접은 두 호출의 **trailing comma** 2개). **소스-텍스트 테스트 3건이 위치에 묶여 있었다** → 공용 헬퍼 `tests/controller_source.ts` 신설(main.ts + `src/app/*` 를 한 덩어리로 읽는다)로 3건 수정, `growth_reveal` 은 `private` 접두사 고정도 함께 수정. 가드: e2e **106 pass** · vitest **239/4465** · 게이트 **9/9** · mutation **39/39**. |
 | 3a-4 입력 파이프라인 | ✅ `018cb754` | `constructor` 안의 `handler` 클로저(**289줄**) + `handleContractPrepInput`(27줄) + `SCREENS_WITH_INPUT` → `src/app/game_input.ts` (`GameInputHost`, 413줄). `main.ts` **1,634 → 1,265줄**. 정규화 diff **2/2 동일**(차이는 prettier 줄바꿈뿐). **남은 소스-텍스트 테스트 6건도 공용 헬퍼로 이관** → 이제 `src/main.ts` 를 직접 읽는 테스트는 **0건**. 유일한 명명된 차이: 생성자의 지역 `resetIdle()` → `host.idleSinceMs = Date.now()`(같은 문장). 가드: e2e **106 pass** · vitest **239/4465** · 게이트 **9/9** · mutation **39/39**. |
-| 3a-5 잔여 (루프·라우터) | ⬜ | `draw` 라우터(130줄) · `loop`/`start`/`stop`(113줄) · `syncPhase`/`resizeRenderer`/`applyAccessibilitySettings` · 접근자/E2E 훅 — **합성 루트 + 객체 수명주기**. 권고: 여기서 Stage 3a 종료(§7-6). |
+| 3a-5 잔여 (루프·라우터) | ✅ **종료 (2026-11-26)** | `draw` 라우터(130줄) · `loop`/`start`/`stop`(113줄) · 접근자/E2E 훅은 **합성 루트 + 객체 수명주기**라 컨트롤러에 남긴다(§7-6 결정). `main.ts` **1,265줄** = 생성/배선/프레임 라우팅 = 더 쪼갤 계층이 아니다. |
 | 4a `gridText` | ✅ | 중복 `gridText` **10벌 → 1벌** (`tests/view_fixtures.ts` 에 공용 추가). 3가지 파라미터 표기(4+3+3 파일)가 **본문은 완전 동일**이었다 → 이동 전 각 지역 본문을 정규화 비교해 **10/10 동작 동일**을 기계적으로 확인(테스트 약화 없음의 근거). `nav_index.test.ts` 는 `grid.get(x,y)` + 공백 패딩이라 **다른 함수** → 잔류. **`src/` 변경 0**(`git diff --name-only \| grep web/src` = 0) → e2e·mutation 은 재실행 대상이 아님. 가드: vitest **239/4465** · 게이트 **9/9**(`--tests`). |
 | 4b `loadDeck` | ✅ | **11벌 → 1벌** (`tests/view_fixtures.ts`, `count = 5` 기본값). 4가지 표기의 차이는 **캐스트 표기**·**반환 타입**·**`count` 파라미터 여부**뿐 → 가장 넓은 표기가 전부 포괄. 정규화 비교 **9개 완전 동일, 2개는 trailing comma 하나 차이**. 테스트 12 파일 **−138줄**. `src/` 변경 0. 가드: vitest **239/4465** · 게이트 **9/9**(`--tests`). |
 | 4c combat state | ⚠️ 측정 후 **합치지 않음** | 계획은 "**21벌**"로 셌지만 **이름이 같을 뿐 중복이 아니다**. 23개 정의를 전부 추출해 비교 → **23개 모두 본문이 다름**. 차이가 **하중을 받는다**: ICE `hp` 1 vs 50 · `tier` 1 vs 2 · `personality`/`skills` 유무 · 추가 상태 필드(`lastEnemyAttackMs`·`dixieLastAttackMs`·`dixiePlayerTurnsSinceAttack`·`skillCooldowns`·`unlockedAchievements`) · 프로그램 `cost` 0 vs 5 · 미션 `rewards` 10 vs 100 · 파라미터 모양(`overrides` vs `mutators` vs 스칼라) · 반환 타입. 통일하려면 ~8개 파라미터짜리 빌더가 되고 **각 테스트가 실제로 검사하는 값이 바뀐다** → Stage 0 의 "죽은 export 8개는 계보가 있어 보존" 과 같은 판단. |
@@ -233,10 +233,12 @@ balance/gear 골든 byte-identical · **mutation 39/39 KILLED**(리팩토링이 
    → **완료 (2026-11-25)**: 실측 **289줄**(예상 ~200 보다 컸다) → `src/app/game_input.ts`.
    `handleContractPrepInput`(27줄) · `SCREENS_WITH_INPUT` 도 함께. 라우터/루프와 달리
    **영속화를 하지 않는 계층**이라 깨끗하게 이동했다.
-6. **남은 컨트롤러 코어를 어떻게 볼 것인가** (2026-11-25) — `main.ts` 1,265줄 중
-   `constructor` ~90줄 · `draw` 라우터 130줄 · `loop` 113줄 · 접근자/E2E 훅 ~200줄.
-   권고: **여기서 Stage 3a 를 끝낸다.** 남은 것은 합성 루트(생성/배선)와 객체 수명주기다.
-7. **엔딩 7종 도달성** (2026-11-26) — 리팩토링 밖의 항목이지만 여기서 조사했다:
-   [`ending-reachability-2026-11-26.md`](./ending-reachability-2026-11-26.md).
-   32개 중 실플레이 도달은 **11개**(관측은 liberation 5 + control 최대 5).
-   **오너 결정**: 유지 / 게이트(권고 — 팩션 점수 50 도달 가능성을 먼저 측정) / 제거.
+6. ~~**남은 컨트롤러 코어를 어떻게 볼 것인가**~~ (2026-11-25)
+   → **해소 (2026-11-26)**: **Stage 3a 종료**. `main.ts` 1,265줄 중 `constructor` ~90줄 ·
+   `draw` 라우터 130줄 · `loop` 113줄 · 접근자/E2E 훅 ~200줄 — 남은 것은 합성 루트(생성/배선)와
+   객체 수명주기이므로 컨트롤러에 남긴다. 후속 리팩토링은 `main.ts` 분해가 아니라
+   **mutation anchor**(던전 크롤러·허브·대사 트리)와 기능 배선(extraEffect·AP/스킬)이다.
+7. ~~**엔딩 7종 도달성**~~ (2026-11-26) — [`ending-reachability-2026-11-26.md`](./ending-reachability-2026-11-26.md).
+   → **결정 D (2026-11-26)**: **유지 + 명시**. 21개 도달 불가 엔딩에 `UNREACHABLE (...)` 주석으로
+   이유를 적고, `it.fails` 트립와이어를 유지한다. 게이트 하향·점수 지속은 **밸런스 변경**이라
+   채택하지 않았다(Info Market 가격 · 런 시작 골든과 공유).

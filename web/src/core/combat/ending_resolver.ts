@@ -4,12 +4,21 @@
  * `EndingChoice` type is derived from this catalog, so the two cannot drift.
  *
  * Tier scope (ADR-0199 — single-mission-per-run MVP): of the six branches in
- * `resolveEnding`, four are reachable — HP = 0 (sacrifice), a finished contract
+ * `resolveEnding`, four can fire — HP = 0 (sacrifice), a finished contract
  * (liberation, ADR-0318), 5k+ credits (control), and the status_quo default.
  * The `requiresChoice` branch needs a choice system; it is out of this tier.
- * `requiresFaction` is reachable in principle (faction scores are live) but no
- * ending declares it yet. `tests/design_conformance.test.ts` enforces this
- * boundary.
+ * `requiresFaction` has never been declared, and the 2026-11-26 measurement
+ * (`npm run faction-reach`) shows naming it would not help alone: a 3-mission
+ * run reaches at most 20 reputation against a 50 gate.
+ *
+ * RESOLVER-LEVEL IS NOT PLAYER-VISIBLE. `resolveEnding` is called from one
+ * place — `applyTerminalLoot`, on contract completion — so in play only
+ * `liberation` and `control` reach the screen; death goes to the flatline
+ * screen instead (ADR-0263). 21 of the 32 endings are therefore unreachable,
+ * and each one carries an `UNREACHABLE (...)` comment naming why. See
+ * `docs/design/ending-reachability-2026-11-26.md` before wiring any of them.
+ * `tests/design_conformance.test.ts` keeps the faction gap as an `it.fails`
+ * tripwire: it flips the day someone declares a faction.
  *
  * ADR-0314: the control branch used to require hp > 75% as well. Measured on
  * 2330 endings, credits > 5000 and hp > 75% never co-occurred (260 and 419
@@ -48,6 +57,7 @@ export interface Ending {
 }
 
 const ENDING_DATA = [
+  // UNREACHABLE (status_quo): the terminal contract leg has missionsCompleted >= 3, so liberation wins the fallback
   {
     id: "arc1_wage_slave",
     arc: 1,
@@ -75,6 +85,7 @@ const ENDING_DATA = [
     descriptionEn: "The Finn noticed you. That's not always good.",
     descriptionKo: "핀이 눈여겨보았다. 그게 항상 좋은 것만은 아니다.",
   },
+  // UNREACHABLE (sacrifice): death shows the flatline screen and returns to the title — no ending screen (ADR-0263)
   {
     id: "arc1_cheap_death",
     arc: 1,
@@ -84,6 +95,7 @@ const ENDING_DATA = [
     descriptionEn: "You died for 800 credits. The Sprawl shrugged.",
     descriptionKo: "800 크레딧 위해 죽었다. 스프롤은 어깨를 으쓱했다.",
   },
+  // UNREACHABLE (status_quo): the terminal contract leg has missionsCompleted >= 3, so liberation wins the fallback
   {
     id: "arc1_data_miner",
     arc: 1,
@@ -102,6 +114,7 @@ const ENDING_DATA = [
     descriptionEn: "The first wall fell. More await.",
     descriptionKo: "첫 번째 벽이 무너졌다. 더 많은 벽이 기다린다.",
   },
+  // UNREACHABLE (sacrifice): death shows the flatline screen and returns to the title — no ending screen (ADR-0263)
   {
     id: "arc1_flatlined",
     arc: 1,
@@ -111,6 +124,7 @@ const ENDING_DATA = [
     descriptionEn: "Signal lost. Another ghost in the matrix.",
     descriptionKo: "신호 상실. 매트릭스의 또 다른 유령.",
   },
+  // UNREACHABLE (transcendence): no requiresChoice or requiresFaction declared — the resolver has no branch for this category
   {
     id: "arc2_ghost_dancer",
     arc: 2,
@@ -120,6 +134,7 @@ const ENDING_DATA = [
     descriptionEn: "You see the code behind the world.",
     descriptionKo: "세상 뒤의 코드가 보인다.",
   },
+  // UNREACHABLE (corruption): no requiresChoice or requiresFaction declared — the resolver has no branch for this category
   {
     id: "arc2_corporate_tool",
     arc: 2,
@@ -129,6 +144,7 @@ const ENDING_DATA = [
     descriptionEn: "T-A owns you now. The leash is invisible.",
     descriptionKo: "T-A가 네 소유주다. 가죽끈은 보이지 않는다.",
   },
+  // UNREACHABLE (exile): no requiresChoice or requiresFaction declared — the resolver has no branch for this category
   {
     id: "arc2_silent_runner",
     arc: 2,
@@ -156,6 +172,7 @@ const ENDING_DATA = [
     descriptionEn: "Dixie trusts you. That means something.",
     descriptionKo: "딕시가 신뢰한다. 그것은 무언가를 의미한다.",
   },
+  // UNREACHABLE (sacrifice): death shows the flatline screen and returns to the title — no ending screen (ADR-0263)
   {
     id: "arc2_flatlined_deep",
     arc: 2,
@@ -165,6 +182,7 @@ const ENDING_DATA = [
     descriptionEn: "Too deep. The current pulled you under.",
     descriptionKo: "너무 깊었다. 해류가 끌어내렸다.",
   },
+  // UNREACHABLE (status_quo): the terminal contract leg has missionsCompleted >= 3, so liberation wins the fallback
   {
     id: "arc2_status_quo",
     arc: 2,
@@ -175,6 +193,7 @@ const ENDING_DATA = [
       "You kept the lights on and your name out of the files. The city has bigger files to keep.",
     descriptionKo: "전등은 켜 두고 이름은 파일에 남기지 않았다. 도시에는 더 큰 파일이 있다.",
   },
+  // UNREACHABLE (transcendence): no requiresChoice or requiresFaction declared — the resolver has no branch for this category
   {
     id: "arc3_wintermute_agent",
     arc: 3,
@@ -184,6 +203,7 @@ const ENDING_DATA = [
     descriptionEn: "An AI chose you. You don't know why.",
     descriptionKo: "AI가 선택했다. 왜인지 모른다.",
   },
+  // UNREACHABLE (corruption): no requiresChoice or requiresFaction declared — the resolver has no branch for this category
   {
     id: "arc3_ta_insider",
     arc: 3,
@@ -193,6 +213,7 @@ const ENDING_DATA = [
     descriptionEn: "You know their secrets. They know yours.",
     descriptionKo: "그들의 비밀을 안다. 그들도 네 비밀을 안다.",
   },
+  // UNREACHABLE (status_quo): the terminal contract leg has missionsCompleted >= 3, so liberation wins the fallback
   {
     id: "arc3_neutrality",
     arc: 3,
@@ -220,6 +241,7 @@ const ENDING_DATA = [
     descriptionEn: "Freedom is worth any price. You're proving it.",
     descriptionKo: "자유는 어떤 대가라도 치를 가치가 있다. 증명하고 있다.",
   },
+  // UNREACHABLE (sacrifice): death shows the flatline screen and returns to the title — no ending screen (ADR-0263)
   {
     id: "arc3_sacrifice_play",
     arc: 3,
@@ -247,6 +269,7 @@ const ENDING_DATA = [
     descriptionEn: "You control the matrix. The matrix controls you.",
     descriptionKo: "매트릭스를 통제한다. 매트릭스가 널 통제한다.",
   },
+  // UNREACHABLE (exile): no requiresChoice or requiresFaction declared — the resolver has no branch for this category
   {
     id: "arc4_digital_exile",
     arc: 4,
@@ -256,6 +279,7 @@ const ENDING_DATA = [
     descriptionEn: "You left the meat behind. The flesh was always the weakness.",
     descriptionKo: "육체를 버렸다. 육체가 항상 약점이었다.",
   },
+  // UNREACHABLE (corruption): no requiresChoice or requiresFaction declared — the resolver has no branch for this category
   {
     id: "arc4_corporate_victory",
     arc: 4,
@@ -265,6 +289,7 @@ const ENDING_DATA = [
     descriptionEn: "T-A won. You helped. The credits are cold.",
     descriptionKo: "T-A가 이겼다. 네가 도왔다. 크레딧이 차갑다.",
   },
+  // UNREACHABLE (transcendence): no requiresChoice or requiresFaction declared — the resolver has no branch for this category
   {
     id: "arc4_ai_merger",
     arc: 4,
@@ -274,6 +299,7 @@ const ENDING_DATA = [
     descriptionEn: "You and the AI are one now. The boundary dissolved.",
     descriptionKo: "지금 넌 AI와 하나다. 경계가 사라졌다.",
   },
+  // UNREACHABLE (status_quo): the terminal contract leg has missionsCompleted >= 3, so liberation wins the fallback
   {
     id: "arc4_status_quo",
     arc: 4,
@@ -296,6 +322,7 @@ const ENDING_DATA = [
     descriptionKo:
       "기계를 부순 게 아니다. 그 탁자에 의자를 하나 샀다. 그 변화는 작고, 당신의 것이다.",
   },
+  // UNREACHABLE (transcendence): no requiresChoice or requiresFaction declared — the resolver has no branch for this category
   {
     id: "arc5_neuromancer",
     arc: 5,
@@ -314,6 +341,7 @@ const ENDING_DATA = [
     descriptionEn: "The Sprawl is different now. You made it so.",
     descriptionKo: "스프롤이 달라졌다. 네가 그렇게 만들었다.",
   },
+  // UNREACHABLE (sacrifice): death shows the flatline screen and returns to the title — no ending screen (ADR-0263)
   {
     id: "arc5_last_jockey",
     arc: 5,
@@ -323,6 +351,7 @@ const ENDING_DATA = [
     descriptionEn: "The last one. The one who mattered.",
     descriptionKo: "마지막. 중요한 그 한 명.",
   },
+  // UNREACHABLE (corruption): no requiresChoice or requiresFaction declared — the resolver has no branch for this category
   {
     id: "arc5_sprawl_slave",
     arc: 5,
@@ -332,6 +361,7 @@ const ENDING_DATA = [
     descriptionEn: "Free as a bird. In a golden cage.",
     descriptionKo: "새처럼 자유롭다. 황금 우리 안에서.",
   },
+  // UNREACHABLE (status_quo): the terminal contract leg has missionsCompleted >= 3, so liberation wins the fallback
   {
     id: "arc5_unknown",
     arc: 5,

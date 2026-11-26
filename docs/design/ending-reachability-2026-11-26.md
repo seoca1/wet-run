@@ -167,3 +167,21 @@ refactor. D leaves the catalog honest without spending a balance decision.
 5. Should the `it.fails` test at `design_conformance.test.ts:188` stay as the tracked divergence, or
    become an `it.todo` naming the measurement that would unblock it?
 
+## 10. Decision (2026-11-26)
+
+**D adopted — keep + annotate.** Each of the 21 unreachable endings now carries an
+`UNREACHABLE (...)` comment in `src/core/combat/ending_resolver.ts` naming the reason, and the
+module docstring separates **resolver-level** reachability from **player-visible** reachability.
+No gameplay value changed; the `it.fails` tripwire stays.
+
+The two probe findings were handled separately:
+
+| Finding | Resolution |
+|---|---|
+| `getMissionFaction` is substring-based (`vegas_stakeout` → `ta`) | **Fixed**: whole-token match. 4 of 6 "ta" missions were false awards (`vegas_stakeout`, `data_retrieval`, `first_contact`, `armitage_infiltration`); they now award nobody. `tests/mission_faction_rule.test.ts` pins the rule. balance/gear goldens reproduced **byte-identical** after the change. |
+| `maas` scores 0 on the Sprawl board (no mission id carries the token) | **Not fixed**: assigning a mission to `maas` is a content/design decision, not a mechanical one. Left as a known gap, recorded here. |
+
+Still open from §9: the gate bar (2), score persistence (3), death → ending (4), and whether the
+catalog is a promise or current content (1). All four are balance/design decisions.
+
+

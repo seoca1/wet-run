@@ -4621,3 +4621,13 @@ HP 만으로는 매끄러운 gradient 불가 (transition band ~117±1). gradient
 - **Stage 3a 종료 선언**: 잔여 `draw` 라우터·`loop`/`start`/`stop`·접근자는 합성 루트/객체 수명주기 → 컨트롤러에 남긴다. 계획 §6·§7-6 갱신.
 - **검증**: 러틴 **9/9**(`--tests`) · vitest **240/4467** · typecheck 0 · lint 0 error · mutation **39/39 KILLED** · 골든 byte-identical. e2e 는 `main.ts`/`src/app` 변경 0 이라 생략.
 - **함정 기록**: mutation 과 vitest 를 동시에 돌리면 소스 변이 중 테스트가 **거짓 실패 5건**을 낸다(순차 실행).
+
+## [2026-11-26] measurement | 중반 난이도 — 레버 식별 완료, encounter 축은 닫힘
+
+- **질문**: T6 착용 시 g3/g4 100%. ADR-0339 는 encounter cap 145 까지 올려도 동일하다까지만 확인했고 레버는 미상이었다.
+- **encounter 축 (12셀 + frontier 6셀)**: T6 g3 는 **모든 셀에서 100.0**, g4 최저 99.7. `MID`(g3≤95·g4≤90)는 100/300 셀에서 도달하지만 그때 bare 가 **34.5 / 10.5** — `BARE`(±3pp)를 10배 초과. 보간: T6 g4=90 은 bare g4 −32pp, T6 g3=95 는 bare g3 −30pp 를 요구한다. **두 기준은 동시에 만족 불가.**
+- **원인 분해**: T6 = `defense 4` · `iceResistance 4` · `hpBonus 10` · `shieldBonus 2` · `revive_once`(ADR-0332), 공격 기여 **0**. 각 겹을 단독으로 끄면 T6 은 100/99~97 이고, 셋을 동시에 끄면 **83.38/76.25 = bare 와 소수점까지 일치**(분해 완결 — 대조군). 즉 **중복 방어 3겹**이라 단일 레버가 먹히지 않았다.
+- **부수 발견**: 겹을 다 끄면 T4(88.21/84.53) > T6(83.38/76.25) — T4 는 `programPower 1` + `viral` 스킬로 공격을 준다. `MONOTONE` 은 "T6 방어 포화"일 때만 성립.
+- **권고 A(현행 유지)**: `CONTRACT_TARGETS` 는 bare 기준표이고 geared 캠페인도 trivial 하지 않다(74.8 / g5 33.9 / g6 21.7). B(등급별 장비 상한)는 중반에서 장비를 무의미하게 만들고 `MONOTONE` 을 깬다. C(bare 재기준화)는 골든 재기록 + ADR-0229 개정. **밸런스 상수 변경 0.**
+- **산출물**: `docs/design/mid-grade-2026-11-26.md` + 증거 CSV 6개 · 프로브 `web/scripts/mid_grade_grid.py` · `web/scripts/mid_grade_mitigation.py`.
+- **검증**: 러틴 **9/9**(`--tests`) · balance·gear 골든 **byte-identical** · 모든 프로브 `source restored: yes`.

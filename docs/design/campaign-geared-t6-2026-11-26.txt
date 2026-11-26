@@ -1,0 +1,61 @@
+
+> wetrun-web@0.1.0 campaign
+> tsx scripts/campaign_survival.ts --gear T6
+
+campaign survival — 3-mission contracts, 20 seeds x 33 start missions, carry on, cards "best", loot "value", gear "T6 master+zion"
+
+leg   reached   completed    of those reached
+  1       660         592    89.7%
+  2       592         540    91.2%
+  3       540         494    91.5%
+
+(per-leg rate is conditional on reaching that leg — later legs look
+ easier because their population is the survivors, not the whole set)
+contract finished (3/3): 494/660 =  74.8%
+mean credits at the end of a finished contract: 9257
+credits at a finished contract's end — p50 12540 · p75 16760 · p90 24030 · p95 27365 · max 29005
+
+control threshold sweep (ADR-0337) — shown control rate by CONTROL_WEALTH
+   12000    44.5%   (294/660 displayed endings)
+   14000    29.4%   (194/660 displayed endings)
+   15000    29.4%   (194/660 displayed endings)
+   16000    26.4%   (174/660 displayed endings)
+   17000    15.3%   (101/660 displayed endings)
+   18000     8.2%   (54/660 displayed endings)
+   20000     8.2%   (54/660 displayed endings)
+   22000     8.2%   (54/660 displayed endings)
+finished contracts the OLD order would have called control: 494/494 = 100.0%
+
+endings resolved under the CURRENT order (every leg, 660 resolutions):
+  liberation       440    66.7%
+  sacrifice        166    25.2%
+  control           54     8.2%
+
+leg completion by START grade (conditional on reaching that leg)
+  g1   leg1 100.0%   leg2 100.0%   leg3 100.0%
+  g2   leg1 100.0%   leg2 100.0%   leg3 100.0%
+  g3   leg1 100.0%   leg2 100.0%   leg3 100.0%
+  g4   leg1 100.0%   leg2 100.0%   leg3 100.0%
+  g5   leg1  71.7%   leg2  72.9%   leg3  64.9%
+  g6   leg1  71.7%   leg2  60.5%   leg3  50.0%
+(legs within a grade are equal when the grade's difficulty is attrition
+ (g4), and unequal when it is the fight itself (g5) — ADR-0319)
+
+by start grade (contract completion)
+grade  contracts  finished  rate   target  delta
+  1           40        40  100.0%   100.0%  +0.0
+  2          100       100  100.0%    90.9%  +9.1
+  3          140       140  100.0%    50.9%  +49.1
+  4          140       140  100.0%    61.4%  +38.6
+  5          180        61   33.9%     3.1%  +30.8
+  6           60        13   21.7%    20.3%  +1.4
+
+overall vs recorded target: 74.8% vs 46.4% (+28.4pp, tolerance 8pp)
+worst grade delta: +49.1pp — worst grade misses by 49.1pp
+
+NOTE (see ADR-0318 (e)/(f), ADR-0319, ADR-0339/0341): g4 contracts complete 100.0%
+ and g5 33.9%, while g3 completes 100.0%.
+ This row wears gear, so it is the runner ADR-0341 tuned against; the bare row is
+ the historical baseline and reads worse at the top by design.
+(node:1944) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)

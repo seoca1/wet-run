@@ -4612,3 +4612,12 @@ HP 만으로는 매끄러운 gradient 불가 (transition band ~117±1). gradient
 - **부수 발견 2건**: ① `maas` 는 스프롤 보드에서 **0**(어떤 미션 id 에도 "maas" 없음). ② 미션 팩션 규칙이 **부분문자열**이라 충돌한다 — `getMissionFaction` 이 `"ta"` 를 아무 데서나 매칭해서 **`vegas_stakeout` 이 `ta` 로 읽힌다**(*stakeout* 안에 "ta").
 - **권고 수정**: B/B′ 는 "싼 데이터 한 줄" 이 아니라 **밸런스 변경**(게이트를 내리면 Info Market 가격 티어 `TIER_MULTIPLIERS` 도 같이 움직이고, 점수를 유지하면 런 시작 골든이 움직인다) → **오너 영역**. 새 권고 **D = 유지 + 각 도달 불가 엔딩에 이유 명시 + 위 2건 수정**(게임플레이 변경 0). `it.fails` 테스트가 트립와이어가 된다.
 - **증거**: 게이트 **9/9**(`--tests`) · typecheck 0 · lint 0 error · `src/` 변경 **0**.
+
+## [2026-11-26] cleanup | P0 정리 — 엔딩 결정 D · 팩션 토큰 규칙 · geared 기준표 · Stage 3a 종료
+
+- **엔딩 결정 D 집행**: 21개 도달 불가 엔딩에 `UNREACHABLE (...)` 주석(선택 시스템 없음 / 팩션 미선언 / 사망 경로 없음 — 3종). `ending_resolver.ts` docstring 에 **리졸버 도달 ≠ 플레이어 가시** 명시(사망은 flatline 화면, ADR-0263). `it.fails` 트립와이어 유지.
+- **팩션 규칙 토큰화**: `getMissionFaction` 이 부분문자열 매칭이라 6개 중 4개를 오분류(`vegas_stakeout`·`data_retrieval`·`first_contact`·`armitage_infiltration` → `ta`) → Info Market 가격이 잘못 할인됐다. 토큰 일치로 수정. `tests/mission_faction_rule.test.ts` 신규(양성 3 + 음성 4). **balance·gear 골든 byte-identical**.
+- **geared 캠페인 기준표**: `npm run campaign -- --gear T6` → 전체 **74.8%**(bare 46.4%) · g3/g4 **100%** · g5 33.9% · g6 21.7% · control 8.2%. `CONTRACT_TARGETS` 는 **bare 유지** — 게이트를 geared 로 바꾸면 중반 난이도 문제가 가려진다. 산출물 `docs/design/campaign-geared-baseline-2026-11-26.md` + 원본 출력 `.txt`.
+- **Stage 3a 종료 선언**: 잔여 `draw` 라우터·`loop`/`start`/`stop`·접근자는 합성 루트/객체 수명주기 → 컨트롤러에 남긴다. 계획 §6·§7-6 갱신.
+- **검증**: 러틴 **9/9**(`--tests`) · vitest **240/4467** · typecheck 0 · lint 0 error · mutation **39/39 KILLED** · 골든 byte-identical. e2e 는 `main.ts`/`src/app` 변경 0 이라 생략.
+- **함정 기록**: mutation 과 vitest 를 동시에 돌리면 소스 변이 중 테스트가 **거짓 실패 5건**을 낸다(순차 실행).

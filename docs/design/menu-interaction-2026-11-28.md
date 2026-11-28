@@ -9,28 +9,33 @@
 ## 0. 한 줄
 
 목록을 **버리지 않고** 같은 목적지 레지스트리 위에 **사이버덱 셸 + 픽서 패킷**을 입힌다.
-기본 표면은 셸 하나, 목록은 폴백/테스트 표면으로 남긴다. 첫 릴리스는 **선행 수정 + 상황 요약**,
-셸은 그다음 슬라이스다.
+기본 표면은 셸 하나, 목록은 폴백/테스트 표면으로 남긴다. **목적지는 고정 인벤토리가 아니라
+"필요할 때 나타나는" 조건부 표면**으로 바꾼다. 던전 크롤은 메뉴 행에서 빼고 게임 안의 옵션 잡으로
+옮긴다. 첫 릴리스는 **선행 수정 + 상황 요약 + 조건부 노출**, 셸은 그다음 슬라이스다.
 
 ## 1. 지금 메뉴 (실측)
 
 ### 1.1 목적지 13개 · 4그룹
 
-| 그룹 | 목적지 | 표시 조건 | 현재 설명 키 |
-|---|---|---|---|
-| PLAY | CONTINUE | 저장 있음 | `menu.desc.continue` |
-| PLAY | NEW RUN | 항상 | `menu.desc.new_run` |
-| PLAY | FAR GRID | Arc 1 클리어 | `menu.desc.far_grid_hub` |
-| PLAY | DUNGEON CRAWL | 런 1회 종료 | `menu.desc.dungeon_crawl` |
-| PLAY | TUTORIAL | 튜토리얼 미완료 | `menu.desc.tutorial` |
-| WORKSHOP | CRAFT | 런 1회 종료 | `menu.desc.craft` |
-| WORKSHOP | EQUIPMENT | 런 1회 종료 | `menu.desc.equipment` |
-| ARCHIVE | HALL OF DEAD | 런 1회 종료 | `menu.desc.hall_of_dead` |
-| ARCHIVE | ENDINGS | 런 1회 종료 | `menu.desc.endings` |
-| ARCHIVE | STATS | 런 1회 종료 | `menu.desc.stats` |
-| SYSTEM | SETTINGS | 항상 | `menu.desc.settings` |
-| SYSTEM | HELP | 항상 | `menu.desc.help` |
-| SYSTEM | CREDITS | 항상 | `menu.desc.credits` |
+| 그룹 | 목적지 | 현재 표시 조건 | 구현 | 설명 키 |
+|---|---|---|---|---|
+| PLAY | CONTINUE | 저장 있음 | 구현 | `menu.desc.continue` |
+| PLAY | NEW RUN | 항상 | 구현 | `menu.desc.new_run` |
+| PLAY | FAR GRID | Arc 1 클리어 | 구현 | `menu.desc.far_grid_hub` |
+| PLAY | DUNGEON CRAWL | 런 1회 종료 | 구현 (독립 모드) | `menu.desc.dungeon_crawl` |
+| PLAY | TUTORIAL | 튜토리얼 미완료 | 구현 | `menu.desc.tutorial` |
+| WORKSHOP | CRAFT | 런 1회 종료 | 구현 | `menu.desc.craft` |
+| WORKSHOP | EQUIPMENT | 런 1회 종료 | 구현 | `menu.desc.equipment` |
+| ARCHIVE | HALL OF DEAD | 런 1회 종료 | **스텁** | `menu.desc.hall_of_dead` |
+| ARCHIVE | ENDINGS | 런 1회 종료 | **스텁** | `menu.desc.endings` |
+| ARCHIVE | STATS | 런 1회 종료 | **스텁** | `menu.desc.stats` |
+| SYSTEM | SETTINGS | 항상 | 구현 | `menu.desc.settings` |
+| SYSTEM | HELP | 항상 | **스텁** | `menu.desc.help` |
+| SYSTEM | CREDITS | 항상 | **스텁** | `menu.desc.credits` |
+
+> **스텁 5개**: `selectMenuOption`의 `default` 분기가 "coming soon in a future tier"만 출력한다.
+> 즉 런을 한 번 끝낸 플레이어에게 **아무것도 열지 않는 행 5개**를 보여주고 있다.
+> ADR-0315의 "열 것이 없으면 숨긴다" 원칙이 `runsFinished` 하나로 뭉뚱그려진 결과다.
 
 - 구현: `web/src/renderer/menu_main.ts` (`MENU_OPTIONS`, `visibleMenuOptions`, `renderMainMenu`).
 - 라우팅: `web/src/main.ts` (`selectMenuOption`, `visibleMenu`, `normalizeMenuSelection`).
@@ -109,15 +114,90 @@
 
 **같은 목적지 레지스트리**를 공유한다. 셸은 표현이고, 목록은 폴백이다.
 
-1. **레지스트리**: 13개 목적지에 안정 ID, 라벨, 단축키, 설명, 라우트, 표시 조건을 부여.
+1. **레지스트리**: 13개 목적지에 안정 ID, 라벨, 단축키, 설명, 라우트, **조건부 표시 predicate**를 부여.
 2. **상황 요약**: 저장 상태, 크레딧/평판, 마지막 접촉, 추천 다음 수.
 3. **셸 스킨**: 상태 텍스트 + 선택 가능한 프롬프트. 정적, 타이핑 효과 없음.
 4. **픽서 패킷**: 결정적 메시지 1개. 상태 기반 소수 라인. 유틸리티는 항상 보임.
 5. **콜드오픈**: 2–3개, 건너뛸 수 있는 변형. 마일스톤 키.
 6. **베테랑 속도**: 마지막 목적지 기억, 직접 단축키, 이어하기/미션 선택까지 키 입력 측정.
+7. **조건부 노출**: 목적지는 "지금 제공할 것이 있을 때"만 보인다. 스텁은 숨긴다.
+   던전 크롤은 메뉴에서 빼고 게임 안 옵션 잡으로 옮긴다(§4-b).
 
 **미션 선택은 이번 범위에서 바꾸지 않는다.** 계약 보드는 후속 슬라이스.
 **런 루프는 건드리지 않는다.** 메뉴는 `screen === "menu"`일 때만 그린다.
+
+## 4-b. 옵션은 필요할 때 나타난다 (오너 제안)
+
+**원칙**: 메뉴는 기능 인벤토리가 아니라 **지금 쓸 수 있는 것의 목록**이다. 목적지는
+"런을 한 번 끝냈는가"가 아니라 **지금 그 목적지가 제공할 것이 있는가**로 나타난다.
+
+### 4-b.1 현재 게이팅의 문제
+
+- `runsFinished > 0` 하나로 CRAFT·EQUIPMENT·HALL·ENDINGS·STATS·DUNGEON을 한꺼번에 연다.
+- 그중 **5개는 스텁**이다. 플레이어는 "열었는데 아무것도 없는" 행을 보게 된다.
+- CRAFT·EQUIPMENT는 재료/장비가 없어도 열린다. 열어보면 빈 화면이다.
+- DUNGEON CRAWL은 게임 세계 밖의 독립 모드다. 메뉴에 있으면 "게임의 일부"가 아니라
+  "별도 앱"으로 읽힌다.
+
+### 4-b.2 목적지별 "필요" 정의
+
+| 목적지 | 나타나는 조건 | 상태 출처 | 비고 |
+|---|---|---|---|
+| CONTINUE | 저장이 있다 | `saveMetaCache` | 현재와 동일 |
+| NEW RUN | 항상 | — | 핵심 행동 |
+| FAR GRID | Arc 1 클리어 | `farGridUnlockedCache` | 현재와 동일 |
+| TUTORIAL | 튜토리얼 미완료 | `isTutorialCompleted` | 현재와 동일 |
+| CRAFT | 만들 수 있는 레시피가 있다 (재료 ≥ 1 또는 구매 가능) | `inventory`, `recipes` | 빈 작업대 숨김 |
+| EQUIPMENT | 소유 장비 중 장착되지 않은 것이 있다 | `ownedEquipment`, `equipmentLoadout` | 빈 장비 숨김 |
+| HALL OF DEAD | 사망한 자키가 1명 이상 기록됐다 | 저장 슬롯/새 키 | **스텁이면 숨김** |
+| ENDINGS | 도달한 엔딩이 1개 이상이다 | `wetrun_last_run` | **스텁이면 숨김** |
+| STATS | 끝낸 런이 1회 이상이다 | `runsFinished` | **스텁이면 숨김** |
+| SETTINGS | 항상 | — | 시스템 |
+| HELP | 구현된 경우 항상 | — | **스텁이면 숨김** |
+| CREDITS | 구현된 경우 항상 | — | **스텁이면 숨김** |
+| DUNGEON CRAWL | **메뉴에서 제거** | — | 게임 안 옵션 잡으로 이동 |
+
+**스텁은 목록에 올리지 않는다.** "곧 제공"은 약속이 아니라 인벤토리 오염이다. 구현된 것만
+보여주고, 새 기능이 생기면 그때 나타난다.
+
+### 4-b.3 던전 크롤을 게임 안 옵션으로
+
+| 안 | 어디서 | 비용 | 장점 | 위험 |
+|---|---|---|---|---|
+| **A. 픽서 사이드 잡** | 메뉴/미션 보드에서 "옛 서버 크롤" 제안 | 낮음 | 기존 크롤 코드 재사용, 메뉴 행 제거 | 여전히 메뉴에서 시작하면 "별도 모드" 느낌 |
+| **B. 계약의 한 다리** | 3미션 계약 중 1개를 크롤로 | 중간 | 게임 루프에 진짜로 결합 | 계약/엔딩 규칙과 충돌 |
+| **C. 인런 다이버전** | 허브/매트릭스에서 사이드로 진입 | 중간~높음 | 가장 자연스러운 "옵션 요소" | 화면 전환/상태 저장 복잡 |
+
+**권고**: **A로 시작**하고, B를 목표로 둔다. A는 `startDungeonCrawl`을 메뉴 라우트에서 떼어
+`menuCrawlOffer(profile)`가 true일 때만 픽서 패킷/보드에 명령으로 노출한다. B는 계약 다리로
+편입하는 별도 ADR.
+
+**A의 조건 예시**: 저장이 없고, `runsFinished ≥ 1`이고, 마지막 런이 사망이 아닐 때.
+또는 재료가 부족할 때. "지금 크롤이 제공할 것(부품/데이터)이 있을 때"만.
+
+### 4-b.4 발견 가능성
+
+조건부 노출의 최대 위험은 **있는 줄 모르는 기능**이다. 완화 3가지:
+
+1. **픽서가 알린다**: 새 목적지가 열리면 패킷이 한 줄로 말한다. ("작업대가 열렸어. 부품이 쌓였어.")
+2. **SYSTEM 그룹은 항상**: SETTINGS는 항상, HELP/CREDITS는 구현된 경우 항상. 스텁은 숨긴다.
+3. **변화 표시**: 새로 열린 목적지에 `NEW` 마커를 1회 붙인다. 읽음 상태는 localStorage 1키.
+
+### 4-b.5 빈 메뉴 위험
+
+새 프로필은 메뉴를 건너뛰므로 빈 메뉴가 없다. 복귀 플레이어는 항상 CONTINUE 또는 NEW RUN이 있다.
+시스템 그룹이 있으므로 최소 2–3행은 보장된다. 그래도 **0행이 되는 조합**은 테스트로 금지한다.
+
+### 4-b.6 상태 의존성
+
+| 상태 | 출처 | 슬라이스 |
+|---|---|---|
+| 마지막 런 결과 (엔딩/사망/자키/등급) | 새 키 `wetrun_last_run` | 0b |
+| 재료 총량 | `inventory`/`prep_wallet` | 0b |
+| 소유 장비/장착 | `owned_equipment`, `equipment_store` | 0b |
+| 사망 자키 수 | 저장 슬롯 또는 새 키 | 0b (HALL 구현 시) |
+| 도달 엔딩 | `wetrun_last_run` | 0b |
+| 크롤 제공 여부 | 순수 함수 `menuCrawlOffer(profile)` | 3b |
 
 ## 5. 와이어프레임
 
@@ -175,6 +255,11 @@
 ║                              ║
 ╚══════════════════════════════╝
 ```
+
+> **이 예시는 전체 노출 상태다.** 조건부 노출(§4-b)이 켜지면 DUNGEON CRAWL과 스텁 5개가
+> 빠지고, CRAFT/EQUIPMENT는 재료/장비가 있을 때만 남는다. 예: `CONTINUE / NEW RUN / CRAFT /
+> EQUIPMENT / SYSTEM` + 필요 시 `SIDE JOB: CRAWL`. 행이 줄어도 셸의 골격(상태 → 패킷 →
+> 팔레트 → 상세 → 푸터)은 같다.
 
 ### 5.2 40×60 — 셸 (설명 인라인)
 
@@ -343,12 +428,18 @@ export function menuNextPhase(phase, action, profile): MenuPhase;
 | fixture | 저장 상태 | 보이는 목적지 | 추천 | 패킷/콜드오픈 |
 |---|---|---|---|---|
 | `fresh` | `hasPlayed=false` | (메뉴 건너뜀 → 자키 선택) | — | — |
-| `fresh-menu` | `hasPlayed=true`, 저장 없음, `runsFinished=0`, 튜토리얼 미완료 | NEW RUN, TUTORIAL, SETTINGS, HELP, CREDITS | NEW RUN | `first_return` |
-| `save` | 저장 있음, `runsFinished=1`, 튜토리얼 완료 | 13개 중 저장/해금 조건 충족 | CONTINUE | `resume` |
-| `dead` | 저장 없음, `runsFinished=1`, 마지막 결과=사망 | NEW RUN, DUNGEON, CRAFT, EQUIPMENT, HALL, ENDINGS, STATS, SYSTEM | NEW RUN | `after_death` |
-| `completed` | 저장 없음, `runsFinished=1`, 마지막 결과=엔딩 | 위와 동일 | NEW RUN | `after_ending` |
+| `fresh-menu` | `hasPlayed=true`, 저장 없음, `runsFinished=0`, 튜토리얼 미완료 | NEW RUN, TUTORIAL, SYSTEM | NEW RUN | `first_return` |
+| `save` | 저장 있음, `runsFinished=1`, 튜토리얼 완료 | CONTINUE, NEW RUN, SYSTEM + 조건 충족분 | CONTINUE | `resume` |
+| `save-materials` | 저장 + 재료 ≥ 1 | CONTINUE, NEW RUN, CRAFT, SYSTEM | CONTINUE | `resume` |
+| `save-gear` | 저장 + 미장착 장비 | CONTINUE, NEW RUN, EQUIPMENT, SYSTEM | CONTINUE | `resume` |
+| `dead` | 저장 없음, `runsFinished=1`, 마지막=사망 | NEW RUN, SYSTEM + 조건 충족분 | NEW RUN | `after_death` |
+| `completed` | 저장 없음, `runsFinished=1`, 마지막=엔딩 | NEW RUN, SYSTEM + 조건 충족분 | NEW RUN | `after_ending` |
+| `crawl-offer` | 저장 없음, `runsFinished=1`, 크롤 제공 | NEW RUN, SIDE JOB: CRAWL, SYSTEM | SIDE JOB: CRAWL | `crawl_offer` |
 | `far_grid` | `farGridUnlocked=true` | FAR GRID 포함 | CONTINUE 또는 NEW RUN | `orbit` |
 | `corrupt` | 잘못된 JSON | 기본값 | NEW RUN | `first_return` |
+
+> `SYSTEM` = 설정(+구현된 도움말/크레딧). 스텁은 여기에도 올리지 않는다.
+> `dead`/`completed`의 "조건 충족분"은 재료/장비/기록이 있을 때만 붙는다.
 
 **테스트 원칙**: 프로즈를 검증하지 않는다. **선택 결과**(어떤 패킷 ID가 선택됐는지, 어떤 목적지가 보이는지, 어떤 목적지가 추천됐는지)를 검증한다.
 
@@ -358,14 +449,17 @@ export function menuNextPhase(phase, action, profile): MenuPhase;
 |---|---|---|---|---|---|
 | **0a** | 컴팩트 폭 가드 | `renderer/menu_main.ts`, `tests/adr0300_*` | `[32,50]` 추가 | 32×50 절단 0. 설명은 선택 항목만 하단 1줄 | 낮음 |
 | **0** | 목적지 레지스트리 | `renderer/menu_registry.ts` (신규), `menu_profile.ts` (신규) | 단위 | 13개 ID·순서·표시 조건이 현재와 동일. 시각 변화 0 | 낮음 |
+| **0b** | 조건부 노출 | `menu_profile.ts`, `menu_registry.ts`, `menu_main.ts` | 단위 + fixture 10종 | 스텁 5개 숨김. 재료/장비/기록 조건 동작. 0행 조합 금지 | 중간 |
 | **1** | 상황 요약 + 추천 | `menu_main.ts`, `main.ts`, `pre_game_input.ts` | 단위 + e2e 4 프로필 | 추천 목적지 정확. 32/40 절단 0. 저장 메타 표시 | 낮음 |
-| **2** | 셸 스킨 | `menu_shell.ts` (신규), `pre_game_render.ts`, `main.ts` | 단위 + e2e + ADR-0300 | 32/40/60/80 절단 0. 13개 라우트 동일. ESC 동작 유지 | 중간 |
+| **2** | 셸 스킨 | `menu_shell.ts` (신규), `pre_game_render.ts`, `main.ts` | 단위 + e2e + ADR-0300 | 32/40/60/80 절단 0. 라우트 동일. ESC 동작 유지 | 중간 |
 | **3** | 픽서 패킷 | `menu_fixer.ts` (신규), `run_lifecycle.ts` (결과 1줄) | 단위 + e2e | 결정적 선택. 같은 라우트. 반복/소비 규칙 | 중간 |
+| **3b** | 던전 크롤 통합 | `main.ts` 라우트 제거, `menu_crawl_offer.ts` (신규), `screen_input.ts` | 단위 + e2e | 메뉴에서 사라짐. 조건 충족 시 사이드 잡으로만 등장 | 중간 |
 | **4** | 콜드오픈 | `menu_cold_open.ts` (신규) | 단위 + e2e | 선택과 표현 분리. 건너뛰기 동일 상태. 재생 1회 | 중간 |
 | **5** | 베테랑 속도 | `main.ts`, `menu_profile.ts` | e2e | 이어하기/미션 선택까지 키 입력 측정 | 낮음 |
 
-**첫 릴리스 권고**: **0a + 0 + 1**. 시각 변화는 작지만(상황 요약/추천), 컴팩트 결함을 고치고
-레지스트리를 만든다. 셸(2)은 그 위에 올린다. 3–4는 오너 리뷰 후.
+**첫 릴리스 권고**: **0a + 0 + 0b + 1**. 컴팩트 결함을 고치고, 레지스트리를 만들고,
+**필요할 때만 나타나는 목록**으로 바꾼다. 셸(2)은 그 위에 올린다. 던전 통합(3b)은
+크롤 제공 조건이 정해진 뒤. 3–4는 오너 리뷰 후.
 
 **0a의 최소 수정**: `cols < 40`이면 인라인 설명을 생략하고, 선택 항목의 설명만 하단 1줄에 그린다.
 셸의 레이아웃과 같은 원리라 2에서 재사용된다.
@@ -375,13 +469,16 @@ export function menuNextPhase(phase, action, profile): MenuPhase;
 | # | 질문 | 선택지 | 권고 |
 |---|---|---|---|
 | 1 | 기본 표면 | 셸 / 목록 / 둘 다 | **셸** (목록은 폴백) |
-| 2 | 첫 릴리스 범위 | 0a+1 / +2 / +3 | **0a+0+1** |
+| 2 | 첫 릴리스 범위 | 0a+1 / +0b / +2 | **0a+0+0b+1** |
 | 3 | 픽서 톤 | 건조한 계약 / 캐릭터 / 유머 | **건조한 계약** (스프롤 톤) |
 | 4 | 콜드오픈 | 넣음 / 나중 / 안 넣음 | **나중** (2 이후) |
 | 5 | 마지막 런 결과 저장 | 새 키 1개 / 저장 슬롯에 포함 / 안 함 | **새 키 1개** |
 | 6 | 커서 기억 | 세션 내 / 영구 / 추천 고정 | **세션 내** |
 | 7 | 미션 선택 | 이번 범위 / 후속 | **후속** |
 | 8 | 텍스트 | EN만 / EN+KO | **EN+KO** (i18n 키 유지) |
+| 9 | 던전 크롤 통합 지점 | 픽서 사이드 잡 / 계약 다리 / 인런 다이버전 | **픽서 사이드 잡** (A) → 계약 다리(B) 목표 |
+| 10 | 스텁 5개 처리 | 숨김 / 최소 구현 / 유지 | **숨김** (구현 시 등장) |
+| 11 | 조건부 노출 범위 | 콘텐츠만 / 시스템 포함 | **콘텐츠만** (SYSTEM은 항상) |
 
 ## 10. 실패 모드 3개
 
@@ -416,12 +513,16 @@ export function menuNextPhase(phase, action, profile): MenuPhase;
   비판의 핵심(상태 수준 방향 부재)은 여전히 유효하다.
 - Manus의 후속 3개(와이어프레임, 상태 전이, fixture)는 이 문서 §5–§7에 반영했다.
 
+**오너 추가 (Manus 리뷰 이후)**: 조건부 노출(§4-b)과 던전 크롤 통합은 리뷰 이후 제안이라
+Manus 판정에 포함되지 않았다. 리뷰의 "레지스트리 canonical" 원칙과 충돌하지 않는다 —
+predicate가 레지스트리에 들어가고, 셸은 그 결과를 그린다.
+
 ## 12. 다음 단계
 
-1. 오너가 §9의 1–2번을 정한다.
-2. 정해지면 ADR 초안(다음 번호) + 슬라이스 0a/0 착수.
+1. 오너가 §9의 1–2번(표면/범위)과 9–11번(던전 통합/스텁/조건부 범위)을 정한다.
+2. 정해지면 ADR 초안(다음 번호) + 슬라이스 0a/0/0b 착수.
 3. 슬라이스 1 후 스크린샷 4장(32/40/80, 저장/사망)으로 리뷰.
-4. 셸(2) 승인 후 3–4.
+4. 셸(2) 승인 후 3–4. 던전 통합(3b)은 크롤 제공 조건이 정해진 뒤.
 
 ## 부록 A — 측정 재현
 

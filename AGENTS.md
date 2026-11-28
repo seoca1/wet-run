@@ -30,7 +30,7 @@
 3. 위키 페이지에 원문 인용 추가 (가능하면)
 4. 검증 (게이트) — 도구 지도·신뢰 등급: [`docs/design/verification-framework.md`](./docs/design/verification-framework.md)
    (ADR-0333~0336). **단일 러틴**으로 한 번에 돈다:
-   `python3 scripts/wet_run_verify.py --full` — 게이트 9종(balance·gear·tests·audit·doc_claims·prose·briefings·links·lang)
+   `python3 scripts/wet_run_verify.py --full` — 게이트 11종(balance·gear·format·tests·audit·doc_claims·prose·briefings·links·lang·e2e)
    + 격리 advisory Jev, 실패 시 exit 1. `--log` 를 주면 `log.md` 에 `[YYYY-MM-DD] verify | …` 한 줄을 남긴다.
    밸런스를 움직였으면 러틴의 `balance:check` 가 잡는다 — 의도된 변경이면 `npm run balance:golden` 으로 재기록.
    Jev 는 **advisory**(로컬·미보정)이며 게이트가 아니다.
@@ -183,7 +183,7 @@ npm run balance:golden # 골든 재기록 (의도된 밸런스 변경 시)
 npm run mutation       # mutation spike — 테스트가 상수 변이를 잡는지 (진단)
 
 cd ../..               # 워크스페이스 루트에서 — 단일 검증 러틴
-python3 scripts/wet_run_verify.py --full   # 게이트 9종 + advisory Jev, 실패 시 exit 1 (ADR-0335/0336)
+python3 scripts/wet_run_verify.py --full   # 게이트 11종 + advisory Jev, 실패 시 exit 1 (ADR-0335/0336)
 ```
 
 > **사전 알림 (2026-09-15 감사, 2026-09-19 해소)**: `tsc --noEmit`이 pristine HEAD에서 79개 strict-type 에러를 보고했음. 2026-09-19 세션에서 모두 해소 — 정확한 seed/grade 필드명 사용 (state.ts), 미커밋된 매트릭스 테스트 fallback 타입 좁히기 (matrix_ice_bug.test.ts), 그리고 데이터 경계의 런타임 검증 추가 (data_loaders.ts). 0개 에러.

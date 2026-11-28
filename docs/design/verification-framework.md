@@ -1,6 +1,6 @@
 # Wet-Run 검증 도구 (Verification Framework)
 
-> **버전**: 3.1.0 — 단일 진입점 `scripts/wet_run_verify.py` + 실 Jev · gear 골든 · prettier 게이트
+> **버전**: 3.3.0 — 단일 진입점 `scripts/wet_run_verify.py` + 실 Jev · gear 골든 · prettier 게이트(루틴 편입)
 > (ADR-0335/0336). 2.x 는 도구 인벤토리를 세운 버전(ADR-0333/0334).
 > **최종 업데이트**: 2026-11-19
 > **관련**: `docs/design/core_loop.md`, `docs/design/balance/`, `AGENTS.md` §3·§6,
@@ -24,7 +24,7 @@
 실패하면 **exit 1** 을 낸다. Jev 는 **advisory**(로컬·미보정, 게이트 아님).
 
 ```bash
-python3 scripts/wet_run_verify.py --full          # 게이트 8종 + advisory Jev + npm test
+python3 scripts/wet_run_verify.py --full          # 게이트 11종 + advisory Jev + npm test + e2e
 python3 scripts/wet_run_verify.py                 # 빠르게: npm test 제외, Jev 제외
 python3 scripts/wet_run_verify.py --full --log    # log.md 에 한 줄 기록
 ```
@@ -33,7 +33,9 @@ python3 scripts/wet_run_verify.py --full --log    # log.md 에 한 줄 기록
 |---|---|---|---|
 | 1 | balance | `npm run balance:check` (web) | ✅ |
 | 1b | gear | `npm run gear:check` (web) | ✅ |
+| 1c | format | `npm run format:check` (web) | ✅ |
 | 2 | tests | `npm test` (web, `--tests`/`--full`) | ✅ |
+| 2b | e2e | `npm run build` + `vite preview :5195` + Playwright (`--e2e`/`--full`) | ✅ |
 | 3 | audit | `scripts/audit_vault.py` (루트) | ✅ |
 | 4 | doc | `check_doc_claims.py` — AGENTS+README(전체)·ROADMAP(수치만) (wet_run) | ✅ |
 | 5 | prose | `check_no_novel_prose.py` (wet_run) | ✅ |
@@ -54,7 +56,7 @@ python3 scripts/wet_run_verify.py --full --log    # log.md 에 한 줄 기록
 | 서사 원장 | `python3 scripts/tools/import_briefings.py --check` (`Game/wet_run`) | 브리핑 원장 vs 게임 데이터·재현성 | 불일치 → exit 1 |
 | 프로젝트 링크 | `python3 scripts/tools/find_broken_links.py` (`Game/wet_run`) | wet_run docs 링크 (cross-project Fiction 포함) | broken > 0 → **exit 1** |
 | 혼용 감사 | `python3 scripts/mixed_language_audit.py` (루트) | **`*.md`** CJK 혼용 | 위반 > 0 — ⚠ 범위가 md 한정(§3-4) |
-| 단위/통합 | `cd web && npm test` | 리듀서·상태·데이터 계약 (4459) | 실패 > 0 |
+| 단위/통합 | `cd web && npm test` | 리듀서·상태·데이터 계약 (4470) | 실패 > 0 |
 | 밸런스 하네스 | `cd web && npm run balance` | **결정론적** 등급 곡선 (실 리듀서 구동) | 값 자체가 아니라 회귀는 §B 가 판정 |
 | 브라우저 e2e | `python3 scripts/wet_run_verify.py --e2e` (빌드 → `vite preview --host 127.0.0.1 :5195` → Playwright) 또는 `cd web && PLAYWRIGHT_BASE_URL=… npx playwright test` (+ `SOAK=1`/`STORY=1`) | 화면·조작·세이브·연출·VFX·터치 (**112 = desktop 54 + mobile 58, 2026-11-24 확인**) · soak 프리즈 0 · story | **러틴 플래그로 실행 가능**(`--e2e`, `--full` 포함) — 기본값은 여전히 수동(ADR-0340), smoke 는 배포 전용 |
 
@@ -86,7 +88,7 @@ python3 scripts/wet_run_verify.py --full --log    # log.md 에 한 줄 기록
 
 | 도구 | 상태 |
 |---|---|
-| `scripts/wet_run_verify.py` | 이제 **단일 진입점**이다(§0.5, ADR-0335) — 게이트 8종을 순서대로 돌리고 하나라도 실패하면 exit 1, Jev 는 advisory. 2.x 의 "연극"(하드코딩 p·수기 metrics) 문제는 ADR-0334 에서 제거됨. |
+| `scripts/wet_run_verify.py` | 이제 **단일 진입점**이다(§0.5, ADR-0335) — 게이트 11종을 순서대로 돌리고 하나라도 실패하면 exit 1, Jev 는 advisory. 2.x 의 "연극"(하드코딩 p·수기 metrics) 문제는 ADR-0334 에서 제거됨. |
 | ~~`web/src/game/metrics.json`~~ | **삭제됨**(ADR-0334). 2026-10-14 수기 stale 데이터, 소비자는 위 스크립트 하나뿐이었다. |
 | ~~`scripts/tools/audit_sprawl.py`~~ | **삭제됨**(ADR-0334). `sys.exit` 부재로 **항상 exit 0** — 실패할 수 없는 검사기는 게이트가 아니다. `find_broken_links.py` 와 중복. 고아 검사는 `audit_vault.py` 가 담당. |
 | ~~`web/scripts/balance_compare.ts`~~ | **삭제됨**(ADR-0333). 정규식이 harness 출력과 불일치 → 항상 "No regression". `npm run balance:compare` 는 `balance_baseline.ts --check --allow-improvement` 별칭. |
@@ -94,12 +96,13 @@ python3 scripts/wet_run_verify.py --full --log    # log.md 에 한 줄 기록
 ## 2. 실행 순서 (세션 마감 체크리스트)
 
 ```bash
-# 단일 명령 (루틴) — 게이트 8종 + advisory Jev, 실패 시 exit 1
+# 단일 명령 (루틴) — 게이트 11종 + advisory Jev, 실패 시 exit 1
 python3 scripts/wet_run_verify.py --full
 
 # 세부 게이트를 따로 돌릴 때
-cd Game/wet_run/web && npm run typecheck && npm run lint && npm test && npm run build
+cd Game/wet_run/web && npm run typecheck && npm run lint && npm run format:check && npm test && npm run build
 cd Game/wet_run/web && npm run balance:check      # 밸런스 golden (엄격)
+cd Game/wet_run/web && npm run gear:check         # 장비 golden
 cd Game/wet_run/web && npm run mutation           # 테스트 유효성 (진단)
 cd Game/wet_run     && python3 scripts/check_doc_claims.py \
   && python3 scripts/check_no_novel_prose.py \
@@ -107,6 +110,10 @@ cd Game/wet_run     && python3 scripts/check_doc_claims.py \
   && python3 scripts/tools/find_broken_links.py
 cd ../..            && python3 scripts/audit_vault.py \
   && python3 scripts/mixed_language_audit.py --root Game/wet_run --source
+
+# 릴리스 전 (루틴 밖 — 수동)
+cd Game/wet_run/web && npm run soak              # SOAK=1 전체 플레이 소크
+cd Game/wet_run/web && npm run smoke             # 배포 URL 대상 스모크
 ```
 
 ## 3. 알려진 커버리지 구멍 (Gaps)
@@ -119,19 +126,26 @@ cd ../..            && python3 scripts/audit_vault.py \
 - ~~prettier 미강제~~ → `.prettierrc.json`(printWidth 100) + **138 파일 정규화** + `ci.yml` format **게이트**.
 - ~~gear 골든 부재~~ → `gear.golden.json` + `gear:check` (러틴 1b 게이트).
 - ~~`wet_run_verify.py` 연극~~ → ADR-0334 재작성 → ADR-0335 단일 러틴.
+- ~~format 이 러틴 밖~~ → 2026-11-28 `1c format` 게이트 추가(`npm run format:check`). 13 파일 드리프트를 잡아냈다.
 
 **남음**
 1. **Jev 는 그래도 advisory** — 실 Jev 는 보정됐지만 이 러틴은 게이트로 쓰지 않는다(§6 자동화는 별도 판단).
 2. **e2e 는 수동** — 브라우저 + preview 서버가 필요해 러틴(`wet_run_verify.py`) 밖에 있다. `--e2e` 플래그로
    한 명령이 될 수 있다(후속). soak/story 드라이버는 코드가 화면/키를 바꾸면 **조용히 낡는다**(ADR-0340).
+   *2026-11-28 기준: `--e2e` 는 구현됐고 `--full` 에 포함된다. soak 는 여전히 수동.*
 3. **장비↔난이도 미해결** — T6 가 g5/g6 를 95/99 로(ADR-0341 Draft). bare 골든 재기록이 따른다.
 4. **g4 난이도 신호** — ADR-0339(Draft). 난이도 자체는 미변경.
-5. **mutation 기본 셋은 여전히 좁다** — combat 중심(`--tests` 확장, 다른 모듈로 확대).
+5. **mutation 기본 셋은 여전히 좁다** — combat 중심(`--tests` 확장, 다른 모듈로 확대). 2026-11-28 43 anchor.
 6. **골든 커버리지** — bare(balance) + 장비(gear)는 고정. 엔딩/캠페인은 진단 도구일 뿐 게이트가 아니다.
 7. **ROADMAP 은 수치만** — 역사 경로는 검사 밖(의도).
+8. **doc_claims 는 코드펜스 안 명령을 안 본다** — `FENCE.sub` 로 펜스를 지우고, 백틱 안 문자열은
+   공백이 있으면 경로로 보지 않는다. 그래서 `python3 scripts/...` 같은 명령형 죽은 참조는 통과한다.
+   (2026-11-28 확인: 문서의 게이트 수 드리프트를 이 검사기가 잡지 못했다.)
 
 ## 4. 변경 이력
 
+- 2026-11-28: **3.3.0** — `1c format` 게이트를 러틴에 편입(`npm run format:check`, CI parity).
+  편입 즉시 13 파일 드리프트를 잡아 정규화했다. 문서 게이트 수 8→11 정정, 테스트 수 4459→4470.
 - 2026-11-19 (b): **3.2.0 후속 4건** (ADR-0337~0341) — 엔딩 control 복원 · 계약 재료 carry · g4/장비 브리프 ·
   **브라우저 e2e 전수 실행 + soak 드라이버 동기화**.
 - 2026-11-19 (a): **3.1.0 후속 5건** (ADR-0336) — 실 Jev 우선 배선 · ROADMAP counts-only 검사 ·

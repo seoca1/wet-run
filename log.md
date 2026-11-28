@@ -4678,3 +4678,17 @@ HP 만으로는 매끄러운 gradient 불가 (transition band ~117±1). gradient
 - Manus lite 리뷰: `request-changes` — 레지스트리 canonical, 슬라이스 0–1 먼저, 셸은 정적. 그리드 가정(40×24)은 실제(32×50)와 달라 행 병목 판단은 과대평가.
 - **오너 제안 반영**: 목적지는 "필요할 때" 나타난다(§4-b). 던전 크롤은 메뉴 행에서 빼고 픽서 사이드 잡(A)으로 시작, 계약 다리(B)를 목표로.
 - 코드 변경 0. 오너 결정 대기: 기본 표면(셸), 첫 릴리스 범위(0a+0+0b+1), 던전 통합 지점(A/B/C).
+
+## [2026-11-28] feat(ui) | 메뉴 목적지는 필요할 때 나타난다 — ADR-0354 슬라이스 0a·0·0b·1
+
+- **레지스트리** `renderer/menu_registry.ts` 신규: 13 목적지의 ID·라벨·설명·그룹·`implemented`·`appears(profile)`.
+- **프로필** `renderer/menu_profile.ts` 신규: 저장·런 수·재료·미장착 장비·마지막 런 결과를 읽고 판정은 순수 함수.
+- **마지막 런** `core/state/last_run.ts` 신규: 사망/엔딩을 1건 기록(`wetrun_last_run`). `noteRunFinished` 가 결과를 넘긴다.
+- **조건부 노출**: 스텁 5개(HELP·CREDITS·HALL·ENDINGS·STATS) 숨김. 재료/장비/크롤 제공 조건 동작.
+- **던전 크롤**: 메뉴 행 제거 → SIDE JOB 그룹, `menuCrawlOffer(profile)` 일 때만.
+- **상황 요약 + 추천**: 저장/턴/마지막 런 한 줄, 추천 목적지 `*` 마커, 세션 1회 커서 시드.
+- **32×50 선행 수정**: 컴팩트에서 설명 인라인 제거 + 크롬 축약 → 잘림 0. `adr0300` 에 32×50 가드 추가.
+- **e2e**: `menu.spec.ts` 의 "stub renders Coming soon" → "stubs are not destinations" 계약으로 교체.
+- **vite.config.ts**: 손수 만든 `manualChunks` 가 `ui`/`game-core`/`story` 청크 사이에 순환을 만들어 부팅 TDZ 를 재발시켰다 → Rollup 자동 분할로 전환.
+- **equip_slots.ts**: `equipment ↔ loadout` 런타임 순환을 잎 모듈로 분리해 부팅 TDZ 를 고쳤다. `manualChunks` 를 되돌리면 즉시 재발.
+- **검증**: vitest 242/4486 · typecheck 0 · lint 0 error · 러틴 11/11 · e2e 106 passed/6 skipped.

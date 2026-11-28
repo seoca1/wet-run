@@ -17,135 +17,19 @@ import { t, type Language } from "../core/i18n";
 import { PALETTE } from "./palette";
 import { formatNavIndex } from "./nav_index";
 import { drawPanel, panelInnerRect, screenFrameRect, setInnerText, type PanelRect } from "./panel";
+import {
+  MENU_OPTIONS,
+  type MenuEntry,
+  type MenuOption,
+  visibleDestinations,
+  visibleMenuOptions,
+} from "./menu_registry";
+import { recommendedDestination, type MenuProfile } from "./menu_profile";
 
-export type MenuOption =
-  | "new_run"
-  | "continue"
-  | "settings"
-  | "craft"
-  | "equipment"
-  | "credits"
-  | "hall_of_dead"
-  | "help"
-  | "endings"
-  | "stats"
-  | "tutorial"
-  | "far_grid_hub"
-  | "dungeon_crawl";
-
-/** All 14 menu options, grouped, each with a one-line description.
- *
- * ADR-0315: the flat list of 14 was an enumeration the player could not read —
- * CRAFT, EQUIPMENT and STATS said nothing about what they do. Entries now carry
- * a `desc` and a `group`, and the renderer prints the group header and the
- * description, so the column is a set of choices rather than a list of words.
- * The order is still a flat index (digit keys and up/down are unchanged).
- */
-export interface MenuEntry {
-  readonly key: MenuOption;
-  /** i18n key for the label. */
-  readonly label: string;
-  /** i18n key for the one-line description. */
-  readonly desc: string;
-  readonly available: boolean;
-  /** i18n key for the group header printed ABOVE this entry (undefined =
-   * same group as the previous entry). */
-  readonly group?: string;
-}
-
-export const MENU_OPTIONS: ReadonlyArray<MenuEntry> = [
-  // PLAY
-  {
-    key: "continue",
-    label: "menu.continue",
-    desc: "menu.desc.continue",
-    available: true,
-    group: "menu.group.play",
-  },
-  { key: "new_run", label: "menu.new_run", desc: "menu.desc.new_run", available: true },
-  {
-    key: "far_grid_hub",
-    label: "menu.far_grid_hub",
-    desc: "menu.desc.far_grid_hub",
-    available: true,
-  },
-  {
-    key: "dungeon_crawl",
-    label: "menu.dungeon_crawl",
-    desc: "menu.desc.dungeon_crawl",
-    available: true,
-  },
-  { key: "tutorial", label: "menu.tutorial", desc: "menu.desc.tutorial", available: true },
-  // WORKSHOP
-  {
-    key: "craft",
-    label: "menu.craft",
-    desc: "menu.desc.craft",
-    available: true,
-    group: "menu.group.workshop",
-  },
-  { key: "equipment", label: "menu.equipment", desc: "menu.desc.equipment", available: true },
-  // ARCHIVE
-  {
-    key: "hall_of_dead",
-    label: "menu.hall_of_dead",
-    desc: "menu.desc.hall_of_dead",
-    available: true,
-    group: "menu.group.archive",
-  },
-  { key: "endings", label: "menu.endings", desc: "menu.desc.endings", available: true },
-  { key: "stats", label: "menu.stats", desc: "menu.desc.stats", available: true },
-  // SYSTEM
-  {
-    key: "settings",
-    label: "menu.settings",
-    desc: "menu.desc.settings",
-    available: true,
-    group: "menu.group.system",
-  },
-  { key: "help", label: "menu.help", desc: "menu.desc.help", available: true },
-  { key: "credits", label: "menu.credits", desc: "menu.desc.credits", available: true },
-] as const;
-
-/** What the menu knows about the player (ADR-0315).
- *
- * The menu grows with the player: an entry appears when it has something to
- * offer. A brand-new profile never even sees the menu (the boot goes straight
- * into a run), and the archive/workshop entries wait until a run has actually
- * been finished — otherwise they are rows that open onto nothing. */
-export interface MenuReveal {
-  /** A save exists, so CONTINUE has somewhere to go. */
-  readonly hasSave: boolean;
-  /** Far Grid is unlocked (Arc 1 cleared). */
-  readonly farGridUnlocked: boolean;
-  /** Runs finished at least once (deaths and endings both count). */
-  readonly runsFinished: number;
-  /** The tutorial has been completed. */
-  readonly tutorialCompleted: boolean;
-}
-
-/** The entries to show for this player, in display order. */
-export function visibleMenuOptions(reveal: MenuReveal): ReadonlyArray<MenuEntry> {
-  return MENU_OPTIONS.filter((opt) => {
-    switch (opt.key) {
-      case "continue":
-        return reveal.hasSave;
-      case "far_grid_hub":
-        return reveal.farGridUnlocked;
-      case "tutorial":
-        return !reveal.tutorialCompleted;
-      case "dungeon_crawl":
-      case "craft":
-      case "equipment":
-      case "hall_of_dead":
-      case "endings":
-      case "stats":
-        return reveal.runsFinished > 0;
-      default:
-        return true;
-    }
-  });
-}
+// The registry owns the destination table; this module owns the renderer.
+// Re-exported so every existing import path keeps working.
+export { MENU_OPTIONS, visibleDestinations, visibleMenuOptions };
+export type { MenuEntry, MenuOption };
 
 /** Rows an option block needs: one per entry plus one per group header. */
 export function menuBlockRows(options: ReadonlyArray<MenuEntry>): number {
@@ -172,17 +56,41 @@ export interface MainMenuLayout {
   readonly footerY: number;
 }
 
-/** Widest option row in any gating state, so the column never jumps. */
-function widestOptionRow(language: Language): number {
+/** Widest option row in any gating state, so the column never jumps.
+ *
+ * Compact grids (cols < 40) drop the inline description, so the widest row is
+ * just the label. The caller decides which form to centre on. */
+function widestOptionRow(language: Language, compact: boolean): number {
   const labelW = labelColumnWidth(language);
   // marker + space + [NN] + space (two-digit indices are the widest)
   const prefix = 5;
+  if (compact) return prefix + labelW + 2;
   let widestDesc = 0;
   for (const opt of MENU_OPTIONS) {
     widestDesc = Math.max(widestDesc, t(opt.desc, language).length);
   }
   const gated = Math.max(t("menu.no_save", language).length, t("menu.locked", language).length);
   return prefix + labelW + 1 + Math.max(widestDesc, gated) + 2;
+}
+
+/** Fit a string to a width without ever letting the grid clip it. */
+function fitText(text: string, width: number): string {
+  if (width <= 0) return "";
+  if (text.length <= width) return text;
+  if (width === 1) return "…";
+  return `${text.slice(0, width - 1)}…`;
+}
+
+/** One-line situation summary above the options (ADR-0315 slice 1). */
+function menuStatusLine(profile: MenuProfile, language: Language): string {
+  if (profile.hasSave) {
+    const turn = profile.saveMeta ? profile.saveMeta.turnCount + 1 : 1;
+    return `${t("menu.status.save", language)} · ${t("menu.status.turn", language)} ${turn}`;
+  }
+  if (profile.lastOutcome === "death") return t("menu.status.dead", language);
+  if (profile.lastOutcome === "ending") return t("menu.status.ended", language);
+  if (profile.runsFinished > 0) return t("menu.status.no_save", language);
+  return t("menu.status.fresh", language);
 }
 
 /** Compose the main menu inside a screen frame inset one cell from the grid
@@ -203,10 +111,12 @@ export function mainMenuLayout(
   const inner = panelInnerRect(grid, frame);
   const footerY = inner.y + inner.height - 2;
   const available = footerY - 1 - inner.y;
+  const compact = grid.width < 40;
   // 6 title rows + the option block + 3 footer/hint rows.
   const blockRows = 6 + menuBlockRows(options) + 3;
   const titleY = inner.y + Math.max(1, Math.floor((available - blockRows) / 2));
-  const optionsX = inner.x + Math.max(3, Math.floor((inner.width - widestOptionRow(language)) / 2));
+  const optionsX =
+    inner.x + Math.max(3, Math.floor((inner.width - widestOptionRow(language, compact)) / 2));
   return { frame, inner, titleY, optionsX, optionsY: titleY + 6, footerY };
 }
 
@@ -238,10 +148,14 @@ export function renderMainMenu(
   /** ADR-0315: the entries this player has unlocked. Defaults to all of them
    * so a caller that does not care about the reveal still works. */
   options: ReadonlyArray<MenuEntry> = MENU_OPTIONS,
+  /** ADR-0315 slice 1: the situation summary + recommended destination. */
+  profile?: MenuProfile,
 ): Grid {
   let grid = makeGrid(cols, rows);
   const layout = mainMenuLayout(grid, language, options);
   const { inner, titleY, optionsX, optionsY: startY, footerY } = layout;
+  const compact = cols < 40;
+  const recommended = profile ? recommendedDestination(profile) : null;
 
   // Title block
   const title = t("menu.title", language);
@@ -253,7 +167,7 @@ export function renderMainMenu(
     title,
     PALETTE.GREEN_NEON,
   );
-  const subtitle = t("menu.subtitle", language);
+  const subtitle = t(compact ? "menu.subtitle.compact" : "menu.subtitle", language);
   grid = setInnerText(
     grid,
     inner,
@@ -262,6 +176,19 @@ export function renderMainMenu(
     subtitle,
     PALETTE.GRAY_LIGHT,
   );
+
+  // Situation summary (ADR-0315 slice 1). One line between subtitle and divider.
+  if (profile) {
+    const status = fitText(menuStatusLine(profile, language), inner.width - 2);
+    grid = setInnerText(
+      grid,
+      inner,
+      Math.max(inner.x + 1, centredX(inner, status.length)),
+      titleY + 3,
+      status,
+      PALETTE.GRAY_LIGHT,
+    );
+  }
 
   // Divider
   const dividerWidth = Math.max(0, Math.min(inner.width - 2, 60));
@@ -276,6 +203,7 @@ export function renderMainMenu(
 
   // Options list — grouped, each entry with its one-line description so the
   // column reads as choices rather than a list of words (ADR-0315).
+  // Compact grids drop the inline description and show the selected one below.
   const labelW = labelColumnWidth(language);
   let row = startY;
   let lastRow = startY;
@@ -289,7 +217,8 @@ export function renderMainMenu(
       if (row >= footerY) break;
     }
     const isSelected = i === selected;
-    const marker = isSelected ? "▸" : " ";
+    const isRecommended = recommended !== null && opt.key === recommended;
+    const marker = isSelected ? "▸" : isRecommended ? "*" : " ";
     const num = formatNavIndex(i);
     const label = t(opt.label, language).padEnd(labelW);
     // Gating replaces the description with the reason, so the row still says
@@ -307,24 +236,49 @@ export function renderMainMenu(
     const fg = gated ? PALETTE.GRAY_DARK : isSelected ? PALETTE.GREEN_NEON : PALETTE.GRAY_LIGHT;
     const head = `${marker} ${num} ${label} `;
     grid = setInnerText(grid, inner, optionsX, row, head, fg);
-    grid = setInnerText(
-      grid,
-      inner,
-      optionsX + head.length,
-      row,
-      suffix,
-      gated ? PALETTE.GRAY_DARK : PALETTE.GRAY_MID,
-    );
+    if (!compact) {
+      const suffixX = optionsX + head.length;
+      const maxSuffix = inner.x + inner.width - suffixX;
+      grid = setInnerText(
+        grid,
+        inner,
+        suffixX,
+        row,
+        fitText(suffix, maxSuffix),
+        gated ? PALETTE.GRAY_DARK : PALETTE.GRAY_MID,
+      );
+    }
     lastRow = row;
     row += 1;
   }
 
+  // Compact: the selected destination's description, one line below the block.
+  if (compact && options[selected]) {
+    const sel = options[selected];
+    let desc = t(sel.desc, language);
+    if (sel.key === "continue" && !hasSave) desc = t("menu.no_save", language);
+    if (sel.key === "far_grid_hub" && !farGridUnlocked) desc = t("menu.locked", language);
+    const descRow = lastRow + 2;
+    if (descRow < footerY) {
+      const max = inner.x + inner.width - optionsX;
+      grid = setInnerText(grid, inner, optionsX, descRow, fitText(desc, max), PALETTE.GRAY_MID);
+    }
+  }
+
   // Continue hint sub-line (when save exists). Place below the option block.
-  if (hasSave && saveMeta) {
+  if (!compact && hasSave && saveMeta) {
     const hintRow = lastRow + 2;
     if (hintRow < footerY) {
       const hint = `→ ${saveMeta.missionId} (turn ${saveMeta.turnCount + 1})`;
-      grid = setInnerText(grid, inner, optionsX + 2, hintRow, hint, PALETTE.YELLOW_AMBER);
+      const max = inner.x + inner.width - (optionsX + 2);
+      grid = setInnerText(
+        grid,
+        inner,
+        optionsX + 2,
+        hintRow,
+        fitText(hint, max),
+        PALETTE.YELLOW_AMBER,
+      );
     }
   }
 
@@ -333,7 +287,15 @@ export function renderMainMenu(
     const msgRow = lastRow + 3;
     if (msgRow < footerY) {
       const msgX = Math.max(inner.x + 1, optionsX - 2);
-      grid = setInnerText(grid, inner, msgX, msgRow, statusMessage, PALETTE.YELLOW_AMBER);
+      const max = inner.x + inner.width - msgX;
+      grid = setInnerText(
+        grid,
+        inner,
+        msgX,
+        msgRow,
+        fitText(statusMessage, max),
+        PALETTE.YELLOW_AMBER,
+      );
     }
   }
 
@@ -343,7 +305,7 @@ export function renderMainMenu(
     inner,
     inner.x + 1,
     footerY,
-    t("menu.footer", language),
+    fitText(t(compact ? "menu.footer.compact" : "menu.footer", language), inner.width - 2),
     PALETTE.GRAY_DARK,
   );
   grid = setInnerText(
@@ -351,7 +313,7 @@ export function renderMainMenu(
     inner,
     inner.x + 1,
     footerY + 1,
-    t("menu.version", language),
+    fitText(t(compact ? "menu.version.compact" : "menu.version", language), inner.width - 2),
     PALETTE.GRAY_DARK,
   );
 

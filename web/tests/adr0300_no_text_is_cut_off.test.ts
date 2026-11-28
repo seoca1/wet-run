@@ -171,6 +171,15 @@ describe("ADR-0300 · main menu", () => {
     renderMainMenu(0, w, h, true, { missionId: "aleph_fragment", turnCount: 3 });
     expect(takeClippedText()).toEqual([]);
   });
+
+  // 2026-11-28: the compact phone grid is 32x50. The old menu cut 16 strings
+  // there because the test only looked at 40+ columns. The compact branch now
+  // drops the inline description and shortens the chrome.
+  it("draws nothing past the edge at 32x50 (compact phone)", () => {
+    takeClippedText();
+    renderMainMenu(0, 32, 50, true, { missionId: "aleph_fragment", turnCount: 3 });
+    expect(takeClippedText()).toEqual([]);
+  });
 });
 
 // ADR-0315: the jockey screen carries a tagline and a deck line per entry, and

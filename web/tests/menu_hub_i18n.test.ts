@@ -82,7 +82,7 @@ describe("renderMainMenu i18n — EN byte-identical", () => {
       "Gibson's Sprawl, as a roguelike",
     );
     expect(text).toContain("[2] NEW RUN");
-    expect(text).toContain("[4] DUNGEON CRAWL");
+    expect(text).toContain("[5] DUNGEON CRAWL");
     expect(text).toContain("[1] CONTINUE      (no save)");
     expect(text).toContain("[3] FAR GRID      (locked)");
     expect(text).toContain("[6] CRAFT");
@@ -122,7 +122,7 @@ describe("renderMainMenu i18n — KO", () => {
     );
     expect(text).toContain("[6] 제작");
     expect(text).toContain("[7] 장비");
-    expect(text).toContain("[4] 던전 크롤");
+    expect(text).toContain("[5] 던전 크롤");
     expect(text).toContain("↑↓: 이동 | ENTER: 선택 | ESC: 뒤로");
   });
 });

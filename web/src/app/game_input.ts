@@ -310,7 +310,7 @@ export function handleGameAction(host: GameInputHost, action: GameAction): void 
     host.matrixArrival = null;
     host.screen = "menu";
     host._message = RUN_COMPLETE_MESSAGE;
-    noteRunFinished(host);
+    noteRunFinished(host, "ending");
     host.persistQueue = host.persistQueue.then(() => refreshSaveCache(host)).catch(() => undefined);
     host.draw();
     return;
@@ -327,7 +327,7 @@ export function handleGameAction(host: GameInputHost, action: GameAction): void 
     host.matrixArrival = null;
     host.screen = "menu";
     host._message = FLATLINE_MESSAGE;
-    noteRunFinished(host);
+    noteRunFinished(host, "death");
     void refreshSaveCache(host);
     host.draw();
     return;

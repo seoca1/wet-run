@@ -32,6 +32,7 @@ const EN_TRANSLATIONS: Readonly<Record<string, string>> = Object.freeze({
   // ADR-0315: group headers + one-line descriptions, so the menu reads as
   // choices rather than a list of words.
   "menu.group.play": "PLAY",
+  "menu.group.side_job": "SIDE JOB",
   "menu.group.workshop": "WORKSHOP",
   "menu.group.archive": "ARCHIVE",
   "menu.group.system": "SYSTEM",
@@ -50,6 +51,18 @@ const EN_TRANSLATIONS: Readonly<Record<string, string>> = Object.freeze({
   "menu.desc.credits": "who made it",
   "menu.footer": "↑↓ move · ENTER pick · ESC back",
   "menu.version": "Tier 4 · v0.1.0 · ADR-0209 IDB",
+  // Compact grids (cols < 40) drop the inline description and shorten the
+  // chrome so nothing is clipped at 32x50.
+  "menu.subtitle.compact": "Sprawl roguelike",
+  "menu.footer.compact": "↑↓ · ENTER · ESC",
+  "menu.version.compact": "Tier 4 · v0.1.0",
+  // ADR-0315 slice 1: one-line situation summary.
+  "menu.status.save": "SAVE",
+  "menu.status.turn": "turn",
+  "menu.status.no_save": "NO SAVE",
+  "menu.status.fresh": "FRESH DECK",
+  "menu.status.dead": "LAST RUN: FLATLINE",
+  "menu.status.ended": "LAST RUN: ENDING",
 
   // Far Grid hub surface (ADR-0213 renderer: far_grid_hub.ts)
   "far_grid.header": "FAR GRID HUB",
@@ -135,6 +148,7 @@ const KO_TRANSLATIONS: Readonly<Record<string, string>> = Object.freeze({
   "menu.locked": "(잠김)",
   // ADR-0315
   "menu.group.play": "플레이",
+  "menu.group.side_job": "사이드 잡",
   "menu.group.workshop": "작업대",
   "menu.group.archive": "기록",
   "menu.group.system": "시스템",
@@ -153,6 +167,15 @@ const KO_TRANSLATIONS: Readonly<Record<string, string>> = Object.freeze({
   "menu.desc.credits": "만든 사람",
   "menu.footer": "↑↓: 이동 | ENTER: 선택 | ESC: 뒤로",
   "menu.version": "Tier 4 · v0.1.0 · ADR-0209 IDB",
+  "menu.subtitle.compact": "스프롤 로그라이크",
+  "menu.footer.compact": "↑↓ · ENTER · ESC",
+  "menu.version.compact": "Tier 4 · v0.1.0",
+  "menu.status.save": "저장",
+  "menu.status.turn": "턴",
+  "menu.status.no_save": "저장 없음",
+  "menu.status.fresh": "새 덱",
+  "menu.status.dead": "마지막 런: 사망",
+  "menu.status.ended": "마지막 런: 엔딩",
 
   // Far Grid hub surface (ADR-0213 renderer: far_grid_hub.ts)
   "far_grid.header": "FAR GRID 허브",

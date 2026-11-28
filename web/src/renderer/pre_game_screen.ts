@@ -3,6 +3,7 @@ import type { ScreenKind, Mission } from "../core/types";
 import { t, type Language } from "../core/i18n";
 import type { DungeonCrawler } from "../core/dungeon/dungeon_crawler";
 import { MENU_OPTIONS, renderMainMenu, renderStubScreen, type MenuEntry } from "./menu";
+import type { MenuProfile } from "./menu_profile";
 import { renderMissionList } from "./mission_select";
 import { renderFarGridHub } from "./far_grid_hub";
 import { renderSettingsScreen, type SettingsState } from "./settings";
@@ -19,6 +20,8 @@ export interface PreGameView {
   readonly menuIndex: number;
   /** ADR-0315: the menu entries this profile has unlocked. */
   readonly menuOptions?: ReadonlyArray<MenuEntry>;
+  /** ADR-0315 slice 1: situation summary + recommended destination. */
+  readonly menuProfile?: MenuProfile;
   readonly missionIndex: number;
   readonly missionRows: readonly string[];
   /** ADR-0316: the selected mission's briefing, or null when it has none. */
@@ -62,6 +65,7 @@ export function renderPreGameScreen(view: PreGameView, cols: number, rows: numbe
           view.farGridUnlocked,
           view.language,
           view.menuOptions ?? MENU_OPTIONS,
+          view.menuProfile,
         ),
         hud: [
           "MAIN MENU",

@@ -26,9 +26,9 @@ describe("renderMainMenu (Bug A regression: CONTINUE hint placement)", () => {
     const saveMeta = { missionId: "aleph_fragment", turnCount: 3 };
     const grid = renderMainMenu(0, cols, rows, true, saveMeta);
     const { optionsX, optionsY } = mainMenuLayout(makeGrid(cols, rows));
-    // ADR-0315: 13 entries + 4 group headers = 17 rows, so the hint sits at
-    // lastRow + 2 = optionsY + 16 + 2.
-    const hintRow = optionsY + 18;
+    // ADR-0315: 13 entries + 5 group headers = 18 rows, so the hint sits at
+    // lastRow + 2 = optionsY + 17 + 2.
+    const hintRow = optionsY + 19;
     const hintText = "→ aleph_fragment (turn 4)";
     const found = getGridText(grid, hintRow, optionsX + 2, hintText.length);
     expect(found, `Hint '${hintText}' should appear on row ${hintRow}`).toBe(
@@ -57,8 +57,8 @@ describe("renderMainMenu (Bug A regression: CONTINUE hint placement)", () => {
       "[1] CONTINUE",
       "[2] NEW RUN",
       "[3] FAR GRID",
-      "[4] DUNGEON CRAWL",
-      "[5] TUTORIAL",
+      "[4] TUTORIAL",
+      "[5] DUNGEON CRAWL",
       "[6] CRAFT",
       "[7] EQUIPMENT",
       "[8] HALL OF DEAD",
@@ -72,7 +72,7 @@ describe("renderMainMenu (Bug A regression: CONTINUE hint placement)", () => {
       const hits = rows.filter((r) => r.includes(label));
       expect(hits.length, `${label} should appear on exactly one row`).toBe(1);
     }
-    for (const group of ["PLAY", "WORKSHOP", "ARCHIVE", "SYSTEM"]) {
+    for (const group of ["PLAY", "SIDE JOB", "WORKSHOP", "ARCHIVE", "SYSTEM"]) {
       expect(rows.some((r) => r.includes(group))).toBe(true);
     }
   });

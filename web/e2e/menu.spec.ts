@@ -5,7 +5,7 @@
  * render for Tier 5+ options.
  */
 import { test, expect } from "@playwright/test";
-import { gotoMenuOption, openMissionSelect } from "./menu-nav";
+import { openMissionSelect } from "./menu-nav";
 
 test.describe("Main Menu", () => {
   test.beforeEach(async ({ page }) => {
@@ -19,7 +19,7 @@ test.describe("Main Menu", () => {
     await page.waitForTimeout(500);
   });
 
-  test("main menu renders with 9 options on boot", async ({ page }) => {
+  test("main menu renders on boot", async ({ page }) => {
     const screen = await page.evaluate(() => {
       const w = window as unknown as { wetrun?: { getScreen(): string } };
       return w.wetrun?.getScreen();
@@ -60,25 +60,18 @@ test.describe("Main Menu", () => {
     expect(screen).toBe("menu");
   });
 
-  test("stub options render 'Coming soon' message", async ({ page }) => {
-    // ADR-0315: ENDINGS is hidden until a run has been finished, so a fresh
-    // profile uses CREDITS — the other always-visible stub.
-    await gotoMenuOption(page, "credits");
-    await page.keyboard.press("Enter");
-    await page.waitForTimeout(300);
-
-    const stateNotSet = await page.evaluate(() => {
-      const w = window as unknown as { wetrun?: { state?: unknown } };
-      return w.wetrun?.state === null || w.wetrun?.state === undefined;
+  test("stubs are not destinations: the menu omits them", async ({ page }) => {
+    // ADR-0354: a row whose screen is "Coming soon" pollutes the inventory, so
+    // the registry hides unimplemented destinations. A fresh profile therefore
+    // sees only the implemented rows; HELP/CREDITS/HALL/ENDINGS/STATS are absent.
+    const keys: string[] = await page.evaluate(() => {
+      const w = window as unknown as { wetrun?: { getMenuOptionKeys(): string[] } };
+      return w.wetrun?.getMenuOptionKeys?.() ?? [];
     });
-    expect(stateNotSet).toBe(true);
-
-    await page.keyboard.press("Escape");
-    await page.waitForTimeout(300);
-    const backToMenu = await page.evaluate(() => {
-      const w = window as unknown as { wetrun?: { screen?: string } };
-      return w.wetrun?.screen;
-    });
-    expect(backToMenu).toBe("menu");
+    for (const stub of ["help", "credits", "hall_of_dead", "endings", "stats"]) {
+      expect(keys).not.toContain(stub);
+    }
+    expect(keys).toContain("new_run");
+    expect(keys).toContain("settings");
   });
 });

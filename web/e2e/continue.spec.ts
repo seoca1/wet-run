@@ -221,7 +221,7 @@ test.describe("CONTINUE Option", () => {
     expect(afterMove.currentNodeIndex).toBe(highlighted?.selectedMatrixNodeIndex);
   });
 
-  test("CONTINUE option is grayed out when no save exists", async ({ page }) => {
+  test("CONTINUE is absent when no save exists", async ({ page }) => {
     // Clear any existing save first (via direct IDB access).
     // Manually clear IDB.
     await page.evaluate(async () => {
@@ -238,27 +238,16 @@ test.describe("CONTINUE Option", () => {
     await page.waitForLoadState("networkidle");
     await page.waitForTimeout(500);
 
-    // Navigate to CONTINUE via its live menu index (position-independent).
-    const nav2 = await page.evaluate(() => {
-      const w = window as unknown as {
-        wetrun?: { getMenuOptionKeys(): string[]; getSelectedMenuIndex(): number };
-      };
-      const keys = w.wetrun?.getMenuOptionKeys?.() ?? [];
-      const cur = w.wetrun?.getSelectedMenuIndex?.() ?? 0;
-      return { idx: keys.indexOf("continue"), cur, len: keys.length };
+    // ADR-0354: CONTINUE is a destination that appears only when a save exists.
+    // With no save it is not a row at all, so there is nothing to gray out and
+    // nothing to press — the menu's visible set simply omits it.
+    const keys = await page.evaluate(() => {
+      const w = window as unknown as { wetrun?: { getMenuOptionKeys(): string[] } };
+      return w.wetrun?.getMenuOptionKeys?.() ?? [];
     });
-    const downs2 = (nav2.idx - nav2.cur + nav2.len) % nav2.len;
-    for (let i = 0; i < downs2; i += 1) {
-      await page.keyboard.press("ArrowDown");
-      await page.waitForTimeout(120);
-    }
-
-    // Verify the grid contains "(no save)" suffix on CONTINUE.
-    // We can't read the canvas pixels easily, so check via the menu option.
-    // After Enter on a no-save CONTINUE, the screen should remain on the menu
-    // (handleContinue returns silently).
-    await page.keyboard.press("Enter");
-    await page.waitForTimeout(300);
+    expect(keys).not.toContain("continue");
+    expect(keys).toContain("new_run");
+    expect(keys).toContain("settings");
 
     const screen = await page.evaluate(() => {
       const w = window as unknown as { wetrun?: { getScreen(): string; getPhase(): string | null } };

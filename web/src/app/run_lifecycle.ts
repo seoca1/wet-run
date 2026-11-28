@@ -39,6 +39,7 @@ import { missionIce } from "../core/state/mission_ice";
 import { openArrivalEncounter } from "../core/state/encounter_verbs";
 import { runOpeningBeat } from "../core/state/event_beats";
 import { runsFinished, markRunFinished } from "../core/state/onboarding";
+import { writeLastRun } from "../core/state/last_run";
 import { makeInitialState, slotToGameState, stateToSaveSlot } from "../core/state/state";
 import { autosaveIntent } from "../core/state/run_end";
 import {
@@ -248,9 +249,17 @@ export function autosaveRun(host: RunLifecycleHost): void {
 /** ADR-0315: the menu grows with the player. A finished run (ending or
  * flatline) unlocks the archive/workshop entries, which otherwise open onto
  * nothing. Also re-normalizes the cursor, since the visible list just grew. */
-export function noteRunFinished(host: RunLifecycleHost): void {
+export function noteRunFinished(host: RunLifecycleHost, outcome: "death" | "ending"): void {
   if (typeof localStorage === "undefined") return;
   markRunFinished(localStorage);
+  // ADR-0315 slice 1: the title needs to know how the last run ended. The
+  // jockey is still selected on the host; the grade is not carried this far.
+  writeLastRun(localStorage, {
+    outcome,
+    jockey: JOCKEYS[host.selectedJockey]?.id ?? null,
+    grade: null,
+    at: Date.now(),
+  });
   host.menuSelectionNormalized = false;
 }
 

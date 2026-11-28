@@ -16,8 +16,8 @@ describe("main menu renderer", () => {
       "continue",
       "new_run",
       "far_grid_hub",
-      "dungeon_crawl",
       "tutorial",
+      "dungeon_crawl",
       "craft",
       "equipment",
       "hall_of_dead",
@@ -36,7 +36,7 @@ describe("main menu renderer", () => {
     for (const opt of MENU_OPTIONS) {
       expect(t(opt.desc, "en").length).toBeGreaterThan(0);
     }
-    expect(MENU_OPTIONS.filter((o) => o.group !== undefined).length).toBe(4);
+    expect(MENU_OPTIONS.filter((o) => o.group !== undefined).length).toBe(5);
   });
 
   it("all options marked available (Tier 4 — stubs render 'Coming soon')", () => {

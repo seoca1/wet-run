@@ -72,6 +72,7 @@ export interface PreGameRenderHost {
   syncPhase(phase: GamePhase): void;
   normalizeMenuSelection(): void;
   visibleMenu(): ReadonlyArray<MenuEntry>;
+  menuProfile(): import("../renderer/menu_profile.ts").MenuProfile;
   renderGraphicNovel(): void;
   fallbackSettings(): SettingsState;
 }
@@ -197,7 +198,8 @@ export function drawPreGame(host: PreGameRenderHost): void {
     {
       screen: host.screen,
       menuIndex: host.selectedMenuIndex,
-      menuOptions: host.visibleMenu(),
+      menuOptions: host.screen === "menu" ? host.visibleMenu() : undefined,
+      menuProfile: host.screen === "menu" ? host.menuProfile() : undefined,
       missionIndex: host.selectedMission,
       missionRows:
         host.screen === "mission_select"

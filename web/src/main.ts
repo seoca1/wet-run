@@ -2,7 +2,8 @@ import { AsciiRenderer } from "./renderer/canvas";
 import { KeyboardInput } from "./input/keyboard";
 import { GamepadInput, isGamepadConnected } from "./input/gamepad";
 import { mountVirtualGamepad, updateProgramRow, isTouchDevice } from "./input/touch";
-import { visibleMenuOptions, type MenuEntry, type MenuOption } from "./renderer/menu";
+import { visibleDestinations, type MenuEntry, type MenuOption } from "./renderer/menu";
+import { readMenuProfile, recommendedDestination, type MenuProfile } from "./renderer/menu_profile";
 import {
   renderRunScreen,
   renderCombatScreen,
@@ -43,9 +44,7 @@ import { createTutorialOverlay, resetTutorial } from "./renderer/tutorial";
 import {
   combatEntryHintFits,
   hasPlayedBefore,
-  isTutorialCompleted,
   markPlayed,
-  runsFinished,
   shouldAutoShowTutorial,
   shouldShowMatrixEntryHint,
 } from "./core/state/onboarding";
@@ -209,6 +208,9 @@ class Game {
   selectedMenuIndex = 0;
   /** ADR-0315: the cursor is normalized once per visit, not per frame. */
   menuSelectionNormalized = false;
+  /** ADR-0315 slice 1: the recommended destination seeds the cursor once per
+   * session; afterwards the player's own position is remembered. */
+  menuCursorInitialized = false;
   selectedMission = 0;
   /** ADR-0274 — the jockey chosen for the next run (index into JOCKEYS). */
   selectedJockey = 0;
@@ -548,15 +550,19 @@ class Game {
     }
   }
 
-  /** ADR-0315: the entries this profile has unlocked (the menu grows). */
+  /** ADR-0315: the profile snapshot the menu's visibility rules read. */
+  menuProfile(): MenuProfile {
+    return readMenuProfile(
+      this.storagePort(),
+      this.hasSaveCache,
+      this.saveMetaCache,
+      this.farGridUnlockedCache,
+    );
+  }
+
+  /** ADR-0315: the entries this profile can actually take (the menu grows). */
   visibleMenu(): ReadonlyArray<MenuEntry> {
-    const storage = typeof localStorage === "undefined" ? null : localStorage;
-    return visibleMenuOptions({
-      hasSave: this.hasSaveCache,
-      farGridUnlocked: this.farGridUnlockedCache,
-      runsFinished: runsFinished(storage),
-      tutorialCompleted: isTutorialCompleted(storage),
-    });
+    return visibleDestinations(this.menuProfile());
   }
 
   /** ADR-0315: never OPEN the menu with the cursor on an entry that cannot be
@@ -570,6 +576,15 @@ class Game {
     if (options.length === 0) return;
     // The list is already filtered, so index 0 is always available.
     if (this.selectedMenuIndex >= options.length) this.selectedMenuIndex = 0;
+    // Slice 1: seed the cursor on the recommended destination once per session.
+    // Afterwards the player's own position is kept — a remembered cursor is
+    // the veteran-speed contract (owner decision #6).
+    if (!this.menuCursorInitialized) {
+      this.menuCursorInitialized = true;
+      const recommended = recommendedDestination(this.menuProfile());
+      const index = options.findIndex((o) => o.key === recommended);
+      if (index >= 0) this.selectedMenuIndex = index;
+    }
   }
 
   launchSelected(): void {

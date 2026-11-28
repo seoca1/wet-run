@@ -4637,3 +4637,9 @@ HP 만으로는 매끄러운 gradient 불가 (transition band ~117±1). gradient
 - **결정**: A. 밸런스 상수 변경 **0**. 이 항목은 **게이트 오해**로 종결 — `CONTRACT_TARGETS` 는 bare 기준표이고, T6 의 g3/g4 100% 는 장비가 설계대로 작동한다는 뜻이다. 근거: [`mid-grade-2026-11-26.md`](docs/design/mid-grade-2026-11-26.md) §10.
 - **폐기**: `MID` 를 게이트로 쓰는 것(측정 전 가설 기준이었고 `BARE` 와 30pp 모순임이 측정으로 드러남 — reference 로만 유지) · B(등급별 장비 상한, T4>T6 로 MONOTONE 파괴) · C(bare 재기준화, 골든 재기록 + ADR-0229 개정 필요, 지금 근거 없음).
 - **남김**: 미측정 축 4개(§8). **소수 강적(fewer, stronger)** 을 별도 carry-over 항목으로 승격 — 장비를 끄지 않고 T6 을 흔들 수 있는 유일한 후보.
+
+## [2026-11-28] maintenance | mutation anchor 1차 확장 — 39 → 43 KILLED
+
+- **anchor 4종**: 던전 크롤러 alarm 시계(`alarm-step-off`·`alarm-clamp-off`), 허브 `useService` 신용 경계, 대사 `isLeafNode`.
+- **신규 테스트**: `web/tests/dungeon_alarm.test.ts` (3건) — 수용 이동 +1, 상한 100, 거부 이동 무비용.
+- **검증**: `npm run mutation` 43/43 KILLED · `vitest 241/4470` · typecheck 0 · lint 0.

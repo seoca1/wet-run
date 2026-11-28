@@ -41,7 +41,10 @@ const PWA = "src/core/pwa_manager.ts";
 const GN_TEXT = "src/core/graphic_novel/graphic_novel_text.ts";
 const GN_PLAYER = "src/core/graphic_novel/graphic_novel_player.ts";
 const CRAWLER_TYPES = "src/core/dungeon/dungeon_crawler_types.ts";
+const CRAWLER_ACTIONS = "src/core/dungeon/dungeon_crawler_actions.ts";
 const ACHIEVEMENTS = "src/core/state/achievements.ts";
+const HUB = "src/core/hub.ts";
+const DIALOGUE = "src/core/dialogue.ts";
 
 interface Mutation {
   readonly id: string;
@@ -102,6 +105,13 @@ const MUTATIONS: readonly Mutation[] = [
   { id: "ach-centurion-101", file: ACHIEVEMENTS, find: "getProgress(\"centurion_progress\") >= 100", replace: "getProgress(\"centurion_progress\") >= 101" },
   { id: "ach-flawless-51", file: ACHIEVEMENTS, find: "getProgress(\"flawless_progress\") >= 50", replace: "getProgress(\"flawless_progress\") >= 51" },
   { id: "ach-undefeated-11", file: ACHIEVEMENTS, find: "getProgress(\"undefeated_progress\") >= 10", replace: "getProgress(\"undefeated_progress\") >= 11" },
+  // Dungeon crawler alarm clock: the pressure that feeds the ICE encounter roll.
+  { id: "alarm-step-off", file: CRAWLER_ACTIONS, find: "state.playerAlarm = Math.min(100, state.playerAlarm + 1);", replace: "state.playerAlarm = Math.min(100, state.playerAlarm + 0);" },
+  { id: "alarm-clamp-off", file: CRAWLER_ACTIONS, find: "state.playerAlarm = Math.min(100, state.playerAlarm + 1);", replace: "state.playerAlarm = state.playerAlarm + 1;" },
+  // Hub service affordability boundary (credits == cost must still buy).
+  { id: "hub-service-credit-boundary", file: HUB, find: "if (currentCredits < service.cost) return null;", replace: "if (currentCredits <= service.cost) return null;" },
+  // Dialogue tree leaves: a one-choice node is not a leaf.
+  { id: "dialogue-leaf-one-choice", file: DIALOGUE, find: "node.choices.length === 0", replace: "node.choices.length === 1" },
 ];
 
 const DEFAULT_TESTS = [
@@ -128,6 +138,9 @@ const DEFAULT_TESTS = [
   "tests/graphic_novel.test.ts",
   "tests/dungeon_crawler_wiring.test.ts",
   "tests/dungeon_crawler_types.test.ts",
+  "tests/dungeon_alarm.test.ts",
+  "tests/hub.test.ts",
+  "tests/dialogue.test.ts",
   "tests/achievements.test.ts",
   "tests/matrix_structure.test.ts",
   "tests/matrix.test.ts",

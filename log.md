@@ -4631,3 +4631,9 @@ HP 만으로는 매끄러운 gradient 불가 (transition band ~117±1). gradient
 - **권고 A(현행 유지)**: `CONTRACT_TARGETS` 는 bare 기준표이고 geared 캠페인도 trivial 하지 않다(74.8 / g5 33.9 / g6 21.7). B(등급별 장비 상한)는 중반에서 장비를 무의미하게 만들고 `MONOTONE` 을 깬다. C(bare 재기준화)는 골든 재기록 + ADR-0229 개정. **밸런스 상수 변경 0.**
 - **산출물**: `docs/design/mid-grade-2026-11-26.md` + 증거 CSV 6개 · 프로브 `web/scripts/mid_grade_grid.py` · `web/scripts/mid_grade_mitigation.py`.
 - **검증**: 러틴 **9/9**(`--tests`) · balance·gear 골든 **byte-identical** · 모든 프로브 `source restored: yes`.
+
+## [2026-11-28] decision | 중반 난이도 항목 종결 — A(현행 유지) 채택
+
+- **결정**: A. 밸런스 상수 변경 **0**. 이 항목은 **게이트 오해**로 종결 — `CONTRACT_TARGETS` 는 bare 기준표이고, T6 의 g3/g4 100% 는 장비가 설계대로 작동한다는 뜻이다. 근거: [`mid-grade-2026-11-26.md`](docs/design/mid-grade-2026-11-26.md) §10.
+- **폐기**: `MID` 를 게이트로 쓰는 것(측정 전 가설 기준이었고 `BARE` 와 30pp 모순임이 측정으로 드러남 — reference 로만 유지) · B(등급별 장비 상한, T4>T6 로 MONOTONE 파괴) · C(bare 재기준화, 골든 재기록 + ADR-0229 개정 필요, 지금 근거 없음).
+- **남김**: 미측정 축 4개(§8). **소수 강적(fewer, stronger)** 을 별도 carry-over 항목으로 승격 — 장비를 끄지 않고 T6 을 흔들 수 있는 유일한 후보.

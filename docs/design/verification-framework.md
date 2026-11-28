@@ -104,6 +104,7 @@ cd Game/wet_run/web && npm run typecheck && npm run lint && npm run format:check
 cd Game/wet_run/web && npm run balance:check      # 밸런스 golden (엄격)
 cd Game/wet_run/web && npm run gear:check         # 장비 golden
 cd Game/wet_run/web && npm run mutation           # 테스트 유효성 (진단)
+cd Game/wet_run/web && npm run mutation:changed   # 변경 파일 anchor만 (리팩터 반쪽 게이트)
 cd Game/wet_run     && python3 scripts/check_doc_claims.py \
   && python3 scripts/check_no_novel_prose.py \
   && python3 scripts/tools/import_briefings.py --check \
@@ -135,7 +136,9 @@ cd Game/wet_run/web && npm run smoke             # 배포 URL 대상 스모크
    *2026-11-28 기준: `--e2e` 는 구현됐고 `--full` 에 포함된다. soak 는 여전히 수동.*
 3. **장비↔난이도 미해결** — T6 가 g5/g6 를 95/99 로(ADR-0341 Draft). bare 골든 재기록이 따른다.
 4. **g4 난이도 신호** — ADR-0339(Draft). 난이도 자체는 미변경.
-5. **mutation 기본 셋은 여전히 좁다** — combat 중심(`--tests` 확장, 다른 모듈로 확대). 2026-11-28 43 anchor.
+5. **mutation 기본 셋은 여전히 좁다** — combat 중심. 2026-11-28 **43 anchor** (던전 alarm·허브·대사 포함).
+   `npm run mutation:changed` 는 변경 파일의 anchor만 돌리는 반쪽 게이트로, 전체 실행 비용을 피한다.
+   전체 실행은 릴리스 전 1회. 2026-11-28 43 anchor.
 6. **골든 커버리지** — bare(balance) + 장비(gear)는 고정. 엔딩/캠페인은 진단 도구일 뿐 게이트가 아니다.
 7. **ROADMAP 은 수치만** — 역사 경로는 검사 밖(의도).
 8. **doc_claims 는 코드펜스 안 명령을 안 본다** — `FENCE.sub` 로 펜스를 지우고, 백틱 안 문자열은
@@ -146,6 +149,7 @@ cd Game/wet_run/web && npm run smoke             # 배포 URL 대상 스모크
 
 - 2026-11-28: **3.3.0** — `1c format` 게이트를 러틴에 편입(`npm run format:check`, CI parity).
   편입 즉시 13 파일 드리프트를 잡아 정규화했다. 문서 게이트 수 8→11 정정, 테스트 수 4459→4470.
+  같은 날: `mutation:changed`(변경 파일 anchor만) 반쪽 게이트 추가 — 전체 실행은 릴리스 전 1회.
 - 2026-11-19 (b): **3.2.0 후속 4건** (ADR-0337~0341) — 엔딩 control 복원 · 계약 재료 carry · g4/장비 브리프 ·
   **브라우저 e2e 전수 실행 + soak 드라이버 동기화**.
 - 2026-11-19 (a): **3.1.0 후속 5건** (ADR-0336) — 실 Jev 우선 배선 · ROADMAP counts-only 검사 ·

@@ -10,7 +10,15 @@
  *
  * Usage:
  *   npm run mutation                 # default mutation set + focused tests
+ *   npm run mutation -- --changed    # only anchors whose source file changed
+ *   npm run mutation -- --changed --base HEAD~3
  *   npm run mutation -- --tests tests/combat_engine.test.ts
+ *
+ * `--changed` is the cheap half-gate for a refactor: a 2-file change runs 2
+ * anchors instead of 43. It compares the working tree against HEAD (or
+ * `--base <ref>`), and exits 0 when no anchor covers the changed files. It is
+ * not a substitute for the full run before a release. Put flags before
+ * `--tests`, which consumes the rest of the command line.
  *
  * Exit codes: 0 = every mutation killed, 1 = at least one survived, 2 = error.
  */
@@ -55,63 +63,243 @@ interface Mutation {
 
 const MUTATIONS: readonly Mutation[] = [
   { id: "crit-off", file: COMBAT, find: "CRIT_CHANCE = 0.15;", replace: "CRIT_CHANCE = 0.0;" },
-  { id: "crit-mult-identity", file: COMBAT, find: "CRIT_MULTIPLIER = 2.0;", replace: "CRIT_MULTIPLIER = 1.0;" },
-  { id: "variance-floor-up", file: COMBAT, find: "DAMAGE_VARIANCE_MIN = 0.8;", replace: "DAMAGE_VARIANCE_MIN = 1.2;" },
-  { id: "variance-ceil-down", file: COMBAT, find: "DAMAGE_VARIANCE_MAX = 1.2;", replace: "DAMAGE_VARIANCE_MAX = 0.8;" },
-  { id: "alarm-cap-lower", file: COMBAT, find: "ALARM_MAX_LEVEL = 5;", replace: "ALARM_MAX_LEVEL = 3;" },
-  { id: "autoattack-interval-half", file: COMBAT, find: "AUTO_ATTACK_INTERVAL_MS = 2000;", replace: "AUTO_ATTACK_INTERVAL_MS = 1000;" },
-  { id: "combo-window-zero", file: COMBAT, find: "COMBO_WINDOW_MS = 3500;", replace: "COMBO_WINDOW_MS = 0;" },
-  { id: "armor-bypass-off", file: COMBAT, find: "PROGRAM_POWER_ARMOR_BYPASS_CAP_PCT = 60;", replace: "PROGRAM_POWER_ARMOR_BYPASS_CAP_PCT = 0;" },
-  { id: "stagger-zero", file: COMBAT, find: "STAGGER_DURATION_MS = 1500;", replace: "STAGGER_DURATION_MS = 0;" },
-  { id: "alarm-tick-fast", file: COMBAT, find: "ALARM_TICK_INTERVAL_MS = 10000;", replace: "ALARM_TICK_INTERVAL_MS = 1000;" },
+  {
+    id: "crit-mult-identity",
+    file: COMBAT,
+    find: "CRIT_MULTIPLIER = 2.0;",
+    replace: "CRIT_MULTIPLIER = 1.0;",
+  },
+  {
+    id: "variance-floor-up",
+    file: COMBAT,
+    find: "DAMAGE_VARIANCE_MIN = 0.8;",
+    replace: "DAMAGE_VARIANCE_MIN = 1.2;",
+  },
+  {
+    id: "variance-ceil-down",
+    file: COMBAT,
+    find: "DAMAGE_VARIANCE_MAX = 1.2;",
+    replace: "DAMAGE_VARIANCE_MAX = 0.8;",
+  },
+  {
+    id: "alarm-cap-lower",
+    file: COMBAT,
+    find: "ALARM_MAX_LEVEL = 5;",
+    replace: "ALARM_MAX_LEVEL = 3;",
+  },
+  {
+    id: "autoattack-interval-half",
+    file: COMBAT,
+    find: "AUTO_ATTACK_INTERVAL_MS = 2000;",
+    replace: "AUTO_ATTACK_INTERVAL_MS = 1000;",
+  },
+  {
+    id: "combo-window-zero",
+    file: COMBAT,
+    find: "COMBO_WINDOW_MS = 3500;",
+    replace: "COMBO_WINDOW_MS = 0;",
+  },
+  {
+    id: "armor-bypass-off",
+    file: COMBAT,
+    find: "PROGRAM_POWER_ARMOR_BYPASS_CAP_PCT = 60;",
+    replace: "PROGRAM_POWER_ARMOR_BYPASS_CAP_PCT = 0;",
+  },
+  {
+    id: "stagger-zero",
+    file: COMBAT,
+    find: "STAGGER_DURATION_MS = 1500;",
+    replace: "STAGGER_DURATION_MS = 0;",
+  },
+  {
+    id: "alarm-tick-fast",
+    file: COMBAT,
+    find: "ALARM_TICK_INTERVAL_MS = 10000;",
+    replace: "ALARM_TICK_INTERVAL_MS = 1000;",
+  },
   // ADR-0337 (endings): the control gate. These were added THIS session, so a
   // survivor here means the fix is untested.
-  { id: "control-wealth-zero", file: ENDING, find: "export const CONTROL_WEALTH = 18000;", replace: "export const CONTROL_WEALTH = 0;" },
-  { id: "liberation-never", file: ENDING, find: "if (ctx.missionsCompleted >= 3) {", replace: "if (ctx.missionsCompleted >= 4) {" },
+  {
+    id: "control-wealth-zero",
+    file: ENDING,
+    find: "export const CONTROL_WEALTH = 18000;",
+    replace: "export const CONTROL_WEALTH = 0;",
+  },
+  {
+    id: "liberation-never",
+    file: ENDING,
+    find: "if (ctx.missionsCompleted >= 3) {",
+    replace: "if (ctx.missionsCompleted >= 4) {",
+  },
   // Economy (ADR-0323/0338): the hoard math and the leg carry.
-  { id: "merge-mints-seed", file: WALLET, find: "Math.floor(Number(run.materials[k] ?? 0)) -", replace: "Math.floor(Number(run.materials[k] ?? 0)) +" },
-  { id: "earned-keeps-seed", file: WALLET, find: "const gained = Math.floor(Number(v)) - Math.floor(Number(seed[k] ?? 0));", replace: "const gained = Math.floor(Number(v)) - 0;" },
-  { id: "carry-drops-materials", file: STATE, find: "materials: addStacks(previous.inventory.materials, fresh.inventory.materials),", replace: "materials: fresh.inventory.materials," },
+  {
+    id: "merge-mints-seed",
+    file: WALLET,
+    find: "Math.floor(Number(run.materials[k] ?? 0)) -",
+    replace: "Math.floor(Number(run.materials[k] ?? 0)) +",
+  },
+  {
+    id: "earned-keeps-seed",
+    file: WALLET,
+    find: "const gained = Math.floor(Number(v)) - Math.floor(Number(seed[k] ?? 0));",
+    replace: "const gained = Math.floor(Number(v)) - 0;",
+  },
+  {
+    id: "carry-drops-materials",
+    file: STATE,
+    find: "materials: addStacks(previous.inventory.materials, fresh.inventory.materials),",
+    replace: "materials: fresh.inventory.materials,",
+  },
   // Matrix / dungeon topology (ADR-0333 rubric: does the suite see the board?).
-  { id: "matrix-nodes-short", file: MATRIX, find: "export const NUM_NODES = 5;", replace: "export const NUM_NODES = 4;" },
-  { id: "nohop-zero", file: MATRIX_NAV, find: "export const NO_HOP = -1;", replace: "export const NO_HOP = 0;" },
+  {
+    id: "matrix-nodes-short",
+    file: MATRIX,
+    find: "export const NUM_NODES = 5;",
+    replace: "export const NUM_NODES = 4;",
+  },
+  {
+    id: "nohop-zero",
+    file: MATRIX_NAV,
+    find: "export const NO_HOP = -1;",
+    replace: "export const NO_HOP = 0;",
+  },
   { id: "grid-g4-shrunk", file: LAYOUT, find: "4: [13, 8],", replace: "4: [9, 6]," },
   // The run seed (ADR-0338), now a pure function (`contractSeedMaterials`).
-  { id: "seed-ignores-contract", file: WALLET, find: "(acc, leg) => addStacks(acc, leg.mission.rewards.materials),", replace: "(acc, _leg) => acc," },
+  {
+    id: "seed-ignores-contract",
+    file: WALLET,
+    find: "(acc, leg) => addStacks(acc, leg.mission.rewards.materials),",
+    replace: "(acc, _leg) => acc,",
+  },
   // The run-end gear merge (ADR-0329), now a pure function (ADR-0347).
-  { id: "drops-ignored", file: OWNED, find: "for (const id of droppedIds) next = ownEquipment(next, id);", replace: "for (const id of droppedIds) next = next;" },
+  {
+    id: "drops-ignored",
+    file: OWNED,
+    find: "for (const id of droppedIds) next = ownEquipment(next, id);",
+    replace: "for (const id of droppedIds) next = next;",
+  },
   // Card value and faction reputation (wider gameplay surface).
-  { id: "base-damage-4", file: EFFECTS, find: "return program.tier * 5;", replace: "return program.tier * 4;" },
-  { id: "allied-threshold", file: FACTION, find: "{ tier: \"ALLIED\", min: 80 },", replace: "{ tier: \"ALLIED\", min: 70 }," },
+  {
+    id: "base-damage-4",
+    file: EFFECTS,
+    find: "return program.tier * 5;",
+    replace: "return program.tier * 4;",
+  },
+  {
+    id: "allied-threshold",
+    file: FACTION,
+    find: '{ tier: "ALLIED", min: 80 },',
+    replace: '{ tier: "ALLIED", min: 70 },',
+  },
   { id: "allied-multiplier", file: FACTION, find: "ALLIED: 0.5,", replace: "ALLIED: 0.9," },
   // Save pipeline: compression threshold, quota bands, slot count, schema.
-  { id: "compress-threshold", file: COMPRESS, find: "export const COMPRESSION_THRESHOLD_BYTES = 512;", replace: "export const COMPRESSION_THRESHOLD_BYTES = 1024;" },
-  { id: "quota-warn-band", file: QUOTA, find: "export const STORAGE_QUOTA_WARNING_PERCENT = 80;", replace: "export const STORAGE_QUOTA_WARNING_PERCENT = 70;" },
-  { id: "slot-count", file: STORAGE, find: "const MANUAL_SLOT_COUNT = 3;", replace: "const MANUAL_SLOT_COUNT = 2;" },
-  { id: "schema-version", file: STORAGE, find: "const CURRENT_SCHEMA_VERSION = 1;", replace: "const CURRENT_SCHEMA_VERSION = 2;" },
+  {
+    id: "compress-threshold",
+    file: COMPRESS,
+    find: "export const COMPRESSION_THRESHOLD_BYTES = 512;",
+    replace: "export const COMPRESSION_THRESHOLD_BYTES = 1024;",
+  },
+  {
+    id: "quota-warn-band",
+    file: QUOTA,
+    find: "export const STORAGE_QUOTA_WARNING_PERCENT = 80;",
+    replace: "export const STORAGE_QUOTA_WARNING_PERCENT = 70;",
+  },
+  {
+    id: "slot-count",
+    file: STORAGE,
+    find: "const MANUAL_SLOT_COUNT = 3;",
+    replace: "const MANUAL_SLOT_COUNT = 2;",
+  },
+  {
+    id: "schema-version",
+    file: STORAGE,
+    find: "const CURRENT_SCHEMA_VERSION = 1;",
+    replace: "const CURRENT_SCHEMA_VERSION = 2;",
+  },
   // Audio ducking, default language, PWA boot state.
-  { id: "bgm-duck-factor", file: AUDIO, find: "export const BGM_DUCK_FACTOR = 0.8;", replace: "export const BGM_DUCK_FACTOR = 0.5;" },
-  { id: "i18n-default-lang", file: I18N, find: "language: \"en\",", replace: "language: \"ko\"," },
+  {
+    id: "bgm-duck-factor",
+    file: AUDIO,
+    find: "export const BGM_DUCK_FACTOR = 0.8;",
+    replace: "export const BGM_DUCK_FACTOR = 0.5;",
+  },
+  { id: "i18n-default-lang", file: I18N, find: 'language: "en",', replace: 'language: "ko",' },
   { id: "pwa-can-install", file: PWA, find: "canInstall: false,", replace: "canInstall: true," },
   // Graphic novel: pagination, typing speed, save version.
-  { id: "gn-lines-per-page", file: GN_TEXT, find: "export const DEFAULT_LINES_PER_PAGE = 20;", replace: "export const DEFAULT_LINES_PER_PAGE = 15;" },
-  { id: "gn-ms-per-char", file: GN_TEXT, find: "export const MS_PER_CHAR = 30;", replace: "export const MS_PER_CHAR = 60;" },
-  { id: "gn-save-version", file: GN_PLAYER, find: "export const GN_SAVE_VERSION = \"1.2.0\";", replace: "export const GN_SAVE_VERSION = \"9.9.9\";" },
+  {
+    id: "gn-lines-per-page",
+    file: GN_TEXT,
+    find: "export const DEFAULT_LINES_PER_PAGE = 20;",
+    replace: "export const DEFAULT_LINES_PER_PAGE = 15;",
+  },
+  {
+    id: "gn-ms-per-char",
+    file: GN_TEXT,
+    find: "export const MS_PER_CHAR = 30;",
+    replace: "export const MS_PER_CHAR = 60;",
+  },
+  {
+    id: "gn-save-version",
+    file: GN_PLAYER,
+    find: 'export const GN_SAVE_VERSION = "1.2.0";',
+    replace: 'export const GN_SAVE_VERSION = "9.9.9";',
+  },
   // Dungeon crawler glyphs (string enums) — a rendering contract.
-  { id: "crawler-floor", file: CRAWLER_TYPES, find: "FLOOR = \".\",", replace: "FLOOR = \",\"," },
-  { id: "crawler-monster", file: CRAWLER_TYPES, find: "MONSTER = \"M\",", replace: "MONSTER = \"m\"," },
-  { id: "crawler-goliath", file: CRAWLER_TYPES, find: "ICE_GOLIATH = \"g\",", replace: "ICE_GOLIATH = \"G\"," },
+  { id: "crawler-floor", file: CRAWLER_TYPES, find: 'FLOOR = ".",', replace: 'FLOOR = ",",' },
+  { id: "crawler-monster", file: CRAWLER_TYPES, find: 'MONSTER = "M",', replace: 'MONSTER = "m",' },
+  {
+    id: "crawler-goliath",
+    file: CRAWLER_TYPES,
+    find: 'ICE_GOLIATH = "g",',
+    replace: 'ICE_GOLIATH = "G",',
+  },
   // Achievement thresholds (functional module).
-  { id: "ach-centurion-101", file: ACHIEVEMENTS, find: "getProgress(\"centurion_progress\") >= 100", replace: "getProgress(\"centurion_progress\") >= 101" },
-  { id: "ach-flawless-51", file: ACHIEVEMENTS, find: "getProgress(\"flawless_progress\") >= 50", replace: "getProgress(\"flawless_progress\") >= 51" },
-  { id: "ach-undefeated-11", file: ACHIEVEMENTS, find: "getProgress(\"undefeated_progress\") >= 10", replace: "getProgress(\"undefeated_progress\") >= 11" },
+  {
+    id: "ach-centurion-101",
+    file: ACHIEVEMENTS,
+    find: 'getProgress("centurion_progress") >= 100',
+    replace: 'getProgress("centurion_progress") >= 101',
+  },
+  {
+    id: "ach-flawless-51",
+    file: ACHIEVEMENTS,
+    find: 'getProgress("flawless_progress") >= 50',
+    replace: 'getProgress("flawless_progress") >= 51',
+  },
+  {
+    id: "ach-undefeated-11",
+    file: ACHIEVEMENTS,
+    find: 'getProgress("undefeated_progress") >= 10',
+    replace: 'getProgress("undefeated_progress") >= 11',
+  },
   // Dungeon crawler alarm clock: the pressure that feeds the ICE encounter roll.
-  { id: "alarm-step-off", file: CRAWLER_ACTIONS, find: "state.playerAlarm = Math.min(100, state.playerAlarm + 1);", replace: "state.playerAlarm = Math.min(100, state.playerAlarm + 0);" },
-  { id: "alarm-clamp-off", file: CRAWLER_ACTIONS, find: "state.playerAlarm = Math.min(100, state.playerAlarm + 1);", replace: "state.playerAlarm = state.playerAlarm + 1;" },
+  {
+    id: "alarm-step-off",
+    file: CRAWLER_ACTIONS,
+    find: "state.playerAlarm = Math.min(100, state.playerAlarm + 1);",
+    replace: "state.playerAlarm = Math.min(100, state.playerAlarm + 0);",
+  },
+  {
+    id: "alarm-clamp-off",
+    file: CRAWLER_ACTIONS,
+    find: "state.playerAlarm = Math.min(100, state.playerAlarm + 1);",
+    replace: "state.playerAlarm = state.playerAlarm + 1;",
+  },
   // Hub service affordability boundary (credits == cost must still buy).
-  { id: "hub-service-credit-boundary", file: HUB, find: "if (currentCredits < service.cost) return null;", replace: "if (currentCredits <= service.cost) return null;" },
+  {
+    id: "hub-service-credit-boundary",
+    file: HUB,
+    find: "if (currentCredits < service.cost) return null;",
+    replace: "if (currentCredits <= service.cost) return null;",
+  },
   // Dialogue tree leaves: a one-choice node is not a leaf.
-  { id: "dialogue-leaf-one-choice", file: DIALOGUE, find: "node.choices.length === 0", replace: "node.choices.length === 1" },
+  {
+    id: "dialogue-leaf-one-choice",
+    file: DIALOGUE,
+    find: "node.choices.length === 0",
+    replace: "node.choices.length === 1",
+  },
 ];
 
 const DEFAULT_TESTS = [
@@ -164,11 +352,11 @@ function runTests(tests: readonly string[]): { failed: number; total: number; ra
   const outFile = path.join(os.tmpdir(), `wetrun_mutation_${process.pid}_${Date.now()}.json`);
   fs.rmSync(outFile, { force: true });
   try {
-    execFileSync(
-      "npx",
-      ["vitest", "run", ...tests, "--reporter=json", `--outputFile=${outFile}`],
-      { cwd: WEB_ROOT, stdio: "pipe", encoding: "utf8" },
-    );
+    execFileSync("npx", ["vitest", "run", ...tests, "--reporter=json", `--outputFile=${outFile}`], {
+      cwd: WEB_ROOT,
+      stdio: "pipe",
+      encoding: "utf8",
+    });
   } catch {
     // A non-zero exit is expected when a mutation is killed.
   }
@@ -223,6 +411,26 @@ for (const sig of ["SIGINT", "SIGTERM", "SIGHUP", "SIGPIPE"] as const) {
   }
 }
 
+/** Files touched in the working tree (staged + unstaged) plus untracked ones,
+ *  relative to `base`. `--changed` uses this to run only the anchors that can
+ *  possibly be affected. */
+function changedFiles(base: string): Set<string> {
+  const git = (args: string[]): string[] =>
+    execFileSync("git", args, { cwd: WEB_ROOT, encoding: "utf8" })
+      .split("\n")
+      .map((line) => line.trim())
+      .filter(Boolean);
+  // git reports paths from the repo root (`web/src/...`); anchors use paths
+  // from `web/` (`src/...`). Strip the subdirectory prefix once.
+  const prefix = git(["rev-parse", "--show-prefix"])[0] ?? "";
+  const normalize = (p: string): string =>
+    prefix && p.startsWith(prefix) ? p.slice(prefix.length) : p;
+  return new Set([
+    ...git(["diff", "--name-only", base]).map(normalize),
+    ...git(["ls-files", "--others", "--exclude-standard"]).map(normalize),
+  ]);
+}
+
 function main(): number {
   const argv = process.argv.slice(2);
   const idx = argv.indexOf("--tests");
@@ -232,26 +440,45 @@ function main(): number {
     return 2;
   }
 
-  console.log(`Mutation spike — ${MUTATIONS.length} mutations, tests: ${tests.join(" ")}\n`);
+  const baseIdx = argv.indexOf("--base");
+  const base = baseIdx >= 0 && baseIdx + 1 < argv.length ? argv[baseIdx + 1] : "HEAD";
+  const changedOnly = argv.includes("--changed");
+  const mutations = changedOnly
+    ? MUTATIONS.filter((m) => changedFiles(base).has(m.file))
+    : MUTATIONS;
+  if (mutations.length === 0) {
+    console.log(
+      changedOnly
+        ? `No mutation anchors for files changed against ${base}.`
+        : "No mutations configured.",
+    );
+    return 0;
+  }
+
+  console.log(`Mutation spike — ${mutations.length} mutations, tests: ${tests.join(" ")}\n`);
 
   // Preflight: every pattern must be present and unique BEFORE any file is
   // written, so a tree left mutated by an interrupted run fails fast (with the
   // fix) instead of half-applying.
-  const stale = MUTATIONS.filter((m) => {
-    const text = fs.readFileSync(path.join(WEB_ROOT, m.file), "utf8");
-    return text.split(m.find).length - 1 !== 1;
-  }).map((m) => m.id);
+  const stale = mutations
+    .filter((m) => {
+      const text = fs.readFileSync(path.join(WEB_ROOT, m.file), "utf8");
+      return text.split(m.find).length - 1 !== 1;
+    })
+    .map((m) => m.id);
   if (stale.length > 0) {
     console.error(
       `mutation_spike: tree is not at the expected baseline — pattern missing for: ${stale.join(", ")}`,
     );
-    console.error("A previous run was interrupted and left a file mutated. Restore: git checkout -- web/src");
+    console.error(
+      "A previous run was interrupted and left a file mutated. Restore: git checkout -- web/src",
+    );
     return 2;
   }
 
   console.log("mutation                    failed  total  verdict");
   let survived = 0;
-  for (const m of MUTATIONS) {
+  for (const m of mutations) {
     applyMutation(m);
     let result: { failed: number; total: number; ran: boolean };
     try {
@@ -276,7 +503,7 @@ function main(): number {
   }
 
   console.log(
-    `\n${MUTATIONS.length - survived}/${MUTATIONS.length} killed` +
+    `\n${mutations.length - survived}/${mutations.length} killed` +
       (survived > 0 ? ` — ${survived} survived (add a test that pins the behaviour)` : ""),
   );
   return survived > 0 ? 1 : 0;

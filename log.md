@@ -4643,3 +4643,17 @@ HP 만으로는 매끄러운 gradient 불가 (transition band ~117±1). gradient
 - **anchor 4종**: 던전 크롤러 alarm 시계(`alarm-step-off`·`alarm-clamp-off`), 허브 `useService` 신용 경계, 대사 `isLeafNode`.
 - **신규 테스트**: `web/tests/dungeon_alarm.test.ts` (3건) — 수용 이동 +1, 상한 100, 거부 이동 무비용.
 - **검증**: `npm run mutation` 43/43 KILLED · `vitest 241/4470` · typecheck 0 · lint 0.
+
+## [2026-11-28] maintenance | format 게이트를 검증 러틴에 편입 — 11/11
+
+- **동기**: `--full` 10/10 이 초록이어도 `ci.yml` 의 format 단계는 red 였다 (13 파일). 루틴이 CI와 다른 것을 보고 있었다.
+- **변경**: `web/package.json` 에 `format:check` 추가 · 루트 `scripts/wet_run_verify.py` 에 `1c format` 게이트 · 13 파일 prettier 정규화.
+- **문서**: AGENTS.md · verification-framework.md 게이트 수 11종 통일, 테스트 4470, 릴리스 수동 검사(soak·smoke) 명시.
+- **검증**: `python3 scripts/wet_run_verify.py --full` → **11/11 pass**.
+
+## [2026-11-28] maintenance | mutation:changed — 변경 파일 anchor만 도는 반쪽 게이트
+
+- `--changed` / `--base <ref>` 추가: working tree vs HEAD(또는 base)에서 바뀐 소스 파일의 anchor만 선택.
+- 경로 정규화: git은 repo root 기준(`web/src/...`), anchor는 `web/` 기준(`src/...`) → `--show-prefix`로 1회 strip.
+- 실측: `combat_engine.ts` 마커 → 10/10 KILLED, clean tree → "No mutation anchors" exit 0.
+- 전체 러틴은 여전히 **11/11 pass**.

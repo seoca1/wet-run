@@ -1,6 +1,6 @@
 # Wet-Run 검증 보고
 
-**시간**: 2026-11-28T22:14:42Z  
+**시간**: 2026-11-28T22:29:40Z  
 **버전**: 3.3.0 (ADR-0335/0336)  
 **게이트**: 11/11 pass  
 
@@ -145,7 +145,7 @@
     "  ✓  109 [mobile-portrait-chromium] › e2e/touch_input.spec.ts:37:3 › mobile touch input › virtual gamepad overlay is visible on touch device (1.5s)",
     "  ✓  110 [mobile-portrait-chromium] › e2e/touch_input.spec.ts:43:3 › mobile touch input › D-pad touch navigates menu options (1.6s)",
     "  ✓  111 [mobile-portrait-chromium] › e2e/touch_input.spec.ts:56:3 › mobile touch input › A button touch confirms NEW_RUN → jockey_select (1.5s)",
-    "  ✓  112 [mobile-portrait-chromium] › e2e/touch_input.spec.ts:72:3 › mobile touch input › program row touch uses a program in combat (6.8s)",
+    "  ✓  112 [mobile-portrait-chromium] › e2e/touch_input.spec.ts:72:3 › mobile touch input › program row touch uses a program in combat (6.7s)",
     "  6 skipped",
     "  106 passed (6.1m)"
   ]
@@ -155,7 +155,7 @@
 {
   "status": "advisory",
   "answer": null,
-  "p": 0.15,
+  "p": 0.16,
   "calibration": "primary",
   "source": "jev-call.sh (real, calibrated)",
   "note": "ADVISORY ONLY — never gates this routine."

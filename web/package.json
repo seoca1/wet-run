@@ -14,6 +14,7 @@
     "balance:check": "tsx scripts/balance_baseline.ts --check",
     "balance:compare": "tsx scripts/balance_baseline.ts --check --allow-improvement",
     "mutation": "tsx scripts/mutation_spike.ts",
+    "mutation:changed": "tsx scripts/mutation_spike.ts --changed",
     "endings": "tsx scripts/ending_distribution.ts",
     "faction-reach": "tsx scripts/faction_reach_probe.ts",
     "preview": "vite preview",

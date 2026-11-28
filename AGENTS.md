@@ -181,6 +181,7 @@ npm run balance        # 밸런스 하네스 — 시드 고정 전투 시뮬레�
 npm run balance:check  # 골든 대조 — 드리프트면 실패 (ADR-0333)
 npm run balance:golden # 골든 재기록 (의도된 밸런스 변경 시)
 npm run mutation       # mutation spike — 테스트가 상수 변이를 잡는지 (진단)
+npm run mutation:changed  # 변경된 파일의 anchor만 — 리팩터용 반쪽 게이트
 
 cd ../..               # 워크스페이스 루트에서 — 단일 검증 러틴
 python3 scripts/wet_run_verify.py --full   # 게이트 11종 + advisory Jev, 실패 시 exit 1 (ADR-0335/0336)

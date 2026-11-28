@@ -12,26 +12,13 @@
  */
 
 import { DEFAULT_EQUIPMENT } from "./equipment_catalog";
+import { EQUIP_SLOTS, type EquipSlot } from "./equip_slots";
 
-/** Body locations for cyberpunk gear.
- *
- * 8 slots total. The Python `EquipSlot` StrEnum serializes to its
- * `value`; we keep the same string identifiers so save data round-trips.
- */
-export type EquipSlot =
-  "deck" | "headware" | "eyeware" | "bodysuit" | "gloves" | "boots" | "implant" | "trodes";
-
-/** Ordered slot list. Mirrors Python `EquipSlot` enum iteration order. */
-export const EQUIP_SLOTS: ReadonlyArray<EquipSlot> = Object.freeze([
-  "deck",
-  "headware",
-  "eyeware",
-  "bodysuit",
-  "gloves",
-  "boots",
-  "implant",
-  "trodes",
-] as const);
+// The slot enum lives in the leaf module `equip_slots.ts` so `loadout.ts` can
+// import it without creating a runtime cycle. Re-exported here so every
+// existing `from "./equipment"` import keeps working.
+export { EQUIP_SLOTS };
+export type { EquipSlot };
 
 /** Type of equipment (material / technology). */
 export type EquipCategory =

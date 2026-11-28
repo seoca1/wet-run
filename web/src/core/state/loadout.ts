@@ -10,14 +10,8 @@
  * use `equipOn` / `unequipFrom` from this same module.
  */
 
-import {
-  EQUIP_SLOTS,
-  type EquipSlot,
-  type EquipStats,
-  type Equipment,
-  addStats,
-  makeEquipStats,
-} from "./equipment";
+import { EQUIP_SLOTS, type EquipSlot } from "./equip_slots";
+import { type EquipStats, type Equipment, addStats, makeEquipStats } from "./equipment";
 import { getSetBonus } from "./set_bonus";
 
 /** Player's currently equipped gear. */

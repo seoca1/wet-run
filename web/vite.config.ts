@@ -7,30 +7,11 @@ export default defineConfig({
     outDir: "dist",
     sourcemap: true,
     target: "es2022",
-    rollupOptions: {
-      output: {
-        manualChunks: {
-          "game-core": [
-            "./src/core/state/state.ts",
-            "./src/core/types.ts",
-            "./src/core/combat/combat_engine.ts",
-          ],
-          "story": [
-            "./src/core/graphic_novel/graphic_novel.ts",
-            "./src/core/dialogue.ts",
-            "./src/core/combat/ending_resolver.ts",
-          ],
-          "audio": [
-            "./src/audio/manager.ts",
-            "./src/core/sound_system.ts",
-          ],
-          "ui": [
-            "./src/renderer/menu.ts",
-            "./src/renderer/settings.ts",
-          ],
-        },
-      },
-    },
+    // The hand-written manualChunks made `ui`, `game-core` and `story` import
+    // each other. After the menu profile module reached onboarding ->
+    // program_affordance -> programs.json, the cycle left `programs` in a
+    // temporal dead zone at boot. Rollup's automatic chunking keeps the
+    // dynamic story/audio imports split without forcing a cycle.
     chunkSizeWarningLimit: 1000,
   },
   server: {

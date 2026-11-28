@@ -97,7 +97,6 @@ function generateEventData(
   }
 }
 
-
 /** Build a 5-node matrix with varied event kinds (combat-heavy, some non-combat). */
 export function buildEventMatrix(
   iceCatalog: Readonly<Record<string, Ice>>,

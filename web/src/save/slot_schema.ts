@@ -87,9 +87,9 @@ export const SLOT_FIELDS: ReadonlyArray<SlotFieldSpec> = Object.freeze([
 export const SLOT_KEYS: ReadonlyArray<string> = SLOT_FIELDS.map((f) => f.key);
 
 /** Fields the validator requires to be present. */
-export const REQUIRED_SLOT_KEYS: ReadonlyArray<string> = SLOT_FIELDS.filter(
-  (f) => f.required,
-).map((f) => f.key);
+export const REQUIRED_SLOT_KEYS: ReadonlyArray<string> = SLOT_FIELDS.filter((f) => f.required).map(
+  (f) => f.key,
+);
 
 /** Fields the validator does not inspect (pre-existing gap, kept visible). */
 export const UNCHECKED_SLOT_KEYS: ReadonlyArray<string> = SLOT_FIELDS.filter(

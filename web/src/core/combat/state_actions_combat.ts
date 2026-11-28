@@ -339,7 +339,15 @@ function runEnemySkill(
     // damage. The roll is a pure function of the injected RNG and consumes the
     // same `Math.random` the balance harness controls, so the simulation stays
     // deterministic. ADR-0321: the case, then the crit, then the shield.
-    const hit = applyEnemyHit(working, enemy, baseSkillDmg, playerHp, Math.random, logMessages, vfx);
+    const hit = applyEnemyHit(
+      working,
+      enemy,
+      baseSkillDmg,
+      playerHp,
+      Math.random,
+      logMessages,
+      vfx,
+    );
     logMessages.push(
       `>>> ${enemy.name} uses ${selectedSkill.name}: ${hit.hit.damage} dmg${caseNote(hit.hit.attackCase)}${hit.hit.isCrit ? " CRITICAL" : ""}`,
     );

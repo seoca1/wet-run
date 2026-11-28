@@ -83,7 +83,8 @@ export function mergeDroppedEquipment(
 }
 
 /** Every owned id, starters first. Stable order for deterministic UI. */
-export function ownedIds(owned: OwnedSet): ReadonlyArray<string> {  const crafted = Object.keys(owned)
+export function ownedIds(owned: OwnedSet): ReadonlyArray<string> {
+  const crafted = Object.keys(owned)
     .filter((id) => !STARTING_OWNED.includes(id))
     .sort();
   return Object.freeze([...STARTING_OWNED, ...crafted]);

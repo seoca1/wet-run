@@ -93,9 +93,7 @@ export function handlePreGameInput(host: PreGameInputHost, action: GameAction): 
       host.screen = "graphic_novel";
       host.selectedMission = 0;
       const jockeyId = JOCKEYS[host.selectedJockey]?.id;
-      host.initGraphicNovel(
-        jockeyId === "veteran" || jockeyId === "heretic" ? jockeyId : "novice",
-      );
+      host.initGraphicNovel(jockeyId === "veteran" || jockeyId === "heretic" ? jockeyId : "novice");
     } else if (action.type === "jack_out") {
       host.screen = "menu";
       host.draw();

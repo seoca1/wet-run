@@ -92,163 +92,163 @@ function formatMissionOption(
 
 /** The fixer's advance (ADR-0283 C · ADR-0318 (a)). */
 export function drawPrep(host: PreGameRenderHost, mission: Mission): void {
-    const grade = missionGradeOf(mission);
-    updateProgramRow([]);
-    host.renderer.render(
-      renderPrep(
-        {
-          missionTitle: mission.title,
-          grade,
-          cursor: host.prepCursor,
-          wallet: readPrepWallet(),
-          options: PREP_OPTIONS.map((option) => {
-            const grant = prepGrantFor(grade, option.id, readPrepWallet());
-            return {
-              id: option.id,
-              label: option.label,
-              amount: grant.total,
-              fromWallet: grant.fromWallet,
-              unit: option.id === "ice" ? "shield" : "HP",
-              note: option.short,
-            };
-          }),
-        },
-        host.layout.cols,
-        host.layout.rows,
-      ),
-      ["PREP", "", `T${grade}`],
-    );
+  const grade = missionGradeOf(mission);
+  updateProgramRow([]);
+  host.renderer.render(
+    renderPrep(
+      {
+        missionTitle: mission.title,
+        grade,
+        cursor: host.prepCursor,
+        wallet: readPrepWallet(),
+        options: PREP_OPTIONS.map((option) => {
+          const grant = prepGrantFor(grade, option.id, readPrepWallet());
+          return {
+            id: option.id,
+            label: option.label,
+            amount: grant.total,
+            fromWallet: grant.fromWallet,
+            unit: option.id === "ice" ? "shield" : "HP",
+            note: option.short,
+          };
+        }),
+      },
+      host.layout.cols,
+      host.layout.rows,
+    ),
+    ["PREP", "", `T${grade}`],
+  );
 }
 
 /** The pre-game screens: no run state exists yet, so this routes by `screen`. */
 export function drawPreGame(host: PreGameRenderHost): void {
-      // Pre-game screen routing
-      updateProgramRow([]); // hide row outside combat
-      if (host.tutorialActive && host.tutorialOverlay) {
-        // Tutorial overlay takes priority
-        const tutorialGrid = host.tutorialOverlay.render(host.layout.cols, host.layout.rows);
-        host.renderer.render(tutorialGrid, ["TUTORIAL", "", ""]);
-        host.syncPhase("menu");
-        return;
+  // Pre-game screen routing
+  updateProgramRow([]); // hide row outside combat
+  if (host.tutorialActive && host.tutorialOverlay) {
+    // Tutorial overlay takes priority
+    const tutorialGrid = host.tutorialOverlay.render(host.layout.cols, host.layout.rows);
+    host.renderer.render(tutorialGrid, ["TUTORIAL", "", ""]);
+    host.syncPhase("menu");
+    return;
+  }
+  if (host.screen === "far_grid_hub" && !host.farGridUnlockedCache) {
+    host.screen = "menu";
+    host._message = FAR_GRID_LOCKED_MESSAGE;
+    host.syncPhase("menu");
+    return;
+  }
+  if (host.screen === "settings") {
+    if (host.settingsState === null || host.settingsState === undefined) {
+      try {
+        host.settingsState = getInitialSettingsState();
+      } catch (e) {
+        console.error("[Game] Failed to initialize settingsState in render:", e);
+        host.settingsState = host.fallbackSettings();
       }
-      if (host.screen === "far_grid_hub" && !host.farGridUnlockedCache) {
-        host.screen = "menu";
-        host._message = FAR_GRID_LOCKED_MESSAGE;
-        host.syncPhase("menu");
-        return;
-      }
-      if (host.screen === "settings") {
-        if (host.settingsState === null || host.settingsState === undefined) {
-          try {
-            host.settingsState = getInitialSettingsState();
-          } catch (e) {
-            console.error("[Game] Failed to initialize settingsState in render:", e);
-            host.settingsState = host.fallbackSettings();
-          }
-        }
-      }
-      if (host.screen === "graphic_novel") {
-        host.renderGraphicNovel();
-        return;
-      }
-      if (host.screen === "briefing") {
-        // ADR-0317: the fixer hands over the job — the mission's story from
-        // ADR-0316 — right before the advance (prep) and the jack-in.
-        const mission = host.missions[host.selectedMission];
-        if (mission) {
-          const language = host.settingsState?.language ?? "en";
-          const story =
-            (language === "ko" && mission.briefing_ko) ||
-            mission.briefing ||
-            "No briefing on file. Jack in and see for yourself.";
-          updateProgramRow([]);
-          host.renderer.render(
-            renderMissionBriefing(
-              mission.title,
-              mission.fixer,
-              story,
-              host.layout.cols,
-              host.layout.rows,
-            ),
-            ["BRIEFING", "", "ENTER: continue"],
-          );
-          return;
-        }
-      }
-      if (host.screen === "prep") {
-        const mission = host.missions[host.selectedMission];
-        if (mission) {
-          drawPrep(host, mission);
-          return;
-        }
-      }
-      if (host.screen === "jockey_select") {
-        updateProgramRow([]);
-        host.renderer.render(
-          renderJockeySelect(host.selectedJockey, host.layout.cols, host.layout.rows),
-          ["JOCKEY", "", `${host.selectedJockey + 1}/${JOCKEYS.length}`],
-        );
-        return;
-      }
-      if (host.screen === "menu") host.normalizeMenuSelection();
-      else host.menuSelectionNormalized = false;
+    }
+  }
+  if (host.screen === "graphic_novel") {
+    host.renderGraphicNovel();
+    return;
+  }
+  if (host.screen === "briefing") {
+    // ADR-0317: the fixer hands over the job — the mission's story from
+    // ADR-0316 — right before the advance (prep) and the jack-in.
+    const mission = host.missions[host.selectedMission];
+    if (mission) {
       const language = host.settingsState?.language ?? "en";
-      const view = renderPreGameScreen(
-        {
-          screen: host.screen,
-          menuIndex: host.selectedMenuIndex,
-          menuOptions: host.visibleMenu(),
-          missionIndex: host.selectedMission,
-          missionRows:
-            host.screen === "mission_select"
-              ? filterMissionsByUniverse(host.missions, "sprawl").map((m, i) =>
-                  formatMissionOption(m, i, language),
-                )
-              : [],
-          // ADR-0316: the story the mission carries, lifted from the derivative
-          // fiction, so the screen says what it is about.
-          missionBriefing: (() => {
-            if (host.screen !== "mission_select") return null;
-            const m = filterMissionsByUniverse(host.missions, "sprawl")[host.selectedMission];
-            if (!m) return null;
-            return (language === "ko" && m.briefing_ko) || m.briefing || null;
-          })(),
-          // ADR-0318: a mission pick starts a three-mission contract, and the
-          // grade in the row is the contract's whole shape. Say it — a contract
-          // that completes 2.5% of the time must not look like a 51% mission
-          // (owner principle: no choice whose meaning cannot be grasped).
-          missionContract: (() => {
-            if (host.screen !== "mission_select") return null;
-            const m = filterMissionsByUniverse(host.missions, "sprawl")[host.selectedMission];
-            if (!m) return null;
-            const contract = contractFor(m, host.missions, (x) => missionIce(x, host.iceTypes));
-            const grades = contract.legs.map((leg) => `T${missionGradeOf(leg.mission)}`);
-            return `CONTRACT: ${contract.legs.length} missions · ${grades.join("→")}`;
-          })(),
-          farGridMissions:
-            host.screen === "far_grid_hub" ? filterMissionsByUniverse(host.missions, "far-grid") : [],
-          hasSave: host.hasSaveCache,
-          saveMeta: host.saveMetaCache,
-          message: host._message,
-          farGridUnlocked: host.farGridUnlockedCache,
-          language,
-          settings: host.settingsState ?? host.fallbackSettings(),
-          crafting: {
-            inventory: host.inventory,
-            recipes: host.recipes,
-            materials: host.materials,
-            marketItemCount: host.screen === "crafting" ? host.infoMarket.allItems().length : 0,
-            message: host._message,
-          },
-          loadout: host.equipmentLoadout,
-          equipmentSlots: EQUIP_SLOTS,
-          dungeon: host.dungeonCrawler,
-        },
-        host.layout.cols,
-        host.layout.rows,
+      const story =
+        (language === "ko" && mission.briefing_ko) ||
+        mission.briefing ||
+        "No briefing on file. Jack in and see for yourself.";
+      updateProgramRow([]);
+      host.renderer.render(
+        renderMissionBriefing(
+          mission.title,
+          mission.fixer,
+          story,
+          host.layout.cols,
+          host.layout.rows,
+        ),
+        ["BRIEFING", "", "ENTER: continue"],
       );
-      host.renderer.render(view.grid, view.hud, view.colorFor);
-      if (host.screen === "dungeon") return;
-      host.syncPhase("menu");
       return;
+    }
+  }
+  if (host.screen === "prep") {
+    const mission = host.missions[host.selectedMission];
+    if (mission) {
+      drawPrep(host, mission);
+      return;
+    }
+  }
+  if (host.screen === "jockey_select") {
+    updateProgramRow([]);
+    host.renderer.render(
+      renderJockeySelect(host.selectedJockey, host.layout.cols, host.layout.rows),
+      ["JOCKEY", "", `${host.selectedJockey + 1}/${JOCKEYS.length}`],
+    );
+    return;
+  }
+  if (host.screen === "menu") host.normalizeMenuSelection();
+  else host.menuSelectionNormalized = false;
+  const language = host.settingsState?.language ?? "en";
+  const view = renderPreGameScreen(
+    {
+      screen: host.screen,
+      menuIndex: host.selectedMenuIndex,
+      menuOptions: host.visibleMenu(),
+      missionIndex: host.selectedMission,
+      missionRows:
+        host.screen === "mission_select"
+          ? filterMissionsByUniverse(host.missions, "sprawl").map((m, i) =>
+              formatMissionOption(m, i, language),
+            )
+          : [],
+      // ADR-0316: the story the mission carries, lifted from the derivative
+      // fiction, so the screen says what it is about.
+      missionBriefing: (() => {
+        if (host.screen !== "mission_select") return null;
+        const m = filterMissionsByUniverse(host.missions, "sprawl")[host.selectedMission];
+        if (!m) return null;
+        return (language === "ko" && m.briefing_ko) || m.briefing || null;
+      })(),
+      // ADR-0318: a mission pick starts a three-mission contract, and the
+      // grade in the row is the contract's whole shape. Say it — a contract
+      // that completes 2.5% of the time must not look like a 51% mission
+      // (owner principle: no choice whose meaning cannot be grasped).
+      missionContract: (() => {
+        if (host.screen !== "mission_select") return null;
+        const m = filterMissionsByUniverse(host.missions, "sprawl")[host.selectedMission];
+        if (!m) return null;
+        const contract = contractFor(m, host.missions, (x) => missionIce(x, host.iceTypes));
+        const grades = contract.legs.map((leg) => `T${missionGradeOf(leg.mission)}`);
+        return `CONTRACT: ${contract.legs.length} missions · ${grades.join("→")}`;
+      })(),
+      farGridMissions:
+        host.screen === "far_grid_hub" ? filterMissionsByUniverse(host.missions, "far-grid") : [],
+      hasSave: host.hasSaveCache,
+      saveMeta: host.saveMetaCache,
+      message: host._message,
+      farGridUnlocked: host.farGridUnlockedCache,
+      language,
+      settings: host.settingsState ?? host.fallbackSettings(),
+      crafting: {
+        inventory: host.inventory,
+        recipes: host.recipes,
+        materials: host.materials,
+        marketItemCount: host.screen === "crafting" ? host.infoMarket.allItems().length : 0,
+        message: host._message,
+      },
+      loadout: host.equipmentLoadout,
+      equipmentSlots: EQUIP_SLOTS,
+      dungeon: host.dungeonCrawler,
+    },
+    host.layout.cols,
+    host.layout.rows,
+  );
+  host.renderer.render(view.grid, view.hud, view.colorFor);
+  if (host.screen === "dungeon") return;
+  host.syncPhase("menu");
+  return;
 }

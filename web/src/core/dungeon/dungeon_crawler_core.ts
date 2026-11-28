@@ -21,11 +21,7 @@ import { ProceduralDungeonGenerator } from "./dungeon";
 import type { Mission } from "../types";
 import { TileType, EntityType, MonsterType } from "./dungeon_crawler_types";
 import type { DungeonState, DungeonEntity } from "./dungeon_crawler_types";
-import {
-  createRng,
-  initializeDungeonState,
-  generateLevel,
-} from "./dungeon_crawler_generation";
+import { createRng, initializeDungeonState, generateLevel } from "./dungeon_crawler_generation";
 import { withInt } from "../rng";
 import { updateFov } from "./dungeon_crawler_entities";
 import {

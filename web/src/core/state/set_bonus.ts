@@ -11,11 +11,13 @@ import { addStats, makeEquipStats } from "./equip_stats";
 /** Map of set_id → { threshold → bonus stats }. */
 export type SetBonusesByThreshold = Readonly<Record<number, EquipStats>>;
 
-
 /** Direct port of Python `SET_BONUSES`. */
 export const SET_BONUSES: Readonly<Record<string, SetBonusesByThreshold>> = Object.freeze({
   ono_sendai: Object.freeze({
-    2: makeEquipStats({ critBonusPct: 1, extraEffect: "Ono-Sendai resonance (2pc): deck runs cooler" }),
+    2: makeEquipStats({
+      critBonusPct: 1,
+      extraEffect: "Ono-Sendai resonance (2pc): deck runs cooler",
+    }),
     3: makeEquipStats({
       programPower: 1,
       apRegenBonusPct: 10,
@@ -68,7 +70,6 @@ export function getSetBonusDefinitions(): Readonly<Record<string, SetBonusesByTh
 // =============================================================================
 
 import type { EquipmentLoadout } from "./equipment";
-
 
 const zeroStats: EquipStats = makeEquipStats({});
 

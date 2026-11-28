@@ -188,7 +188,11 @@ function consumeMark(state: GameState, kind: "vulnerable" | "slow"): GameState {
  * survives — a share, so it scales with the ICE's plate instead of flattening
  * the damage curve.
  */
-function effectiveArmorFor(effect: ProgramEffect, defenderArmor: number, programPower: number): number {
+function effectiveArmorFor(
+  effect: ProgramEffect,
+  defenderArmor: number,
+  programPower: number,
+): number {
   const piercePoints = effect.kind === "pierce" ? effect.amount : 0;
   const armorKeptPct = effect.kind === "armor_ignore" ? 100 - effect.amount : 100;
   const powerBypassPct = programPowerArmorBypassPct(programPower);

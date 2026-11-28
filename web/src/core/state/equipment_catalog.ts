@@ -20,7 +20,6 @@ import { makeEquipStats } from "./equip_stats";
 //
 // All values copied verbatim from equipment.py so combat stats match exactly.
 
-
 export const STARTER_DECK: Equipment = Object.freeze({
   id: "deck_basic",
   name: "Ono-Sendai Cyberspace 7",
@@ -192,7 +191,12 @@ export const GHOST_DECK: Equipment = Object.freeze({
   slot: "deck",
   category: "daemon",
   tier: "T5",
-  stats: makeEquipStats({ critBonusPct: 1, defense: 1, programPower: 2, grantsSkillId: "bloodlust" }),
+  stats: makeEquipStats({
+    critBonusPct: 1,
+    defense: 1,
+    programPower: 2,
+    grantsSkillId: "bloodlust",
+  }),
   description: "Experimental AI-assisted deck. Thinks for itself.",
   asciiGlyph: "[G]",
   asciiColor: [100, 255, 200],

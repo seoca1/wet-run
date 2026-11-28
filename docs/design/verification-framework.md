@@ -56,7 +56,7 @@ python3 scripts/wet_run_verify.py --full --log    # log.md 에 한 줄 기록
 | 서사 원장 | `python3 scripts/tools/import_briefings.py --check` (`Game/wet_run`) | 브리핑 원장 vs 게임 데이터·재현성 | 불일치 → exit 1 |
 | 프로젝트 링크 | `python3 scripts/tools/find_broken_links.py` (`Game/wet_run`) | wet_run docs 링크 (cross-project Fiction 포함) | broken > 0 → **exit 1** |
 | 혼용 감사 | `python3 scripts/mixed_language_audit.py` (루트) | **`*.md`** CJK 혼용 | 위반 > 0 — ⚠ 범위가 md 한정(§3-4) |
-| 단위/통합 | `cd web && npm test` | 리듀서·상태·데이터 계약 (4470) | 실패 > 0 |
+| 단위/통합 | `cd web && npm test` | 리듀서·상태·데이터 계약 (4476) | 실패 > 0 |
 | 밸런스 하네스 | `cd web && npm run balance` | **결정론적** 등급 곡선 (실 리듀서 구동) | 값 자체가 아니라 회귀는 §B 가 판정 |
 | 브라우저 e2e | `python3 scripts/wet_run_verify.py --e2e` (빌드 → `vite preview --host 127.0.0.1 :5195` → Playwright) 또는 `cd web && PLAYWRIGHT_BASE_URL=… npx playwright test` (+ `SOAK=1`/`STORY=1`) | 화면·조작·세이브·연출·VFX·터치 (**112 = desktop 54 + mobile 58, 2026-11-24 확인**) · soak 프리즈 0 · story | **러틴 플래그로 실행 가능**(`--e2e`, `--full` 포함) — 기본값은 여전히 수동(ADR-0340), smoke 는 배포 전용 |
 
@@ -136,9 +136,9 @@ cd Game/wet_run/web && npm run smoke             # 배포 URL 대상 스모크
    *2026-11-28 기준: `--e2e` 는 구현됐고 `--full` 에 포함된다. soak 는 여전히 수동.*
 3. **장비↔난이도 미해결** — T6 가 g5/g6 를 95/99 로(ADR-0341 Draft). bare 골든 재기록이 따른다.
 4. **g4 난이도 신호** — ADR-0339(Draft). 난이도 자체는 미변경.
-5. **mutation 기본 셋은 여전히 좁다** — combat 중심. 2026-11-28 **43 anchor** (던전 alarm·허브·대사 포함).
+5. **mutation 기본 셋은 여전히 좁다** — combat 중심. 2026-11-28 **51 anchor** (던전 alarm·전투·함정, 허브 서비스/방문, 대사 leaf·condition 경계).
    `npm run mutation:changed` 는 변경 파일의 anchor만 돌리는 반쪽 게이트로, 전체 실행 비용을 피한다.
-   전체 실행은 릴리스 전 1회. 2026-11-28 43 anchor.
+   전체 실행은 릴리스 전 1회.
 6. **골든 커버리지** — bare(balance) + 장비(gear)는 고정. 엔딩/캠페인은 진단 도구일 뿐 게이트가 아니다.
 7. **ROADMAP 은 수치만** — 역사 경로는 검사 밖(의도).
 8. **doc_claims 는 코드펜스 안 명령을 안 본다** — `FENCE.sub` 로 펜스를 지우고, 백틱 안 문자열은
@@ -148,7 +148,8 @@ cd Game/wet_run/web && npm run smoke             # 배포 URL 대상 스모크
 ## 4. 변경 이력
 
 - 2026-11-28: **3.3.0** — `1c format` 게이트를 러틴에 편입(`npm run format:check`, CI parity).
-  편입 즉시 13 파일 드리프트를 잡아 정규화했다. 문서 게이트 수 8→11 정정, 테스트 수 4459→4470.
+  편입 즉시 13 파일 드리프트를 잡아 정규화했다. 문서 게이트 수 8→11 정정, 테스트 수 4459→4476.
+  같은 날 mutation anchor **51** (던전 전투·함정, 허브 방문 중복, 대사 condition 경계 추가).
   같은 날: `mutation:changed`(변경 파일 anchor만) 반쪽 게이트 추가 — 전체 실행은 릴리스 전 1회.
 - 2026-11-19 (b): **3.2.0 후속 4건** (ADR-0337~0341) — 엔딩 control 복원 · 계약 재료 carry · g4/장비 브리프 ·
   **브라우저 e2e 전수 실행 + soak 드라이버 동기화**.

@@ -4657,3 +4657,10 @@ HP 만으로는 매끄러운 gradient 불가 (transition band ~117±1). gradient
 - 경로 정규화: git은 repo root 기준(`web/src/...`), anchor는 `web/` 기준(`src/...`) → `--show-prefix`로 1회 strip.
 - 실측: `combat_engine.ts` 마커 → 10/10 KILLED, clean tree → "No mutation anchors" exit 0.
 - 전체 러틴은 여전히 **11/11 pass**.
+
+## [2026-11-28] maintenance | mutation anchor 2차 — 43 → 51 KILLED
+
+- **신규 8 anchor**: 던전 전투(attack-damage·retaliate·watchdog damage) · 함정(damage·alarm) · 허브 방문 중복 · 대사 gte 경계 2건.
+- **신규 테스트**: `tests/dungeon_actions.test.ts` 4건, `dialogue.test.ts` 경계 2건.
+- **실측**: 51/51 KILLED · vitest 242/4476 · 러틴 11/11.
+- 남은 surface: 던전 문/계단/텔레포트, 허브 상점 구매, 대사 effect.

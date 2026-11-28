@@ -194,6 +194,16 @@ describe("Dialogue System", () => {
         expect(checkCondition(cond, context)).toBe(true);
       });
 
+      it("passes gte at the exact boundary", () => {
+        const cond: DialogueCondition = {
+          type: "reputation",
+          target: "hosaka",
+          operator: "gte",
+          value: 50,
+        };
+        expect(checkCondition(cond, context)).toBe(true);
+      });
+
       it("checks lte operator", () => {
         const cond: DialogueCondition = {
           type: "reputation",
@@ -242,6 +252,16 @@ describe("Dialogue System", () => {
           target: "",
           operator: "gte",
           value: 50,
+        };
+        expect(checkCondition(cond, context)).toBe(true);
+      });
+
+      it("passes gte at the exact boundary", () => {
+        const cond: DialogueCondition = {
+          type: "credits",
+          target: "",
+          operator: "gte",
+          value: 100,
         };
         expect(checkCondition(cond, context)).toBe(true);
       });

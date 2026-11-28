@@ -300,6 +300,56 @@ const MUTATIONS: readonly Mutation[] = [
     find: "node.choices.length === 0",
     replace: "node.choices.length === 1",
   },
+  // Dialogue and hub: condition boundaries and visited-location de-duplication.
+  {
+    id: "dialogue-rep-gte",
+    file: DIALOGUE,
+    find: "return rep >= (cond.value as number);",
+    replace: "return rep > (cond.value as number);",
+  },
+  {
+    id: "dialogue-credits-gte",
+    file: DIALOGUE,
+    find: "ctx.credits >= (cond.value as number)",
+    replace: "ctx.credits > (cond.value as number)",
+  },
+  {
+    id: "hub-visited-no-dedup",
+    file: HUB,
+    find: "state.visitedLocations.includes(location)",
+    replace: "false",
+  },
+  // Crawler combat seams: player damage, retaliation, traps, monster damage.
+  {
+    id: "attack-damage-4",
+    file: CRAWLER_ACTIONS,
+    find: "Math.max(1, 5 + Math.floor(state.level * 0.5))",
+    replace: "Math.max(1, 4 + Math.floor(state.level * 0.5))",
+  },
+  {
+    id: "retaliate-always",
+    file: CRAWLER_ACTIONS,
+    find: "if (entity.hp > 0 && rng() < 0.5) {",
+    replace: "if (entity.hp > 0 && rng() < 1.0) {",
+  },
+  {
+    id: "trap-damage-9",
+    file: CRAWLER_ACTIONS,
+    find: "const damage = 10 + state.level * 2;",
+    replace: "const damage = 9 + state.level * 2;",
+  },
+  {
+    id: "trap-alarm-10",
+    file: CRAWLER_ACTIONS,
+    find: "state.playerAlarm = Math.min(100, state.playerAlarm + 20);",
+    replace: "state.playerAlarm = Math.min(100, state.playerAlarm + 10);",
+  },
+  {
+    id: "watchdog-damage-4",
+    file: CRAWLER_ACTIONS,
+    find: "return 3 + Math.floor(state.level * 0.3);",
+    replace: "return 4 + Math.floor(state.level * 0.3);",
+  },
 ];
 
 const DEFAULT_TESTS = [
@@ -327,6 +377,7 @@ const DEFAULT_TESTS = [
   "tests/dungeon_crawler_wiring.test.ts",
   "tests/dungeon_crawler_types.test.ts",
   "tests/dungeon_alarm.test.ts",
+  "tests/dungeon_actions.test.ts",
   "tests/hub.test.ts",
   "tests/dialogue.test.ts",
   "tests/achievements.test.ts",

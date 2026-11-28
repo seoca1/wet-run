@@ -66,6 +66,7 @@ export function renderPreGameScreen(view: PreGameView, cols: number, rows: numbe
           view.language,
           view.menuOptions ?? MENU_OPTIONS,
           view.menuProfile,
+          Boolean(view.menuProfile),
         ),
         hud: [
           "MAIN MENU",

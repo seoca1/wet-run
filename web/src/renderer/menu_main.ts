@@ -25,6 +25,7 @@ import {
   visibleMenuOptions,
 } from "./menu_registry";
 import { recommendedDestination, type MenuProfile } from "./menu_profile";
+import { fixerPacket } from "./menu_fixer";
 
 // The registry owns the destination table; this module owns the renderer.
 // Re-exported so every existing import path keeps working.
@@ -150,6 +151,9 @@ export function renderMainMenu(
   options: ReadonlyArray<MenuEntry> = MENU_OPTIONS,
   /** ADR-0315 slice 1: the situation summary + recommended destination. */
   profile?: MenuProfile,
+  /** ADR-0354 slice 2: draw the cyberdeck shell — the fixer's packet replaces
+   * the subtitle when the profile has something to say. Static, no typing. */
+  shell: boolean = false,
 ): Grid {
   let grid = makeGrid(cols, rows);
   const layout = mainMenuLayout(grid, language, options);
@@ -157,8 +161,10 @@ export function renderMainMenu(
   const compact = cols < 40;
   const recommended = profile ? recommendedDestination(profile) : null;
 
-  // Title block
-  const title = t("menu.title", language);
+  // Title block. In shell mode the fixer's packet takes the subtitle row and
+  // the speaker gets its own row above it (ADR-0354 slice 2). Static, no typing.
+  const packet = shell && profile ? fixerPacket(profile) : null;
+  const title = t(packet ? "menu.shell.title" : "menu.title", language);
   grid = setInnerText(
     grid,
     inner,
@@ -167,15 +173,36 @@ export function renderMainMenu(
     title,
     PALETTE.GREEN_NEON,
   );
-  const subtitle = t(compact ? "menu.subtitle.compact" : "menu.subtitle", language);
-  grid = setInnerText(
-    grid,
-    inner,
-    centredX(inner, subtitle.length),
-    titleY + 2,
-    subtitle,
-    PALETTE.GRAY_LIGHT,
-  );
+  if (packet) {
+    const speaker = fitText(t(packet.speaker, language), inner.width - 2);
+    grid = setInnerText(
+      grid,
+      inner,
+      Math.max(inner.x + 1, centredX(inner, speaker.length)),
+      titleY + 1,
+      speaker,
+      PALETTE.YELLOW_AMBER,
+    );
+    const line = fitText(t(packet.line, language), inner.width - 2);
+    grid = setInnerText(
+      grid,
+      inner,
+      Math.max(inner.x + 1, centredX(inner, line.length)),
+      titleY + 2,
+      line,
+      PALETTE.GRAY_LIGHT,
+    );
+  } else {
+    const subtitle = t(compact ? "menu.subtitle.compact" : "menu.subtitle", language);
+    grid = setInnerText(
+      grid,
+      inner,
+      centredX(inner, subtitle.length),
+      titleY + 2,
+      subtitle,
+      PALETTE.GRAY_LIGHT,
+    );
+  }
 
   // Situation summary (ADR-0315 slice 1). One line between subtitle and divider.
   if (profile) {

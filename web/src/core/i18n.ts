@@ -63,6 +63,15 @@ const EN_TRANSLATIONS: Readonly<Record<string, string>> = Object.freeze({
   "menu.status.fresh": "FRESH DECK",
   "menu.status.dead": "LAST RUN: FLATLINE",
   "menu.status.ended": "LAST RUN: ENDING",
+  // ADR-0354 slice 2: cyberdeck shell + fixer packet.
+  "menu.shell.title": "WET RUN // DECK 7",
+  "menu.fixer.speaker": "FINN // INCOMING",
+  "menu.fixer.resume": "the line's still warm. pick it up.",
+  "menu.fixer.after_death": "you flatlined. the deck's still yours.",
+  "menu.fixer.after_ending": "you made it out. the grid remembers.",
+  "menu.fixer.crawl_offer": "the old server's still open. side work.",
+  "menu.fixer.orbit": "the far grid's listening.",
+  "menu.fixer.first_return": "back already? the sprawl doesn't sleep.",
 
   // Far Grid hub surface (ADR-0213 renderer: far_grid_hub.ts)
   "far_grid.header": "FAR GRID HUB",
@@ -176,6 +185,15 @@ const KO_TRANSLATIONS: Readonly<Record<string, string>> = Object.freeze({
   "menu.status.fresh": "새 덱",
   "menu.status.dead": "마지막 런: 사망",
   "menu.status.ended": "마지막 런: 엔딩",
+  // ADR-0354 slice 2: cyberdeck shell + fixer packet.
+  "menu.shell.title": "WET RUN // DECK 7",
+  "menu.fixer.speaker": "FINN // 수신",
+  "menu.fixer.resume": "라인은 아직 따뜻해. 이어받아.",
+  "menu.fixer.after_death": "평평해졌군. 덱은 아직 네 거야.",
+  "menu.fixer.after_ending": "빠져나왔어. 그리드는 기억해.",
+  "menu.fixer.crawl_offer": "옛 서버가 아직 열려 있어. 사이드 일.",
+  "menu.fixer.orbit": "파 그리드가 듣고 있어.",
+  "menu.fixer.first_return": "벌써 돌아왔어? 스프롤은 안 자.",
 
   // Far Grid hub surface (ADR-0213 renderer: far_grid_hub.ts)
   "far_grid.header": "FAR GRID 허브",

@@ -94,16 +94,13 @@ export function readMenuProfile(
 /** True when the old server crawl is worth offering as a side job.
  *
  * The owner's direction: the crawl is a game option, not a title-menu row.
- * It is offered when there is no save to resume and the last run did not end
- * in a flatline — or when the hoard is empty and a crawl could restock it.
+ * It is offered when there is no save to resume and the hoard cannot pay for
+ * the next contract — a crawl is the cheap way to restock. A run with no
+ * recorded outcome (a jack-out that left no save) lands in the same place.
  */
 export function menuCrawlOffer(profile: MenuProfile): boolean {
   if (profile.hasSave) return false;
   if (profile.runsFinished < 1) return false;
-  // A finished run is a reason to offer the crawl only when the hoard cannot
-  // pay for the next contract. A jack-out (no recorded outcome) is the other
-  // case: the player left mid-run and the crawl is a cheap way back in.
-  if (profile.lastOutcome === "none") return true;
   return profile.materials === 0;
 }
 

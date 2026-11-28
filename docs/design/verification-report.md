@@ -1,6 +1,6 @@
 # Wet-Run 검증 보고
 
-**시간**: 2026-11-29T01:51:16Z  
+**시간**: 2026-11-29T02:27:03Z  
 **버전**: 3.3.0 (ADR-0335/0336)  
 **게이트**: 11/11 pass  
 
@@ -89,7 +89,7 @@
     "  0048: 2 ADRs share the number — 0048-gn-ending-menu-and-save-migration.md, 0048-wet-run-character-reflection-amendment.md",
     "  0049: 2 ADRs share the number — 0049-dashboard-verification-substats-amendment.md, 0049-graphic-novel-ending-c.md",
     "  4 evidence sidecar(s) live in the ADR namespace (e.g. 0266-evidence.md would read as a second ADR 0266)",
-    "ADR namespace: 274 ADR files, IDs 1-354, 87 unused numbers (gaps are allowed; they are not reuse of an ID)",
+    "ADR namespace: 275 ADR files, IDs 1-355, 87 unused numbers (gaps are allowed; they are not reuse of an ID)",
     "OK: 3 guide(s), 115 paths resolve; every checked count matches. (test count not checked: pass --tests)"
   ]
 }
@@ -99,7 +99,7 @@
   "status": "pass",
   "exit": 0,
   "tail": [
-    "OK: 2084 user-facing strings, no 8-word run matches the quoted prose in Fiction/wiki."
+    "OK: 2092 user-facing strings, no 8-word run matches the quoted prose in Fiction/wiki."
   ]
 }
 
@@ -140,14 +140,14 @@
   "status": "pass",
   "exit": 0,
   "tail": [
-    "  ✓  107 [mobile-portrait-chromium] › e2e/tier55_vfx.spec.ts:18:3 › Tier 5.5 VFX › matrix shows event glyphs (combat/discovery/trap/etc.) (1.5s)",
+    "  ✓  107 [mobile-portrait-chromium] › e2e/tier55_vfx.spec.ts:18:3 › Tier 5.5 VFX › matrix shows event glyphs (combat/discovery/trap/etc.) (1.6s)",
     "  ✓  108 [mobile-portrait-chromium] › e2e/tier55_vfx.spec.ts:32:3 › Tier 5.5 VFX › combat triggers VFX (canvas changes after card use) (6.7s)",
     "  ✓  109 [mobile-portrait-chromium] › e2e/touch_input.spec.ts:37:3 › mobile touch input › virtual gamepad overlay is visible on touch device (1.5s)",
-    "  ✓  110 [mobile-portrait-chromium] › e2e/touch_input.spec.ts:43:3 › mobile touch input › D-pad touch navigates menu options (1.5s)",
+    "  ✓  110 [mobile-portrait-chromium] › e2e/touch_input.spec.ts:43:3 › mobile touch input › D-pad touch navigates menu options (1.6s)",
     "  ✓  111 [mobile-portrait-chromium] › e2e/touch_input.spec.ts:56:3 › mobile touch input › A button touch confirms NEW_RUN → jockey_select (1.5s)",
     "  ✓  112 [mobile-portrait-chromium] › e2e/touch_input.spec.ts:72:3 › mobile touch input › program row touch uses a program in combat (6.7s)",
     "  6 skipped",
-    "  106 passed (5.9m)"
+    "  106 passed (6.2m)"
   ]
 }
 
@@ -155,7 +155,7 @@
 {
   "status": "advisory",
   "answer": null,
-  "p": 0.28,
+  "p": 0.2,
   "calibration": "primary",
   "source": "jev-call.sh (real, calibrated)",
   "note": "ADVISORY ONLY — never gates this routine."

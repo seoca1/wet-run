@@ -4692,3 +4692,13 @@ HP 만으로는 매끄러운 gradient 불가 (transition band ~117±1). gradient
 - **vite.config.ts**: 손수 만든 `manualChunks` 가 `ui`/`game-core`/`story` 청크 사이에 순환을 만들어 부팅 TDZ 를 재발시켰다 → Rollup 자동 분할로 전환.
 - **equip_slots.ts**: `equipment ↔ loadout` 런타임 순환을 잎 모듈로 분리해 부팅 TDZ 를 고쳤다. `manualChunks` 를 되돌리면 즉시 재발.
 - **검증**: vitest 242/4486 · typecheck 0 · lint 0 error · 러틴 11/11 · e2e 106 passed/6 skipped.
+
+## [2026-11-29] feat(ui) | 메뉴 셸 + 픽서 패킷 — ADR-0355 슬라이스 2·3
+
+- **셸 스킨** `renderer/menu_main.ts`: `shell` 플래그가 켜지면 타이틀 `WET RUN // DECK 7` + 픽서 발신자/한 줄이 부제 자리. 정적, 타이핑 없음.
+- **픽서 패킷** `renderer/menu_fixer.ts` 신규: `fixerPacket(profile)` 순수 함수. `resume → after_death → after_ending → crawl_offer → orbit → first_return → null`.
+- **패킷 없음 = 셸 없음**: 새 프로필은 기존 타이틀/부제 유지. `shell=false` 폴백 보존.
+- **`menuCrawlOffer` 정리**: 도달 불가 "none" 분기를 제거. 저장 없음 + 재료 0일 때만 크롤을 제공.
+- **i18n**: `menu.shell.title` · `menu.fixer.*` EN/KO 8키.
+- **검증**: vitest 244/4504 · typecheck 0 · lint 0 error · 러틴 11/11 · e2e 106 passed/6 skipped · balance/gear 골든 byte-identical.
+- **남은 것**: 슬라이스 3b(던전 계약 다리 B) · 4(콜드오픈).

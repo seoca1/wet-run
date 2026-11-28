@@ -4669,3 +4669,11 @@ HP 만으로는 매끄러운 gradient 불가 (transition band ~117±1). gradient
 
 - `npm run soak` (SOAK=1, 5195 preview): 1 passed. meanSteps 34.8 · meanMs 5881 · frozen 0 · noEndInSteps 0.
 - 남은 수동 검사: `npm run smoke` (배포 URL 대상) — 로컬에서는 실행 불가.
+
+## [2026-11-28] design | 메뉴 개선 준비 — 셸 + 픽서 패킷 초안
+
+- `docs/design/menu-interaction-2026-11-28.md` 신규: 5개 후보(A–E), E(셸+픽서) 권고, 32×50/40×60 와이어프레임, 상태 전이, 프로필 fixture 7종, 슬라이스 0a–5.
+- **실측 발견**: 현재 메뉴가 **32×50에서 16개 문자열을 자른다**(40×60부터 0). `tests/adr0300_*`는 40×60부터만 검사.
+- **문서 드리프트**: ADR-0315 Q8의 "첫 런 직후 6항목"은 현재 게이팅 실측(10/11항목)과 다르다.
+- Manus lite 리뷰: `request-changes` — 레지스트리 canonical, 슬라이스 0–1 먼저, 셸은 정적. 그리드 가정(40×24)은 실제(32×50)와 달라 행 병목 판단은 과대평가.
+- 코드 변경 0. 오너 결정 대기: 기본 표면(셸), 첫 릴리스 범위(0a+0+1).

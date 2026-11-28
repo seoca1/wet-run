@@ -4664,3 +4664,8 @@ HP 만으로는 매끄러운 gradient 불가 (transition band ~117±1). gradient
 - **신규 테스트**: `tests/dungeon_actions.test.ts` 4건, `dialogue.test.ts` 경계 2건.
 - **실측**: 51/51 KILLED · vitest 242/4476 · 러틴 11/11.
 - 남은 surface: 던전 문/계단/텔레포트, 허브 상점 구매, 대사 effect.
+
+## [2026-11-28] verify | soak 수동 실행 — 1 passed (54.7s)
+
+- `npm run soak` (SOAK=1, 5195 preview): 1 passed. meanSteps 34.8 · meanMs 5881 · frozen 0 · noEndInSteps 0.
+- 남은 수동 검사: `npm run smoke` (배포 URL 대상) — 로컬에서는 실행 불가.

@@ -4714,3 +4714,14 @@ HP 만으로는 매끄러운 gradient 불가 (transition band ~117±1). gradient
 - **i18n**: `menu.cold_open.*` EN/KO 20키.
 - **검증**: vitest 245/4521 · typecheck 0 · lint 0 error · 러틴 11/11 · e2e 106 passed/6 skipped · balance/gear 골든 byte-identical.
 - **남은 것**: 슬라이스 3b(던전 계약 다리 B) · 5(베테랑 속도).
+
+## [2026-11-29] test(ui) | 베테랑 속도 — 이어하기 한 키, 다음 계약 세 키 (ADR-0357 슬라이스 5)
+
+- **설계 6단계의 마지막**: 레지스트리 → 상황 요약 → 셸 → 픽서 → 콜드오픈 → **베테랑 속도**.
+- **기억·직접 단축키는 이미 착지**(ADR-0354/0315: 세션 내 커서, `[N]`/숫자 키). 남은 **측정**을 계약으로 고정.
+- **단위** `tests/menu_veteran_speed.test.ts` 신규(5): `recommendedDestination`은 항상 가시 목적지(프로필 7종). 저장 시 CONTINUE·가시 목록 첫 행.
+- **e2e** `e2e/veteran_speed.spec.ts` 신규(2×2): 이어하기 1키(커서 CONTINUE + ENTER; 복원은 phase로 판정 — `continueRun`은 screen을 menu로 둠), 다음 계약 3키(ENTER·ENTER·ESC).
+- **미션 선택은 측정만** — 오너 결정 #7(후속). **커서 동작 불변** — #6(세션 내).
+- **프로덕션 코드 변경 0** — 순수 가드.
+- **검증**: vitest 246/4526 · typecheck 0 · lint 0 error · 러틴 11/11 · e2e 신규 포함 통과 · balance/gear 골든 byte-identical.
+- **남은 것**: 슬라이스 3b(던전 계약 다리 B) — 별도 ADR, 오너 결정 필요.

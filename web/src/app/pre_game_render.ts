@@ -73,6 +73,7 @@ export interface PreGameRenderHost {
   normalizeMenuSelection(): void;
   visibleMenu(): ReadonlyArray<MenuEntry>;
   menuProfile(): import("../renderer/menu_profile.ts").MenuProfile;
+  menuColdOpen: import("../renderer/menu_cold_open.ts").ColdOpen | null;
   renderGraphicNovel(): void;
   fallbackSettings(): SettingsState;
 }
@@ -200,6 +201,7 @@ export function drawPreGame(host: PreGameRenderHost): void {
       menuIndex: host.selectedMenuIndex,
       menuOptions: host.screen === "menu" ? host.visibleMenu() : undefined,
       menuProfile: host.screen === "menu" ? host.menuProfile() : undefined,
+      menuColdOpen: host.screen === "menu" ? host.menuColdOpen : null,
       missionIndex: host.selectedMission,
       missionRows:
         host.screen === "mission_select"

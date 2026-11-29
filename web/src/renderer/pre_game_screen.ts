@@ -4,6 +4,7 @@ import { t, type Language } from "../core/i18n";
 import type { DungeonCrawler } from "../core/dungeon/dungeon_crawler";
 import { MENU_OPTIONS, renderMainMenu, renderStubScreen, type MenuEntry } from "./menu";
 import type { MenuProfile } from "./menu_profile";
+import { renderColdOpen, type ColdOpen } from "./menu_cold_open";
 import { renderMissionList } from "./mission_select";
 import { renderFarGridHub } from "./far_grid_hub";
 import { renderSettingsScreen, type SettingsState } from "./settings";
@@ -22,6 +23,8 @@ export interface PreGameView {
   readonly menuOptions?: ReadonlyArray<MenuEntry>;
   /** ADR-0315 slice 1: situation summary + recommended destination. */
   readonly menuProfile?: MenuProfile;
+  /** ADR-0356 slice 4: the cold-open owning the menu, or null. */
+  readonly menuColdOpen?: ColdOpen | null;
   readonly missionIndex: number;
   readonly missionRows: readonly string[];
   /** ADR-0316: the selected mission's briefing, or null when it has none. */
@@ -54,6 +57,12 @@ export function pauseLayout(cols: number, rows: number) {
 export function renderPreGameScreen(view: PreGameView, cols: number, rows: number): ScreenView {
   switch (view.screen) {
     case "menu":
+      if (view.menuColdOpen) {
+        return {
+          grid: renderColdOpen(view.menuColdOpen, cols, rows, view.language),
+          hud: ["COLD OPEN", "", ""],
+        };
+      }
       return {
         grid: renderMainMenu(
           view.menuIndex,

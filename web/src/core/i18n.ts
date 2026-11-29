@@ -72,6 +72,21 @@ const EN_TRANSLATIONS: Readonly<Record<string, string>> = Object.freeze({
   "menu.fixer.crawl_offer": "the old server's still open. side work.",
   "menu.fixer.orbit": "the far grid's listening.",
   "menu.fixer.first_return": "back already? the sprawl doesn't sleep.",
+  // ADR-0356 slice 4: cold-open scenes (one screen, one-key skip).
+  "menu.cold_open.after_death.title": "THE LINE IS STILL WARM",
+  "menu.cold_open.after_death.line1": "The last decker's deck is still logged in.",
+  "menu.cold_open.after_death.line2": "The sprawl does not ask who you were.",
+  "menu.cold_open.after_ending.title": "YOU MADE IT OUT",
+  "menu.cold_open.after_ending.line1": "The grid remembers what you did.",
+  "menu.cold_open.after_ending.line2": "It is already rewriting the record.",
+  "menu.cold_open.orbit.title": "SOMETHING OUT THERE",
+  "menu.cold_open.orbit.line1": "A signal past the sprawl, patient and cold.",
+  "menu.cold_open.orbit.line2": "The far grid is listening for you.",
+  "menu.cold_open.first_return.title": "BACK IN THE CHAIR",
+  "menu.cold_open.first_return.line1": "The sprawl did not wait while you were gone.",
+  "menu.cold_open.first_return.line2": "It never does.",
+  "menu.cold_open.take": "[ENTER] take the line",
+  "menu.cold_open.skip": "[ESC]   skip",
 
   // Far Grid hub surface (ADR-0213 renderer: far_grid_hub.ts)
   "far_grid.header": "FAR GRID HUB",
@@ -194,6 +209,21 @@ const KO_TRANSLATIONS: Readonly<Record<string, string>> = Object.freeze({
   "menu.fixer.crawl_offer": "옛 서버가 아직 열려 있어. 사이드 일.",
   "menu.fixer.orbit": "파 그리드가 듣고 있어.",
   "menu.fixer.first_return": "벌써 돌아왔어? 스프롤은 안 자.",
+  // ADR-0356 slice 4: cold-open scenes (one screen, one-key skip).
+  "menu.cold_open.after_death.title": "라인은 아직 따뜻하다",
+  "menu.cold_open.after_death.line1": "마지막 데커의 덱은 아직 로그인돼 있다.",
+  "menu.cold_open.after_death.line2": "스프롤은 네가 누구였는지 묻지 않는다.",
+  "menu.cold_open.after_ending.title": "빠져나왔다",
+  "menu.cold_open.after_ending.line1": "그리드는 네가 한 일을 기억한다.",
+  "menu.cold_open.after_ending.line2": "그리고 이미 기록을 다시 쓰고 있다.",
+  "menu.cold_open.orbit.title": "저 너머에 무언가",
+  "menu.cold_open.orbit.line1": "스프롤 너머의 신호, 차갑고 참을성 있게.",
+  "menu.cold_open.orbit.line2": "파 그리드가 너를 기다린다.",
+  "menu.cold_open.first_return.title": "다시 의자에 앉다",
+  "menu.cold_open.first_return.line1": "네가 없는 동안 스프롤은 기다리지 않았다.",
+  "menu.cold_open.first_return.line2": "언제나 그렇다.",
+  "menu.cold_open.take": "[ENTER] 라인을 받는다",
+  "menu.cold_open.skip": "[ESC]   건너뛴다",
 
   // Far Grid hub surface (ADR-0213 renderer: far_grid_hub.ts)
   "far_grid.header": "FAR GRID 허브",

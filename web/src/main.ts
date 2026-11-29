@@ -5,6 +5,12 @@ import { mountVirtualGamepad, updateProgramRow, isTouchDevice } from "./input/to
 import { visibleDestinations, type MenuEntry, type MenuOption } from "./renderer/menu";
 import { readMenuProfile, recommendedDestination, type MenuProfile } from "./renderer/menu_profile";
 import {
+  markColdOpenSeen,
+  menuColdOpen,
+  readColdOpenSeen,
+  type ColdOpen,
+} from "./renderer/menu_cold_open";
+import {
   renderRunScreen,
   renderCombatScreen,
   composeCombatScreen,
@@ -211,6 +217,8 @@ class Game {
   /** ADR-0315 slice 1: the recommended destination seeds the cursor once per
    * session; afterwards the player's own position is remembered. */
   menuCursorInitialized = false;
+  /** ADR-0356 slice 4: the cold-open due on this menu visit, or null. */
+  menuColdOpen: ColdOpen | null = null;
   selectedMission = 0;
   /** ADR-0274 — the jockey chosen for the next run (index into JOCKEYS). */
   selectedJockey = 0;
@@ -585,6 +593,22 @@ class Game {
       const index = options.findIndex((o) => o.key === recommended);
       if (index >= 0) this.selectedMenuIndex = index;
     }
+    // Slice 4: a milestone cold-open plays once, before the palette. Marking it
+    // seen here (not on dismissal) keeps it to a single visit even if the
+    // player navigates away without pressing a key.
+    const profile = this.menuProfile();
+    const due = menuColdOpen(profile, readColdOpenSeen(this.storagePort()));
+    if (due !== null) {
+      this.menuColdOpen = due;
+      markColdOpenSeen(this.storagePort(), due.id);
+    }
+  }
+
+  /** ADR-0356 slice 4: dismiss the cold-open and fall through to the palette. */
+  dismissMenuColdOpen(): void {
+    if (this.menuColdOpen === null) return;
+    this.menuColdOpen = null;
+    this.draw();
   }
 
   launchSelected(): void {
@@ -1017,6 +1041,11 @@ class Game {
     return this.visibleMenu().map((o) => o.key);
   }
 
+  /** E2E hook (ADR-0356): the cold-open currently owning the menu, or null. */
+  getMenuColdOpenId(): string | null {
+    return this.menuColdOpen?.id ?? null;
+  }
+
   /** Read-only BGM volume accessor for e2e/integration tests. */
   async getBgmVolume(): Promise<number> {
     const audio = await loadAudioSystem();
@@ -1181,6 +1210,7 @@ class Game {
     "getEndingSignoff",
     "getSelectedMenuIndex",
     "getMenuOptionKeys",
+    "getMenuColdOpenId",
     "getPhase",
     "getBgmVolume",
     "getSettingsState",

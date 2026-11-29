@@ -11,11 +11,7 @@ import { beatKey } from "../src/core/state/story_flags";
  * (`narrative_beats.spec.ts`) and the story trace, which do not come through
  * here. */
 export async function suppressStoryBeats(page: Page): Promise<void> {
-  const keys = [
-    beatKey("first_fight_warning"),
-    beatKey("first_victory"),
-    beatKey("met_the_finn"),
-  ];
+  const keys = [beatKey("first_fight_warning"), beatKey("first_victory"), beatKey("met_the_finn")];
   await page.evaluate((ks: string[]) => {
     for (const k of ks) localStorage.setItem(k, "true");
   }, keys);
@@ -33,8 +29,27 @@ export async function ensureMenu(page: Page): Promise<void> {
       const w = window as unknown as { wetrun?: { getScreen?(): string } };
       return w.wetrun?.getScreen?.() ?? "";
     });
-    if (screen === "menu") return;
+    if (screen === "menu") {
+      // ADR-0356: a cold-open owns the menu until ENTER/ESC. Tests do not read
+      // the scene, so dismiss it before anyone walks the palette.
+      await dismissColdOpen(page);
+      return;
+    }
     await page.keyboard.press("Escape");
+    await page.waitForTimeout(150);
+  }
+}
+
+/** ADR-0356: a cold-open owns the menu until ENTER/ESC. Tests do not want to
+ *  read the scene, so dismiss it before walking the palette. */
+export async function dismissColdOpen(page: Page): Promise<void> {
+  for (let i = 0; i < 3; i += 1) {
+    const id = await page.evaluate(() => {
+      const w = window as unknown as { wetrun?: { getMenuColdOpenId?(): string | null } };
+      return w.wetrun?.getMenuColdOpenId?.() ?? null;
+    });
+    if (id === null) return;
+    await page.keyboard.press("Enter");
     await page.waitForTimeout(150);
   }
 }
@@ -88,7 +103,12 @@ export async function gotoEncounterDecision(page: Page): Promise<void> {
   for (let i = 0; i < 30; i += 1) {
     const route = await page.evaluate(() => {
       const w = window as unknown as {
-        wetrun?: { state?: { matrix?: { nodes: Array<{ iceIds: string[]; adjacent: number[] }> } | null; currentNodeIndex: number } | null };
+        wetrun?: {
+          state?: {
+            matrix?: { nodes: Array<{ iceIds: string[]; adjacent: number[] }> } | null;
+            currentNodeIndex: number;
+          } | null;
+        };
       };
       const s = w.wetrun?.state;
       if (!s?.matrix) throw new Error("gotoIceNode: missing matrix");
@@ -120,16 +140,22 @@ export async function gotoEncounterDecision(page: Page): Promise<void> {
   }
   await page.keyboard.press("Enter");
   await page.waitForFunction(() => window.wetrun?.state?.encounterDecision != null);
-  expect(await page.evaluate(() => window.wetrun?.state?.encounterDecision?.selectedVerb)).toBeNull();
+  expect(
+    await page.evaluate(() => window.wetrun?.state?.encounterDecision?.selectedVerb),
+  ).toBeNull();
 }
 
 export async function chooseEncounterVerb(page: Page, verb: EncounterVerb): Promise<void> {
   for (let step = 0; step < 4; step += 1) {
-    const selected = await page.evaluate(() => window.wetrun?.state?.encounterDecision?.selectedVerb);
+    const selected = await page.evaluate(
+      () => window.wetrun?.state?.encounterDecision?.selectedVerb,
+    );
     if (selected === verb) break;
     await page.keyboard.press("ArrowDown");
   }
-  expect(await page.evaluate(() => window.wetrun?.state?.encounterDecision?.selectedVerb)).toBe(verb);
+  expect(await page.evaluate(() => window.wetrun?.state?.encounterDecision?.selectedVerb)).toBe(
+    verb,
+  );
   await page.keyboard.press("Enter");
 }
 

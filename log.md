@@ -4702,3 +4702,15 @@ HP 만으로는 매끄러운 gradient 불가 (transition band ~117±1). gradient
 - **i18n**: `menu.shell.title` · `menu.fixer.*` EN/KO 8키.
 - **검증**: vitest 244/4504 · typecheck 0 · lint 0 error · 러틴 11/11 · e2e 106 passed/6 skipped · balance/gear 골든 byte-identical.
 - **남은 것**: 슬라이스 3b(던전 계약 다리 B) · 4(콜드오픈).
+
+## [2026-11-29] feat(ui) | 콜드오픈 — 마일스톤당 한 화면, 한 키로 건너뛴다 (ADR-0356 슬라이스 4)
+
+- **선택** `renderer/menu_cold_open.ts` 신규: `menuColdOpen(profile, seen)` 순수 함수. 저장 있으면(resume) 항상 null — 그 순간은 픽서 패킷의 것.
+- **우선순위**: `after_death → after_ending → orbit → first_return`, 안 본 것 중 첫 번째. 모두 봤으면 null.
+- **재생 1회**: `wetrun_cold_open_seen`(JSON 배열)에 **노출 즉시** 기록(dismiss 아님). 손상/쿼터 실패는 다음 부팅 재생.
+- **입력 소유**: `handlePreGameInput`이 `menuColdOpen !== null`이면 ENTER/ESC만 받고 나머지 키 삼킴.
+- **표현 분리**: `renderColdOpen(coldOpen, cols, rows, lang)` 정적 한 화면. 제목+본문 2줄+한 키 안내.
+- **뷰 배선**: `pre_game_render.ts`/`pre_game_screen.ts`가 `menuColdOpen` 전달/렌더. e2e 훅 `getMenuColdOpenId` + `ensureMenu`가 `dismissColdOpen` 호출.
+- **i18n**: `menu.cold_open.*` EN/KO 20키.
+- **검증**: vitest 245/4521 · typecheck 0 · lint 0 error · 러틴 11/11 · e2e 106 passed/6 skipped · balance/gear 골든 byte-identical.
+- **남은 것**: 슬라이스 3b(던전 계약 다리 B) · 5(베테랑 속도).

@@ -24,6 +24,7 @@ import { FAR_GRID_LOCKED_MESSAGE } from "../core/dungeon/far_grid_gate";
 import { finnIntroBeat } from "../core/state/event_beats";
 import { hasHeardBeat, markBeatHeard } from "../core/state/story_flags";
 import { handleSettingsInput, type SettingsInputHost } from "./settings_input";
+import type { ColdOpen } from "../renderer/menu_cold_open";
 
 /** A story card: a title, and the voice it carries (ADR-0317 3b). */
 export interface BeatCard {
@@ -42,6 +43,9 @@ export interface PreGameInputHost extends SettingsInputHost {
   prepWalletOutlay: number;
   farGridUnlockedCache: boolean;
   missions: ReadonlyArray<Mission>;
+  /** ADR-0356 slice 4: a cold-open owns the menu until it is dismissed. */
+  menuColdOpen: ColdOpen | null;
+  dismissMenuColdOpen(): void;
   visibleMenu(): ReadonlyArray<MenuEntry>;
   selectMenuOption(option: MenuOption | undefined): void;
   initGraphicNovel(mode: PlayMode): void;
@@ -51,6 +55,13 @@ export interface PreGameInputHost extends SettingsInputHost {
 
 /** Route one key while no run is live. */
 export function handlePreGameInput(host: PreGameInputHost, action: GameAction): void {
+  // ADR-0356 slice 4: a cold-open owns the menu screen. ENTER or ESC dismisses
+  // it; every other key is swallowed so the beat cannot be skipped by accident
+  // and the palette never receives a key meant for the scene.
+  if (host.screen === "menu" && host.menuColdOpen !== null) {
+    if (action.type === "confirm" || action.type === "jack_out") host.dismissMenuColdOpen();
+    return;
+  }
   // Digit keys 1-9 → menu selection on menu screen (otherwise → combat program select).
   if (action.type === "select_program" && host.screen === "menu") {
     const options = host.visibleMenu();

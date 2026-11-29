@@ -19,6 +19,7 @@ import { DEFAULT_REGISTRY, EQUIP_SLOTS, equipOn } from "../core/state/equipment"
 import { isOwned, ownEquipment, writeOwnedIds, type OwnedSet } from "../core/state/owned_equipment";
 import { writeEquippedIds } from "../core/state/equipment_store";
 import { writeWalletMaterials } from "../core/state/wallet";
+import { bankCrawlYield } from "../core/dungeon/crawl_yield";
 
 /** What the screen handlers need from the game controller. */
 export interface ScreenInputHost {
@@ -120,6 +121,24 @@ export function handleEquipmentInput(host: ScreenInputHost, action: GameAction):
   }
 }
 
+/** ADR-0358: bank the crawl's depth yield, then leave the screen.
+ *
+ * The crawl is the one thing the menu offers a broke player. Before this, dying
+ * or jacking out banked nothing, so the offer could not pay. Win or lose, the
+ * hoard keeps what the crawl pulled (ADR-0323's rule), and the level reached is
+ * the receipt. Level 0 yields nothing, so entering and leaving mints nothing. */
+function bankAndLeaveCrawl(host: ScreenInputHost, message: string): void {
+  const level = host.dungeonCrawler?.getPlayerStats().level ?? 0;
+  const banked = bankCrawlYield(host.inventory, level);
+  if (banked !== host.inventory) {
+    host.inventory = banked;
+    writeWalletMaterials(banked.materials);
+  }
+  host._message = message;
+  host.screen = "menu";
+  host.dungeonCrawler = null;
+}
+
 /** The dungeon crawl screen: movement drives a turn; ESC abandons the crawl. */
 export function handleDungeonInput(host: ScreenInputHost, action: GameAction): void {
   if (!host.dungeonCrawler) return;
@@ -135,9 +154,7 @@ export function handleDungeonInput(host: ScreenInputHost, action: GameAction): v
       // Drive monster AI + FOV update each player turn.
       host.dungeonCrawler.processTurn();
       if (host.dungeonCrawler.isGameOver()) {
-        host._message = "FLATLINE — dungeon crawl failed";
-        host.screen = "menu";
-        host.dungeonCrawler = null;
+        bankAndLeaveCrawl(host, "FLATLINE — dungeon crawl failed");
       }
       break;
     }
@@ -148,8 +165,7 @@ export function handleDungeonInput(host: ScreenInputHost, action: GameAction): v
       host.dungeonCrawler.cancel();
       break;
     case "jack_out":
-      host.screen = "menu";
-      host.dungeonCrawler = null;
+      bankAndLeaveCrawl(host, "Jacked out — crawl banked");
       host.draw();
       return;
     default:

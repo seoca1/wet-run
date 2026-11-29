@@ -4725,3 +4725,12 @@ HP 만으로는 매끄러운 gradient 불가 (transition band ~117±1). gradient
 - **프로덕션 코드 변경 0** — 순수 가드.
 - **검증**: vitest 246/4526 · typecheck 0 · lint 0 error · 러틴 11/11 · e2e 신규 포함 통과 · balance/gear 골든 byte-identical.
 - **남은 것**: 슬라이스 3b(던전 계약 다리 B) — 별도 ADR, 오너 결정 필요.
+
+## [2026-11-30] feat(ui) | 던전 크롤은 계약 다리가 아니라 유인이다 — B 기각, 수확 구현 (ADR-0358)
+
+- **B 기각**: 설계 §4-b.3의 "3미션 계약의 한 다리"를 채택하지 않는다. 코드 실측 — `DungeonCrawler.isGameOver()`는 `playerHp <= 0` 하나뿐이라 **완료 조건이 없고**, 아이템 3종은 모두 소모품이라 **수확 경로가 없다**. 계약 다리는 `CONTRACT_LENGTH=3`·`liberation`(`missionsFinished>=3`) 게이트와 맞물린다. 결정적 근거는 원칙 충돌: 계약 다리는 크롤을 **필수 경로**로 만들어 "옵션은 필요할 때 나타난다"와 반대다. **A(픽서 사이드 잡)가 최종 통합**.
+- **A의 빈 구멍**: A의 조건은 "재료 0일 때"인데 크롤이 아무것도 주지 않아 제안이 거짓말이었다. **깊이 1층당 `data_fragment` 1개** 수확으로 메움. 입구 층(level 0)은 0개 — 잭인 직후 잭아웃 무한 민트 방지(ADR-0323). flatline·jack-out 양쪽에서 hoard에 은행.
+- **고리 닫힘**: 재료가 생기면 `menuCrawlOffer`(저장 없음 + 재료 0)가 거짓이 되어 크롤 행이 사라진다. 파산 → 크롤 → 재충전 → 제안 소멸.
+- **신규**: `web/src/core/dungeon/crawl_yield.ts` · `web/tests/crawl_yield.test.ts`(12). **배선**: `web/src/app/screen_input.ts` `bankAndLeaveCrawl()`.
+- **검증**: vitest **247 files / 4538 tests** · typecheck 0 · lint 0 error · 러틴 **11/11** · e2e **110 passed / 6 skipped** · balance/gear 골든 byte-identical.
+- **남은 것**: 없음. 크롤 재설계(완료 조건·수확 경제·계약 연동)는 오너 결정 시 새 ADR.

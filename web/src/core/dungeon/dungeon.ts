@@ -267,6 +267,17 @@ export function dungeonToMatrix(graph: DungeonGraph, grade = 1, seed?: number): 
     }
   }
 
+  // ADR-0359: one Data Vault per run — a node the player may dive into for
+  // loot instead of fighting. Deterministic from the graph (no new RNG), so the
+  // rest of the matrix is unchanged and a save rebuilds the same vault.
+  const vaultIdx = sorted.findIndex((room, i) => {
+    const n = nodes[i];
+    return room.roomType === "data" && n !== undefined && !n.isBoss && n.iceIds.length === 0;
+  });
+  if (vaultIdx >= 0) {
+    nodes = nodes.map((n, i) => (i === vaultIdx ? { ...n, isCrawlVault: true } : n));
+  }
+
   return {
     nodes,
     startNode: idToIndex.get(graph.entryId) ?? 0,

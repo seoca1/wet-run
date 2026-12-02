@@ -109,13 +109,7 @@ import type { InfoMarket } from "./core/info_market";
 import { loadPersistedLanguage } from "./renderer/settings";
 import { drawPrep, drawPreGame } from "./app/pre_game_render";
 import { handleGameAction } from "./app/game_input";
-import {
-  autosaveRun,
-  continueRun,
-  refreshSaveCache,
-  startDungeonCrawl,
-  startRun,
-} from "./app/run_lifecycle";
+import { autosaveRun, continueRun, refreshSaveCache, startRun } from "./app/run_lifecycle";
 
 function fallbackSettingsState(): import("./renderer/settings.ts").SettingsState {
   return {
@@ -335,6 +329,8 @@ class Game {
   settingsState: import("./renderer/settings.ts").SettingsState | null = null;
   pwaController: PwaController | null = null;
   dungeonCrawler: DungeonCrawler | null = null;
+  /** ADR-0359: the live crawl belongs to a run (bank into `state`). */
+  crawlInRun: boolean = false;
   _message: string = "";
   farGridUnlockedCache: boolean = false;
   private rafId: number | null = null;
@@ -506,9 +502,6 @@ class Game {
         this.screen = "jockey_select";
         this.selectedJockey = 0;
         this.draw();
-        break;
-      case "dungeon_crawl":
-        startDungeonCrawl(this);
         break;
       case "continue":
         void continueRun(this);
@@ -703,6 +696,13 @@ class Game {
         ),
         ["JACK-IN", "", "ANY KEY"],
       );
+      return;
+    }
+    // ADR-0359: a Data Vault dive renders the crawler even mid-run. The board
+    // is behind it, so this must come before the run/combat render path.
+    if (this.screen === "dungeon") {
+      updateProgramRow([]);
+      drawPreGame(this);
       return;
     }
     // ADR-0318 (a): the advance between a contract's legs. The reducer has

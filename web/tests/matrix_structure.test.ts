@@ -107,10 +107,11 @@ describe("Matrix legibility", () => {
     const boss = lines(
       renderMatrix(matrix, 1, [0, 1], 40, 60, null, matrix.bossNode, [0]),
     ).join("\n");
-    // Then
-    expect(retreat).toContain("@ ⚔ N02 SURFACE · SEEN");
-    expect(retreat).toContain("> ⚔ N01 SURFACE · CLEAR");
-    expect(boss).toContain("> ⚔ N07 CORE-DEEP (BOSS) · NEW");
+    // Then — ADR-0359: one node may be a Data Vault, drawn with its own glyph.
+    const glyph = (i: number): string => (matrix.nodes[i]?.isCrawlVault ? "▤" : "⚔");
+    expect(retreat).toContain(`@ ${glyph(1)} N02 SURFACE · SEEN`);
+    expect(retreat).toContain(`> ${glyph(0)} N01 SURFACE · CLEAR`);
+    expect(boss).toContain(`> ${glyph(matrix.bossNode)} N07 CORE-DEEP (BOSS) · NEW`);
     expect(retreat).toContain("◆ OBJECTIVE: BOSS · NEW");
   });
 

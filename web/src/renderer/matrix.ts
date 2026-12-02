@@ -196,8 +196,13 @@ export function renderMatrix(
     put(x, y + 1, icePreview.name.slice(0, PREVIEW_WIDTH), PALETTE.ICE_BLUE);
     put(x, y + 2, `HP:  ${node?.iceHp[0]?.toString() ?? "—"}`, PALETTE.GREEN_NEON);
     if (node) {
-      const eventKind: MatrixEventKind = node.eventKind ?? "combat";
-      put(x, y + 3, `Evt: ${EVENT_LABELS[eventKind]}`, PALETTE.YELLOW_AMBER);
+      if (node.isCrawlVault) {
+        // ADR-0359: the vault is what the node is; the event kind does not apply.
+        put(x, y + 3, "Evt: DATA VAULT", PALETTE.YELLOW_AMBER);
+      } else {
+        const eventKind: MatrixEventKind = node.eventKind ?? "combat";
+        put(x, y + 3, `Evt: ${EVENT_LABELS[eventKind]}`, PALETTE.YELLOW_AMBER);
+      }
       put(x, y + 4, `Rew: ${node.reward.credits}cr`, PALETTE.CYAN_LIGHT);
     }
   }

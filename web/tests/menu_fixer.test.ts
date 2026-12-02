@@ -48,10 +48,9 @@ describe("fixerPacket", () => {
     );
   });
 
-  it("offers the crawl when the hoard is empty after a run", () => {
-    expect(fixerPacket(profile({ runsFinished: 1, lastOutcome: "none", materials: 0 }))?.id).toBe(
-      "crawl_offer",
-    );
+  it("no longer offers the crawl — the vault lives in-run now (ADR-0359)", () => {
+    const p = fixerPacket(profile({ runsFinished: 1, lastOutcome: "none", materials: 0 }));
+    expect(p?.id).toBe("first_return");
   });
 
   it("points at the far grid once it is unlocked", () => {

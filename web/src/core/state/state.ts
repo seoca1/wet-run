@@ -115,6 +115,7 @@ export function makeInitialState(
     visitedNodes: [],
     clearedEncounterNodes: [],
     bypassedEncounterNodes: [],
+    divedVaults: [],
     intelNodes: [],
     bossPhase: 0,
     endingChoice: null,
@@ -359,6 +360,7 @@ export function stateToSaveSlot(state: GameState): SaveSlot {
     currentNodeIndex: state.currentNodeIndex,
     clearedEncounterNodes: state.clearedEncounterNodes ?? [],
     bypassedEncounterNodes: state.bypassedEncounterNodes ?? [],
+    ...((state.divedVaults ?? []).length > 0 ? { divedVaults: state.divedVaults ?? [] } : {}),
     ...((state.intelNodes ?? []).length > 0 ? { intelNodes: state.intelNodes ?? [] } : {}),
   };
 }
@@ -499,6 +501,11 @@ export function slotToGameState(
     visitedNodes: [],
     clearedEncounterNodes: slot.clearedEncounterNodes ?? [],
     bypassedEncounterNodes: slot.bypassedEncounterNodes ?? [],
+    // ADR-0359: a dived vault stays dived across a reload, so it cannot be
+    // farmed. Older slots omit it and every vault is fresh, exactly as before.
+    divedVaults: (slot.divedVaults ?? []).filter(
+      (i) => Number.isInteger(i) && i >= 0 && i < matrix.nodes.length,
+    ),
     // ADR-0287: the runner paid for this knowledge, so a reload keeps it. Older
     // slots omit it and see nothing revealed, exactly as before.
     intelNodes: (slot.intelNodes ?? []).filter(

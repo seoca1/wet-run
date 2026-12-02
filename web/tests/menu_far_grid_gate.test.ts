@@ -76,8 +76,8 @@ describe("main menu: FAR GRID gate (ADR-0213 Phase 2)", () => {
     const text = gridText(grid);
     // NEW RUN (index 0) renders normally
     expect(text).toContain("NEW RUN");
-    // DUNGEON CRAWL (index 2) renders normally
-    expect(text).toContain("DUNGEON CRAWL");
+    // A workshop row not gated by the unlock renders normally
+    expect(text).toContain("CRAFT");
     // Other labels not gated by the unlock
     expect(text).toContain("TUTORIAL");
   });

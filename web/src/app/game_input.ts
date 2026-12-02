@@ -56,9 +56,11 @@ import {
   noteRunFinished,
   refreshSaveCache,
   settleRun,
+  startInRunCrawl,
   type RunLifecycleHost,
 } from "./run_lifecycle";
 import { shouldShowMatrixEntryHint } from "../core/state/onboarding";
+import { crawlVaultReady } from "../core/state/crawl_vault";
 
 /** Pre-game screens that handle their own keys (ADR-0275). A screen missing
  * from this set is a stub: no run state, ENTER returns to the title. Adding a
@@ -182,6 +184,20 @@ export function handleGameAction(host: GameInputHost, action: GameAction): void 
     host.runIntroArc = null;
     host.runIntroBeat = null;
     host.draw();
+    return;
+  }
+  // ADR-0359: a Data Vault is dived by confirming on it with no route picked.
+  // The controller owns the dive — the reducer cannot build a DungeonCrawler —
+  // and the balance harness drives the reducer directly and never dives, so the
+  // goldens are untouched. A picked route means the player is travelling, not
+  // diving, and is handled by the reducer below.
+  if (
+    action.type === "confirm" &&
+    host.state !== null &&
+    (host.state.selectedMatrixNodeIndex ?? null) === null &&
+    crawlVaultReady(host.state)
+  ) {
+    startInRunCrawl(host);
     return;
   }
   const resolved: GameAction = (() => {

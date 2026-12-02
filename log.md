@@ -4734,3 +4734,17 @@ HP 만으로는 매끄러운 gradient 불가 (transition band ~117±1). gradient
 - **신규**: `web/src/core/dungeon/crawl_yield.ts` · `web/tests/crawl_yield.test.ts`(12). **배선**: `web/src/app/screen_input.ts` `bankAndLeaveCrawl()`.
 - **검증**: vitest **247 files / 4538 tests** · typecheck 0 · lint 0 error · 러틴 **11/11** · e2e **110 passed / 6 skipped** · balance/gear 골든 byte-identical.
 - **남은 것**: 없음. 크롤 재설계(완료 조건·수확 경제·계약 연동)는 오너 결정 시 새 ADR.
+
+## [2026-12-02] feat(ui) | 던전 크롤은 런 안의 데이터 금고다 — 메뉴에서 런으로 (ADR-0359)
+
+- **오너 지시**: "별도 메뉴가 아니라 게임에서 자연스럽게 진행하는 요소로. 아이템을 얻는 추가 미션처럼." → 설계 §4-b.3 의 **C(인런 다이버전)** 채택.
+- **데이터 금고** `core/state/crawl_vault.ts` 신규: `dungeonToMatrix` 가 런마다 금고 1개를 **결정적으로** 표시(`▤`/`DATA VAULT`, `roomType === "data"`, 보스·ICE 아님, 새 RNG 없음). 시드 같으면 같은 노드 → 저장이 같은 금고 복원.
+- **잠입은 옵션**: 금고 위에서 **경로 없는 ENTER** = 잠입(컨트롤러 소유 `startInRunCrawl`; 리듀서는 크롤러를 못 만든다). 이동은 잠입 아님. 도착 메시지가 안내.
+- **보상** `applyDiveReward`: **깊이 1층당 `data_fragment`**, **깊이 3+ 프로그램 카드 1장**(`offeredCardIds` 결정적). 입구 층 0(무한 민트 방지, ADR-0323).
+- **1회성 + 저장**: `state.divedVaults`(선택 필드) — 다시 잠입 불가, 새로고침 파밍 차단. 구 슬롯 호환.
+- **메뉴 행 제거**: `dungeon_crawl` 목적지 · `menuCrawlOffer` · 픽서 `crawl_offer` 패킷 제거. MENU_OPTIONS 13 → 12. `startDungeonCrawl`(메뉴용) 삭제.
+- **죽음**: 금고에서 평평해지면 런으로 복귀(런은 안 죽음), 깊이 수확은 유지.
+- **렌더**: `screen === "dungeon"` 이 런 중에도 크롤러를 그리도록 `main.ts` draw 분기 추가. `▤`/`DATA VAULT` 표시.
+- **밸런스 무영향**: no-ICE 금고를 시뮬(`playRun`)은 목표로 안 삼음 → `balance:check`·`gear:check` byte-identical.
+- **검증**: vitest **248 files / 4543 tests** · typecheck 0 · lint 0 error · 러틴 **11/11** · 골든 byte-identical.
+- 신규 `tests/crawl_vault.test.ts`(9). 기존 메뉴/레이아웃/i18n 테스트는 12행·번호 이동에 맞춰 갱신.

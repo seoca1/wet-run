@@ -8,16 +8,16 @@ import {
 import { t } from "../src/core/i18n";
 
 describe("main menu renderer", () => {
-  it("has 13 options including far_grid_hub, craft, equipment, and dungeon_crawl", () => {
-    expect(MENU_OPTIONS.length).toBe(13);
+  it("has 12 options including far_grid_hub, craft, and equipment", () => {
+    expect(MENU_OPTIONS.length).toBe(12);
     // ADR-0315: grouped order, CONTINUE first (the likely action).
     // ADR-0317: GRAPHIC NOVEL is gone — the story is the run's prologue now.
+    // ADR-0359: DUNGEON CRAWL is gone — it is a Data Vault node inside the run.
     expect(MENU_OPTIONS.map((o) => o.key)).toEqual([
       "continue",
       "new_run",
       "far_grid_hub",
       "tutorial",
-      "dungeon_crawl",
       "craft",
       "equipment",
       "hall_of_dead",
@@ -36,7 +36,7 @@ describe("main menu renderer", () => {
     for (const opt of MENU_OPTIONS) {
       expect(t(opt.desc, "en").length).toBeGreaterThan(0);
     }
-    expect(MENU_OPTIONS.filter((o) => o.group !== undefined).length).toBe(5);
+    expect(MENU_OPTIONS.filter((o) => o.group !== undefined).length).toBe(4);
   });
 
   it("all options marked available (Tier 4 — stubs render 'Coming soon')", () => {

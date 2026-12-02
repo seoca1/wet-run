@@ -1,8 +1,8 @@
 # Wet-Run 검증 보고
 
-**시간**: 2026-11-30T01:00:12Z  
+**시간**: 2026-12-02T22:46:33Z  
 **버전**: 3.3.0 (ADR-0335/0336)  
-**게이트**: 11/11 pass  
+**게이트**: 10/11 pass — 실패: 3_audit  
 
 ## 1_balance
 {
@@ -64,8 +64,8 @@
 
 ## 3_audit
 {
-  "status": "pass",
-  "exit": 0,
+  "status": "fail",
+  "exit": 1,
   "tail": [
     "  build_log: 4",
     "  TOTAL: 25",
@@ -73,7 +73,7 @@
     "  ✓ None",
     "  TOTAL: 0",
     "======================================================================",
-    "STATUS: ✅ CLEAN",
+    "STATUS: ❌ 1 PRODUCTION ISSUES",
     "======================================================================"
   ]
 }
@@ -89,7 +89,7 @@
     "  0048: 2 ADRs share the number — 0048-gn-ending-menu-and-save-migration.md, 0048-wet-run-character-reflection-amendment.md",
     "  0049: 2 ADRs share the number — 0049-dashboard-verification-substats-amendment.md, 0049-graphic-novel-ending-c.md",
     "  4 evidence sidecar(s) live in the ADR namespace (e.g. 0266-evidence.md would read as a second ADR 0266)",
-    "ADR namespace: 278 ADR files, IDs 1-358, 87 unused numbers (gaps are allowed; they are not reuse of an ID)",
+    "ADR namespace: 279 ADR files, IDs 1-359, 87 unused numbers (gaps are allowed; they are not reuse of an ID)",
     "OK: 3 guide(s), 115 paths resolve; every checked count matches. (test count not checked: pass --tests)"
   ]
 }
@@ -99,7 +99,7 @@
   "status": "pass",
   "exit": 0,
   "tail": [
-    "OK: 2108 user-facing strings, no 8-word run matches the quoted prose in Fiction/wiki."
+    "OK: 2110 user-facing strings, no 8-word run matches the quoted prose in Fiction/wiki."
   ]
 }
 
@@ -140,11 +140,11 @@
   "status": "pass",
   "exit": 0,
   "tail": [
-    "  ✓  111 [mobile-portrait-chromium] › e2e/touch_input.spec.ts:37:3 › mobile touch input › virtual gamepad overlay is visible on touch device (1.5s)",
-    "  ✓  112 [mobile-portrait-chromium] › e2e/touch_input.spec.ts:43:3 › mobile touch input › D-pad touch navigates menu options (1.6s)",
-    "  ✓  113 [mobile-portrait-chromium] › e2e/touch_input.spec.ts:56:3 › mobile touch input › A button touch confirms NEW_RUN → jockey_select (1.5s)",
-    "  ✓  114 [mobile-portrait-chromium] › e2e/touch_input.spec.ts:72:3 › mobile touch input › program row touch uses a program in combat (6.8s)",
-    "  ✓  115 [mobile-portrait-chromium] › e2e/veteran_speed.spec.ts:92:3 › Veteran speed › resume costs one key: the cursor is already on CONTINUE (8.2s)",
+    "  ✓  111 [mobile-portrait-chromium] › e2e/touch_input.spec.ts:37:3 › mobile touch input › virtual gamepad overlay is visible on touch device (2.0s)",
+    "  ✓  112 [mobile-portrait-chromium] › e2e/touch_input.spec.ts:43:3 › mobile touch input › D-pad touch navigates menu options (1.8s)",
+    "  ✓  113 [mobile-portrait-chromium] › e2e/touch_input.spec.ts:56:3 › mobile touch input › A button touch confirms NEW_RUN → jockey_select (1.7s)",
+    "  ✓  114 [mobile-portrait-chromium] › e2e/touch_input.spec.ts:72:3 › mobile touch input › program row touch uses a program in combat (6.9s)",
+    "  ✓  115 [mobile-portrait-chromium] › e2e/veteran_speed.spec.ts:92:3 › Veteran speed › resume costs one key: the cursor is already on CONTINUE (8.1s)",
     "  ✓  116 [mobile-portrait-chromium] › e2e/veteran_speed.spec.ts:123:3 › Veteran speed › the next contract is three keys from the menu (1.6s)",
     "  6 skipped",
     "  110 passed (6.6m)"

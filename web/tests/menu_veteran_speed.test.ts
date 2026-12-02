@@ -12,7 +12,6 @@
  */
 import { describe, expect, it } from "vitest";
 import {
-  menuCrawlOffer,
   recommendedDestination,
   type MenuProfile,
 } from "../src/renderer/menu_profile";
@@ -62,16 +61,13 @@ describe("veteran speed · the recommendation is always takeable", () => {
     expect(visible[0]?.key).toBe("continue");
   });
 
-  it("recommends a resume over the crawl even when the hoard is empty", () => {
+  it("recommends a resume even when the hoard is empty", () => {
     const p = profile({ hasSave: true, saveMeta: save, runsFinished: 1, materials: 0 });
-    expect(menuCrawlOffer(p)).toBe(false);
     expect(recommendedDestination(p)).toBe("continue");
   });
 
-  it("points at the crawl when a broke veteran has no save", () => {
-    const p = profile({ runsFinished: 1, materials: 0 });
-    expect(menuCrawlOffer(p)).toBe(true);
-    expect(recommendedDestination(p)).toBe("dungeon_crawl");
+  it("points at NEW RUN for a broke veteran with no save", () => {
+    expect(recommendedDestination(profile({ runsFinished: 1, materials: 0 }))).toBe("new_run");
   });
 
   it("points at NEW RUN for a funded veteran with no save", () => {

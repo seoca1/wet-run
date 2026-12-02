@@ -2,16 +2,16 @@
  *
  * A cyberdeck boots with a message waiting. The fixer — the contact who hands
  * out work — speaks first, and what she says depends on where the player is:
- * resuming a run, coming back from a flatline, having reached an ending, or
- * being offered the old server crawl. This module is the deterministic choice;
- * the renderer only draws what it returns. Prose is not asserted in tests —
- * the packet ID is.
+ * resuming a run, coming back from a flatline, or having reached an ending.
+ * This module is the deterministic choice; the renderer only draws what it
+ * returns. Prose is not asserted in tests — the packet ID is.
+ *
+ * ADR-0359: the crawl left the menu for a Data Vault node inside the run, so
+ * the old `crawl_offer` packet is gone with the row it pointed at.
  */
 import type { MenuProfile } from "./menu_profile";
-import { menuCrawlOffer } from "./menu_profile";
 
-export type FixerPacketId =
-  "resume" | "after_death" | "after_ending" | "crawl_offer" | "orbit" | "first_return";
+export type FixerPacketId = "resume" | "after_death" | "after_ending" | "orbit" | "first_return";
 
 export interface FixerPacket {
   readonly id: FixerPacketId;
@@ -32,9 +32,6 @@ export function fixerPacket(profile: MenuProfile): FixerPacket | null {
   }
   if (profile.lastOutcome === "ending") {
     return { id: "after_ending", speaker: "menu.fixer.speaker", line: "menu.fixer.after_ending" };
-  }
-  if (menuCrawlOffer(profile)) {
-    return { id: "crawl_offer", speaker: "menu.fixer.speaker", line: "menu.fixer.crawl_offer" };
   }
   if (profile.farGridUnlocked) {
     return { id: "orbit", speaker: "menu.fixer.speaker", line: "menu.fixer.orbit" };

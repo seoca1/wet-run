@@ -83,9 +83,9 @@ export function matrixCardLines(position: MatrixPosition, width: number): readon
   const { matrix, current, selected } = position;
   const frontier = frontierOf(position);
   const name = (node: MatrixNode, i: number): string =>
-    `${CARD_GLYPHS[node.eventKind ?? "combat"]} ${matrixNodeId(i)} ${node.zone.toUpperCase()}${isBossNode(matrix, i) ? " (BOSS)" : ""} · ${nodeState(position, i)}`;
+    `${node.isCrawlVault ? "▤" : CARD_GLYPHS[node.eventKind ?? "combat"]} ${matrixNodeId(i)} ${node.zone.toUpperCase()}${isBossNode(matrix, i) ? " (BOSS)" : ""} · ${nodeState(position, i)}`;
   const detail = (node: MatrixNode): string =>
-    `  ${node.iceIds.length} ICE · ${node.reward.credits}cr · ${EVENT_LABELS[node.eventKind ?? "combat"]}`;
+    `  ${node.iceIds.length} ICE · ${node.reward.credits}cr · ${node.isCrawlVault ? "DATA VAULT" : EVENT_LABELS[node.eventKind ?? "combat"]}`;
   const lines: MatrixLine[] = [];
   const add = (text: string, fg: string = PALETTE.GRAY_LIGHT): void => {
     lines.push({ text: text.slice(0, Math.max(0, width)), fg });

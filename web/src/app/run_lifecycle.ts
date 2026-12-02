@@ -78,6 +78,9 @@ export interface RunLifecycleHost {
   materials: ReadonlyArray<MaterialDef>;
   infoMarket: InfoMarket;
   dungeonCrawler: DungeonCrawler | null;
+  /** ADR-0359: the live crawl belongs to a run (bank into `state`), not the
+   * title (bank into the hoard). */
+  crawlInRun: boolean;
   lootCommit: LootCommit | null;
   matrixArrival: MatrixArrival | null;
   runIntroArc: ArcId | null;
@@ -220,9 +223,13 @@ export function settleRun(host: RunLifecycleHost): void {
   }
 }
 
-export function startDungeonCrawl(host: RunLifecycleHost): void {
-  const mission = host.missions[0] ?? null;
+/** ADR-0359: dive the Data Vault the run is standing on. The run state stays
+ * live behind the crawl screen; on exit, `handleDungeonInput` banks the dive
+ * into that run. */
+export function startInRunCrawl(host: RunLifecycleHost): void {
+  const mission = host.state?.mission ?? null;
   host.dungeonCrawler = createDungeonCrawlerFromMission(mission);
+  host.crawlInRun = true;
   host.screen = "dungeon";
   host.draw();
 }

@@ -26,9 +26,9 @@ describe("renderMainMenu (Bug A regression: CONTINUE hint placement)", () => {
     const saveMeta = { missionId: "aleph_fragment", turnCount: 3 };
     const grid = renderMainMenu(0, cols, rows, true, saveMeta);
     const { optionsX, optionsY } = mainMenuLayout(makeGrid(cols, rows));
-    // ADR-0315: 13 entries + 5 group headers = 18 rows, so the hint sits at
-    // lastRow + 2 = optionsY + 17 + 2.
-    const hintRow = optionsY + 19;
+    // ADR-0359: 12 entries + 4 group headers = 16 rows, so the hint sits at
+    // lastRow + 2 = optionsY + 15 + 2.
+    const hintRow = optionsY + 17;
     const hintText = "→ aleph_fragment (turn 4)";
     const found = getGridText(grid, hintRow, optionsX + 2, hintText.length);
     expect(found, `Hint '${hintText}' should appear on row ${hintRow}`).toBe(
@@ -44,7 +44,7 @@ describe("renderMainMenu (Bug A regression: CONTINUE hint placement)", () => {
     }
   });
 
-  it("renders all 13 menu options without overlap when save exists", () => {
+  it("renders all 12 menu options without overlap when save exists", () => {
     const grid = renderMainMenu(0, 80, 50, true, {
       missionId: "x",
       turnCount: 0,
@@ -52,27 +52,26 @@ describe("renderMainMenu (Bug A regression: CONTINUE hint placement)", () => {
     const rows: string[] = [];
     for (let y = 0; y < 50; y++) rows.push(getGridText(grid, y, 0, 80));
     // ADR-0315 grouped order, with the group headers printed above each group.
-    // ADR-0317 step 4 removed GRAPHIC NOVEL, so the list is 13 long.
+    // ADR-0317 step 4 removed GRAPHIC NOVEL, ADR-0359 removed DUNGEON CRAWL.
     const expected = [
       "[1] CONTINUE",
       "[2] NEW RUN",
       "[3] FAR GRID",
       "[4] TUTORIAL",
-      "[5] DUNGEON CRAWL",
-      "[6] CRAFT",
-      "[7] EQUIPMENT",
-      "[8] HALL OF DEAD",
-      "[9] ENDINGS",
-      "[10] STATS",
-      "[11] SETTINGS",
-      "[12] HELP",
-      "[13] CREDITS",
+      "[5] CRAFT",
+      "[6] EQUIPMENT",
+      "[7] HALL OF DEAD",
+      "[8] ENDINGS",
+      "[9] STATS",
+      "[10] SETTINGS",
+      "[11] HELP",
+      "[12] CREDITS",
     ];
     for (const label of expected) {
       const hits = rows.filter((r) => r.includes(label));
       expect(hits.length, `${label} should appear on exactly one row`).toBe(1);
     }
-    for (const group of ["PLAY", "SIDE JOB", "WORKSHOP", "ARCHIVE", "SYSTEM"]) {
+    for (const group of ["PLAY", "WORKSHOP", "ARCHIVE", "SYSTEM"]) {
       expect(rows.some((r) => r.includes(group))).toBe(true);
     }
   });

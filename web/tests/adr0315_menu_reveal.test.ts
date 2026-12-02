@@ -12,7 +12,6 @@ import {
   type MenuOption,
 } from "../src/renderer/menu_main";
 import {
-  menuCrawlOffer,
   readMenuProfile,
   recommendedDestination,
   type MenuProfile,
@@ -65,13 +64,6 @@ const fixtures = {
     endingsSeen: 1,
     materials: 5,
   },
-  "crawl-offer": {
-    ...BASE,
-    runsFinished: 1,
-    tutorialCompleted: true,
-    lastOutcome: "death",
-    materials: 0,
-  },
   "far-grid": {
     ...BASE,
     hasSave: true,
@@ -114,32 +106,8 @@ describe("ADR-0315 · the menu reveal", () => {
     expect(keys(fixtures["save-gear"])).toContain("equipment");
   });
 
-  it("offers the crawl only when the hoard cannot pay for the next contract", () => {
-    expect(menuCrawlOffer(fixtures.save)).toBe(false);
-    expect(menuCrawlOffer(fixtures.completed)).toBe(false);
-    expect(menuCrawlOffer(fixtures["crawl-offer"])).toBe(true);
-    expect(keys(fixtures["crawl-offer"])).toContain("dungeon_crawl");
-  });
-
-  it("does not offer the crawl after a death when the hoard is not empty", () => {
-    const death: MenuProfile = {
-      ...BASE,
-      runsFinished: 1,
-      lastOutcome: "death",
-      materials: 3,
-    };
-    expect(menuCrawlOffer(death)).toBe(false);
-    expect(keys(death)).not.toContain("dungeon_crawl");
-  });
-
-  it("offers the crawl after a death when the hoard is empty", () => {
-    const broke: MenuProfile = { ...BASE, runsFinished: 1, lastOutcome: "death" };
-    expect(menuCrawlOffer(broke)).toBe(true);
-    expect(keys(broke)).toContain("dungeon_crawl");
-  });
-
   it("keeps the registry and the visible table in sync", () => {
-    expect(MENU_OPTIONS.length).toBe(13);
+    expect(MENU_OPTIONS.length).toBe(12);
   });
 });
 
@@ -152,10 +120,6 @@ describe("ADR-0315 · the recommended destination", () => {
 
   it("recommends NEW RUN on a fresh menu", () => {
     expect(recommendedDestination(fixtures["fresh-menu"])).toBe("new_run");
-  });
-
-  it("recommends the crawl when the crawl has something to offer", () => {
-    expect(recommendedDestination(fixtures["crawl-offer"])).toBe("dungeon_crawl");
   });
 
   it("recommends NEW RUN after an ending with a stocked hoard", () => {

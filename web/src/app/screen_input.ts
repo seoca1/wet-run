@@ -12,7 +12,7 @@
  * (the run state is live behind it, so it only backs out). The pre-game
  * settings screen — the one with every toggle — is `app/settings_input.ts`.
  */
-import type { GameAction, EquipmentLoadout, Inventory, ScreenKind } from "../core/types";
+import type { GameAction, GameState, EquipmentLoadout, Inventory, ScreenKind } from "../core/types";
 import type { DungeonCrawler } from "../core/dungeon/dungeon_crawler";
 import { craftItem, type Recipe } from "../core/state/crafting";
 import { DEFAULT_REGISTRY, EQUIP_SLOTS, equipOn } from "../core/state/equipment";
@@ -20,6 +20,7 @@ import { isOwned, ownEquipment, writeOwnedIds, type OwnedSet } from "../core/sta
 import { writeEquippedIds } from "../core/state/equipment_store";
 import { writeWalletMaterials } from "../core/state/wallet";
 import { bankCrawlYield } from "../core/dungeon/crawl_yield";
+import { applyDiveReward } from "../core/state/crawl_vault";
 
 /** What the screen handlers need from the game controller. */
 export interface ScreenInputHost {
@@ -30,6 +31,9 @@ export interface ScreenInputHost {
   ownedEquipment: OwnedSet;
   recipes: ReadonlyArray<Recipe>;
   dungeonCrawler: DungeonCrawler | null;
+  /** ADR-0359: the live run behind a Data Vault dive, when there is one. */
+  state: GameState | null;
+  crawlInRun: boolean;
   draw(): void;
 }
 
@@ -121,20 +125,26 @@ export function handleEquipmentInput(host: ScreenInputHost, action: GameAction):
   }
 }
 
-/** ADR-0358: bank the crawl's depth yield, then leave the screen.
+/** ADR-0359: bank the dive, then leave the screen.
  *
- * The crawl is the one thing the menu offers a broke player. Before this, dying
- * or jacking out banked nothing, so the offer could not pay. Win or lose, the
- * hoard keeps what the crawl pulled (ADR-0323's rule), and the level reached is
- * the receipt. Level 0 yields nothing, so entering and leaving mints nothing. */
+ * In-run, the yield goes into the live run (`applyDiveReward` — materials by
+ * depth, a program card at depth, and the vault marked dived) and the board
+ * comes back. A title crawl (legacy) banks into the hoard instead. Win or
+ * lose, the depth reached is the receipt; level 0 yields nothing, so entering
+ * and leaving mints nothing (ADR-0323). */
 function bankAndLeaveCrawl(host: ScreenInputHost, message: string): void {
   const level = host.dungeonCrawler?.getPlayerStats().level ?? 0;
-  const banked = bankCrawlYield(host.inventory, level);
-  if (banked !== host.inventory) {
-    host.inventory = banked;
-    writeWalletMaterials(banked.materials);
+  if (host.crawlInRun && host.state !== null) {
+    host.state = applyDiveReward(host.state, level);
+    host.crawlInRun = false;
+  } else {
+    const banked = bankCrawlYield(host.inventory, level);
+    if (banked !== host.inventory) {
+      host.inventory = banked;
+      writeWalletMaterials(banked.materials);
+    }
+    host._message = message;
   }
-  host._message = message;
   host.screen = "menu";
   host.dungeonCrawler = null;
 }

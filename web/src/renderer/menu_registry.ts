@@ -15,7 +15,6 @@
  *      something to offer.
  */
 import type { MenuProfile } from "./menu_profile";
-import { menuCrawlOffer } from "./menu_profile";
 
 export type MenuOption =
   | "new_run"
@@ -29,8 +28,7 @@ export type MenuOption =
   | "endings"
   | "stats"
   | "tutorial"
-  | "far_grid_hub"
-  | "dungeon_crawl";
+  | "far_grid_hub";
 
 /** One destination's presentation fields. */
 export interface MenuEntry {
@@ -94,17 +92,8 @@ export const MENU_DESTINATIONS: ReadonlyArray<MenuDestination> = [
     implemented: true,
     appears: (p) => !p.tutorialCompleted,
   },
-  // SIDE JOB — the crawl is a game option, not a title-menu inventory row.
-  {
-    id: "dungeon_crawl",
-    key: "dungeon_crawl",
-    label: "menu.dungeon_crawl",
-    desc: "menu.desc.dungeon_crawl",
-    available: true,
-    group: "menu.group.side_job",
-    implemented: true,
-    appears: (p) => p.runsFinished > 0 && menuCrawlOffer(p),
-  },
+  // SIDE JOB — the crawl left the menu. It is now a Data Vault node inside the
+  // run (ADR-0359), so this group has no members and is no longer emitted.
   // WORKSHOP — only when there is something to make or fit.
   {
     id: "craft",

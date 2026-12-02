@@ -51,6 +51,7 @@ import {
 } from "./loot_choice";
 import { bossGateNeed, missionGradeOf } from "../combat/ice_scaling";
 import { activeIceOf } from "../combat/roster";
+import { isCrawlVaultNode } from "./crawl_vault";
 import { resolveEnding, type EndingContext, type ArcId } from "../combat/ending_resolver";
 import { onMissionComplete, type FactionId } from "./faction_reputation";
 import { recordMissionComplete, evaluateFarGridUnlock } from "../dungeon/far_grid_gate";
@@ -90,7 +91,12 @@ export function applyMatrixAction(state: GameState, action: GameAction): GameSta
           ? state.visitedNodes
           : [...state.visitedNodes, destination],
         turnCount: state.turnCount + 1,
-        message: `Moved to ${target.zone} — ↑↓ picks the next route`,
+        // ADR-0359: a Data Vault announces itself and how to dive, so the
+        // affordance is discoverable without a tutorial.
+        message:
+          isCrawlVaultNode(target) && !(state.divedVaults ?? []).includes(destination)
+            ? "Data Vault — ENTER to dive, ↑↓ to move on"
+            : `Moved to ${target.zone} — ↑↓ picks the next route`,
       });
     }
     // Enter with no route on the unresolved ICE you stand on enters it.

@@ -91,22 +91,8 @@ export function readMenuProfile(
   };
 }
 
-/** True when the old server crawl is worth offering as a side job.
- *
- * The owner's direction: the crawl is a game option, not a title-menu row.
- * It is offered when there is no save to resume and the hoard cannot pay for
- * the next contract — a crawl is the cheap way to restock. A run with no
- * recorded outcome (a jack-out that left no save) lands in the same place.
- */
-export function menuCrawlOffer(profile: MenuProfile): boolean {
-  if (profile.hasSave) return false;
-  if (profile.runsFinished < 1) return false;
-  return profile.materials === 0;
-}
-
 /** The destination the menu should put the cursor on. */
 export function recommendedDestination(profile: MenuProfile): MenuOption {
   if (profile.hasSave) return "continue";
-  if (menuCrawlOffer(profile)) return "dungeon_crawl";
   return "new_run";
 }

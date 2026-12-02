@@ -226,6 +226,9 @@ export interface GameState {
   /** Nodes passed by paid BYPASS this run (ADR-0250): resolved for travel, but
    * never cleared, rewarded or healed. Optional; missing means none. */
   readonly bypassedEncounterNodes?: ReadonlyArray<number>;
+  /** ADR-0359: Data Vaults this run has already dived (resolved for a second
+   * dive). Optional; missing means none. */
+  readonly divedVaults?: ReadonlyArray<number>;
   /** ADR-0261: the card taken from this loot's offer, so the screen can show
    * the acquisition and a reload cannot take a second one. Cleared on the way
    * out of loot. Optional; missing means nothing taken yet. */
@@ -396,6 +399,10 @@ export interface MatrixNode {
     readonly healPct?: number;
     readonly forSale?: ReadonlyArray<string>;
   } | null;
+  /** ADR-0359: a Data Vault — an optional dive into the old server for loot,
+   *  offered in-run instead of as a menu row. No ICE of its own; the dive is
+   *  entered by confirming on the node with no route picked. */
+  readonly isCrawlVault?: boolean;
 }
 
 /** Generated matrix for one run. */
@@ -480,6 +487,8 @@ export interface SaveSlot {
   readonly clearedEncounterNodes?: ReadonlyArray<number>;
   /** ADR-0250 run memory of BYPASS; older version-1 slots omit it. */
   readonly bypassedEncounterNodes?: ReadonlyArray<number>;
+  /** ADR-0359 run memory of dived Data Vaults; older version-1 slots omit it. */
+  readonly divedVaults?: ReadonlyArray<number>;
   /** ADR-0261 the card taken from the current loot offer; older version-1
    * slots omit it (no card taken yet). */
   readonly cardRewardTaken?: string;

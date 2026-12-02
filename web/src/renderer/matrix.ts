@@ -121,6 +121,7 @@ export function renderMatrix(
   travel: MatrixTravelFrame | null = null,
   bypassed: readonly number[] = [],
   intel: readonly number[] = [],
+  divedVaults: readonly number[] = [],
 ): Grid {
   const gates = (i: number): boolean =>
     (matrix.nodes[i]?.iceIds.length ?? 0) > 0 && !cleared.includes(i) && !bypassed.includes(i);
@@ -135,6 +136,7 @@ export function renderMatrix(
     selected: selectedNodeIndex,
     bypassed,
     intel,
+    divedVaults,
   };
   const put = (x: number, y: number, text: string, fg: string): void => {
     if (y < footerY) grid = putInside(grid, inner, x, y, text, fg);
@@ -196,13 +198,8 @@ export function renderMatrix(
     put(x, y + 1, icePreview.name.slice(0, PREVIEW_WIDTH), PALETTE.ICE_BLUE);
     put(x, y + 2, `HP:  ${node?.iceHp[0]?.toString() ?? "—"}`, PALETTE.GREEN_NEON);
     if (node) {
-      if (node.isCrawlVault) {
-        // ADR-0359: the vault is what the node is; the event kind does not apply.
-        put(x, y + 3, "Evt: DATA VAULT", PALETTE.YELLOW_AMBER);
-      } else {
-        const eventKind: MatrixEventKind = node.eventKind ?? "combat";
-        put(x, y + 3, `Evt: ${EVENT_LABELS[eventKind]}`, PALETTE.YELLOW_AMBER);
-      }
+      const eventKind: MatrixEventKind = node.eventKind ?? "combat";
+      put(x, y + 3, `Evt: ${EVENT_LABELS[eventKind]}`, PALETTE.YELLOW_AMBER);
       put(x, y + 4, `Rew: ${node.reward.credits}cr`, PALETTE.CYAN_LIGHT);
     }
   }

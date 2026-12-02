@@ -228,7 +228,9 @@ export function settleRun(host: RunLifecycleHost): void {
  * into that run. */
 export function startInRunCrawl(host: RunLifecycleHost): void {
   const mission = host.state?.mission ?? null;
-  host.dungeonCrawler = createDungeonCrawlerFromMission(mission);
+  // A shallow copy: the crawler's confirm/cancel write `mission.runPhase`, and
+  // the run's mission object is the catalog singleton shared by the contract.
+  host.dungeonCrawler = createDungeonCrawlerFromMission(mission ? { ...mission } : null);
   host.crawlInRun = true;
   host.screen = "dungeon";
   host.draw();

@@ -6,21 +6,14 @@
  * never a selection), and a one-time entry hint teaches the board once.
  */
 
-
 import { describe, expect, it } from "vitest";
 import { applyAction, makeInitialState } from "../src/core/state/state";
 import { generateProceduralMatrix } from "../src/core/dungeon/matrix";
 import { makeGrid } from "../src/core/grid";
 import { matrixLayout, renderMatrix } from "../src/renderer/matrix";
 import { renderRunScreen } from "../src/renderer/run_screen";
-import {
-  MATRIX_ROUTE_PROMPT,
-  matrixNodeId,
-} from "../src/renderer/matrix_nodes";
-import {
-  MATRIX_ENTRY_HINT_LINES,
-  shouldShowMatrixEntryHint,
-} from "../src/core/state/onboarding";
+import { MATRIX_ROUTE_PROMPT, matrixNodeId } from "../src/renderer/matrix_nodes";
+import { MATRIX_ENTRY_HINT_LINES, shouldShowMatrixEntryHint } from "../src/core/state/onboarding";
 import type { GameState, Grid, Matrix } from "../src/core/types";
 
 import { readControllerSource } from "./controller_source";
@@ -64,8 +57,7 @@ function stateOn(matrix: Matrix, current: number): GameState {
 
 function press(state: GameState, times: number): GameState {
   let out = state;
-  for (let i = 0; i < times; i += 1)
-    out = applyAction(out, { type: "move_south" });
+  for (let i = 0; i < times; i += 1) out = applyAction(out, { type: "move_south" });
   return out;
 }
 
@@ -97,23 +89,17 @@ describe("Matrix affordance — the routes line maps each key press to a destina
       const adjacent = matrix.nodes[branch]?.adjacent ?? [];
       // When
       const block = routesBlock(
-        lines(
-          renderMatrix(matrix, branch, [0, 1], cols, rows, null, null, [0]),
-        ),
+        lines(renderMatrix(matrix, branch, [0, 1], cols, rows, null, null, [0])),
       );
       // Then: one claim per route, numbered 1..n, each honoured by the reducer.
       expect(block.startsWith(`ROUTES (${adjacent.length}): ↓1 `)).toBe(true);
       const parsed = claims(block);
-      expect(parsed.map((c) => c.presses)).toEqual(
-        adjacent.map((_, k) => k + 1),
-      );
+      expect(parsed.map((c) => c.presses)).toEqual(adjacent.map((_, k) => k + 1));
       for (const { presses, id } of parsed) {
         const selected = press(state, presses).selectedMatrixNodeIndex;
-        expect(
-          selected === null || selected === undefined
-            ? "none"
-            : matrixNodeId(selected),
-        ).toBe(id);
+        expect(selected === null || selected === undefined ? "none" : matrixNodeId(selected)).toBe(
+          id,
+        );
       }
     },
   );
@@ -128,9 +114,7 @@ describe("Matrix affordance — the routes line maps each key press to a destina
         const target = state.selectedMatrixNodeIndex ?? -1;
         // When
         const block = routesBlock(
-          lines(
-            renderMatrix(matrix, branch, [0, 1], cols, rows, null, target, [0]),
-          ),
+          lines(renderMatrix(matrix, branch, [0, 1], cols, rows, null, target, [0])),
         );
         // Then
         expect(block).toContain(`>${matrixNodeId(target)}`);
@@ -154,14 +138,14 @@ describe("Matrix affordance — the routes line maps each key press to a destina
             const adjacent = m.nodes[current]?.adjacent ?? [];
             const text = lines(renderMatrix(m, current, [current], cols, rows));
             const block = routesBlock(text);
-            const expected = adjacent
-              .map((i, k) => `↓${k + 1} ${matrixNodeId(i)}`)
-              .join("  ");
-            expect(block).toBe(
-              `ROUTES (${adjacent.length}): ${expected || "none"}`,
-            );
-            if (adjacent.length > 0)
-              expect(text.join("\n")).toContain(MATRIX_ROUTE_PROMPT);
+            const expected = adjacent.map((i, k) => `↓${k + 1} ${matrixNodeId(i)}`).join("  ");
+            expect(block).toBe(`ROUTES (${adjacent.length}): ${expected || "none"}`);
+            if (adjacent.length > 0) {
+              // ADR-0359: a Data Vault shows the dive prompt instead of the
+              // plain route prompt.
+              const vault = m.nodes[current]?.isCrawlVault === true;
+              expect(text.join("\n")).toContain(vault ? "DIVE THE VAULT" : MATRIX_ROUTE_PROMPT);
+            }
             for (let y = 2; y < rows - 2; y++) {
               expect(text[y]?.[1]).toBe("║");
               expect([...(text[y] ?? "")][cols - 2]).toBe("║");
@@ -183,9 +167,7 @@ describe("Matrix affordance — the prompt is primary and is never a selection",
       const state = stateOn(matrix, matrix.startNode);
       expect(state.selectedMatrixNodeIndex ?? null).toBeNull();
       // When
-      const text = lines(
-        renderRunScreen(state, cols, rows)?.grid ?? makeGrid(cols, rows),
-      );
+      const text = lines(renderRunScreen(state, cols, rows)?.grid ?? makeGrid(cols, rows));
       const layout = matrixLayout(makeGrid(cols, rows), matrix);
       // Then
       expect(inner(text[layout.cardY] ?? "")).toBe(MATRIX_ROUTE_PROMPT);
@@ -196,9 +178,7 @@ describe("Matrix affordance — the prompt is primary and is never a selection",
       expect(text.some((l) => inner(l).startsWith("> "))).toBe(false); // no target line in the card
       // ADR-0250: the start node has no ICE, so at rest ENTER does nothing;
       // the footer offers the route pick instead of promising an ICE.
-      expect(text.join("\n")).toContain(
-        cols < 44 ? "↑↓ pick route" : "↑↓: pick route",
-      );
+      expect(text.join("\n")).toContain(cols < 44 ? "↑↓ pick route" : "↑↓: pick route");
     },
   );
 
@@ -208,19 +188,13 @@ describe("Matrix affordance — the prompt is primary and is never a selection",
       // Given
       const state = press(stateOn(matrix, matrix.startNode), 1);
       // When
-      const text = lines(
-        renderRunScreen(state, cols, rows)?.grid ?? makeGrid(cols, rows),
-      );
+      const text = lines(renderRunScreen(state, cols, rows)?.grid ?? makeGrid(cols, rows));
       const layout = matrixLayout(makeGrid(cols, rows), matrix);
       // Then
       const target = matrixNodeId(state.selectedMatrixNodeIndex ?? -1);
       expect(text.join("\n")).not.toContain(MATRIX_ROUTE_PROMPT);
-      expect(inner(text[layout.cardY] ?? "")).toMatch(
-        new RegExp(`^> . ${target} `),
-      );
-      expect(text.join("\n")).toContain(
-        cols < 44 ? "ENTER travel" : "ENTER: travel",
-      );
+      expect(inner(text[layout.cardY] ?? "")).toMatch(new RegExp(`^> . ${target} `));
+      expect(text.join("\n")).toContain(cols < 44 ? "ENTER travel" : "ENTER: travel");
     },
   );
 
@@ -250,9 +224,7 @@ describe("Matrix affordance — one-time entry hint (reuses the ADR-0235 onboard
     const board = stateOn(matrix, matrix.startNode);
     expect(shouldShowMatrixEntryHint(false, board)).toBe(true);
     expect(shouldShowMatrixEntryHint(true, board)).toBe(false); // later visits
-    expect(
-      shouldShowMatrixEntryHint(false, { ...board, runPhase: "combat" }),
-    ).toBe(false);
+    expect(shouldShowMatrixEntryHint(false, { ...board, runPhase: "combat" })).toBe(false);
     expect(
       shouldShowMatrixEntryHint(false, {
         ...board,
@@ -263,9 +235,7 @@ describe("Matrix affordance — one-time entry hint (reuses the ADR-0235 onboard
       ...matrix,
       nodes: matrix.nodes.map((n) => ({ ...n, adjacent: [] })),
     };
-    expect(shouldShowMatrixEntryHint(false, { ...board, matrix: island })).toBe(
-      false,
-    );
+    expect(shouldShowMatrixEntryHint(false, { ...board, matrix: island })).toBe(false);
     expect(shouldShowMatrixEntryHint(false, null)).toBe(false);
   });
 
@@ -276,9 +246,7 @@ describe("Matrix affordance — one-time entry hint (reuses the ADR-0235 onboard
         for (let seed = 0; seed < 10; seed++) {
           const m = generateProceduralMatrix(grade, seed);
           const plain = lines(renderMatrix(m, m.startNode, [], cols, rows));
-          const text = lines(
-            renderMatrix(m, m.startNode, [], cols, rows, null, null, [], true),
-          );
+          const text = lines(renderMatrix(m, m.startNode, [], cols, rows, null, null, [], true));
           const layout = matrixLayout(makeGrid(cols, rows), m);
           const rowsWithHint = MATRIX_ENTRY_HINT_LINES.map((line) =>
             text.findIndex((l) => inner(l) === line),
@@ -296,17 +264,12 @@ describe("Matrix affordance — one-time entry hint (reuses the ADR-0235 onboard
   );
 
   it("is absent unless asked for", () => {
-    const text = lines(renderMatrix(matrix, matrix.startNode, [], 80, 50)).join(
-      "\n",
-    );
-    for (const line of MATRIX_ENTRY_HINT_LINES)
-      expect(text).not.toContain(line);
+    const text = lines(renderMatrix(matrix, matrix.startNode, [], 80, 50)).join("\n");
+    for (const line of MATRIX_ENTRY_HINT_LINES) expect(text).not.toContain(line);
     const viaScreen = lines(
-      renderRunScreen(stateOn(matrix, matrix.startNode), 80, 50, true)?.grid ??
-        makeGrid(80, 50),
+      renderRunScreen(stateOn(matrix, matrix.startNode), 80, 50, true)?.grid ?? makeGrid(80, 50),
     ).join("\n");
-    for (const line of MATRIX_ENTRY_HINT_LINES)
-      expect(viaScreen).toContain(line);
+    for (const line of MATRIX_ENTRY_HINT_LINES) expect(viaScreen).toContain(line);
   });
 
   it("main.ts shows it once: gated by its flag, dismissed by the first input on the board", () => {

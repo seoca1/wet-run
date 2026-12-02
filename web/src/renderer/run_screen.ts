@@ -107,6 +107,7 @@ export function renderRunScreen(
           matrixTravel,
           state.bypassedEncounterNodes ?? [],
           state.intelNodes ?? [],
+          state.divedVaults ?? [],
         ),
         hud: [
           "MATRIX",

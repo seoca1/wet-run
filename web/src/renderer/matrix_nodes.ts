@@ -20,6 +20,8 @@ export interface MatrixPosition {
   readonly bypassed?: readonly number[];
   /** ADR-0287: nodes the runner paid to know about. */
   readonly intel?: readonly number[];
+  /** ADR-0359: Data Vaults already dived this run, so the dive prompt can hide. */
+  readonly divedVaults?: readonly number[];
 }
 
 export interface MatrixLine {
@@ -116,7 +118,11 @@ export function matrixCardLines(position: MatrixPosition, width: number): readon
     );
   } else
     add(
-      frontier.length > 0 ? MATRIX_ROUTE_PROMPT : "▸ NO ROUTES — ENTER: ICE",
+      !target && here?.isCrawlVault === true && !(position.divedVaults ?? []).includes(current)
+        ? "▸ ENTER TO DIVE THE VAULT · ↑↓ MOVE ON"
+        : frontier.length > 0
+          ? MATRIX_ROUTE_PROMPT
+          : "▸ NO ROUTES — ENTER: ICE",
       PALETTE.YELLOW_AMBER,
     );
   if (!target) add(atHere, PALETTE.GREEN_NEON);

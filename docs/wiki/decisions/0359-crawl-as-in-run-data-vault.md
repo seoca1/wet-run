@@ -96,6 +96,29 @@ balance/gear 골든 byte-identical.
 **Notes**: 크롤의 완료 조건(무한 하강)은 그대로다 — 깊이가 곧 수확이라 완료는 필요 없다.
 계약 연동(B)은 ADR-0358에서 기각된 상태로 남는다. 설계 원문: `docs/design/menu-interaction-2026-11-28.md` §4-b.3.
 
+## 구현 상태 (2026-12-03 — 독립 검증 후 수정)
+
+**Status**: ✅ Implemented (검증 후 6건 수정)
+
+독립 코드 리뷰가 찾은 실제 결함을 수정했다. **결정 내용은 바뀌지 않는다**(이 절은 상태 주석).
+
+- **배치 정확화**: "런마다 1개" → **최대 1개**. 비-ICE·비-입구·비-보스 방이 있으면 1개,
+  그래프가 전부 ICE면 0개(최소 등급의 드문 퇴화 레이아웃). `dungeonToMatrix`가 `data` 방을
+  우선하고, 없으면 아무 diveable 방으로 폴백한다.
+- **수확 메시지 수정**: `applyDiveReward`가 **수확분만** 합산하도록 수정(이전엔 병합된 hoard
+  전체를 "N data pulled"로 표기 — 기존 재료까지 세었다).
+- **공유 Mission 변이 제거**: 인런 크롤러가 런의 카탈로그 `Mission` 싱글턴에 `runPhase`를 쓰던
+  문제 → `startInRunCrawl`이 **얕은 복사본**을 넘긴다.
+- **발견 가능성 수정**: 금고 위에서 보드 프롬프트가 `▸ ENTER TO DIVE THE VAULT · ↑↓ MOVE ON`을
+  표시한다(그전엔 도착 메시지가 매트릭스에 렌더되지 않아 안내가 보이지 않았다). 잠입 후 사라진다.
+  `renderMatrix`/`MatrixPosition`에 `divedVaults`를 전달한다.
+- **죽은 코드 제거**: 도달 불가한 `Evt: DATA VAULT` 분기를 제거했다(그 패널은 cleared 노드에서만 뜬다).
+- **테스트 보강**: `crawl_dive_wiring.test.ts`(3 — 잠입 배선·Mission 비변이) ·
+  `crawl_vault_render.test.ts`(3 — 프롬프트) · `crawl_vault.test.ts` 확장(폴백·메시지).
+
+**검증**: vitest **250 files / 4551 tests** · typecheck 0 · lint 0 error · 러틴 **10/11** ·
+balance/gear 골든 byte-identical. (실패 1은 워크스페이스 audit — 무관한 미커밋 벤치마크 로테이션.)
+
 ## 영향 받는 항목
 
 - `web/src/core/state/crawl_vault.ts` (신규) · `web/tests/crawl_vault.test.ts` (신규)

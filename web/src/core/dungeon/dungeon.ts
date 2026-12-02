@@ -270,10 +270,22 @@ export function dungeonToMatrix(graph: DungeonGraph, grade = 1, seed?: number): 
   // ADR-0359: one Data Vault per run — a node the player may dive into for
   // loot instead of fighting. Deterministic from the graph (no new RNG), so the
   // rest of the matrix is unchanged and a save rebuilds the same vault.
-  const vaultIdx = sorted.findIndex((room, i) => {
+  const diveable = (i: number): boolean => {
     const n = nodes[i];
-    return room.roomType === "data" && n !== undefined && !n.isBoss && n.iceIds.length === 0;
-  });
+    const room = sorted[i];
+    return (
+      n !== undefined &&
+      room !== undefined &&
+      !n.isBoss &&
+      room.roomType !== "entry" &&
+      room.roomType !== "exit" &&
+      n.iceIds.length === 0
+    );
+  };
+  // Prefer a Data Vault room; fall back to any diveable room so every run has
+  // one (a few small grade-1 layouts generate no `data` room at all).
+  const preferred = sorted.findIndex((room, i) => room.roomType === "data" && diveable(i));
+  const vaultIdx = preferred >= 0 ? preferred : sorted.findIndex((_, i) => diveable(i));
   if (vaultIdx >= 0) {
     nodes = nodes.map((n, i) => (i === vaultIdx ? { ...n, isCrawlVault: true } : n));
   }

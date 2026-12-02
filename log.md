@@ -4748,3 +4748,16 @@ HP 만으로는 매끄러운 gradient 불가 (transition band ~117±1). gradient
 - **밸런스 무영향**: no-ICE 금고를 시뮬(`playRun`)은 목표로 안 삼음 → `balance:check`·`gear:check` byte-identical.
 - **검증**: vitest **248 files / 4543 tests** · typecheck 0 · lint 0 error · 러틴 **11/11** · 골든 byte-identical.
 - 신규 `tests/crawl_vault.test.ts`(9). 기존 메뉴/레이아웃/i18n 테스트는 12행·번호 이동에 맞춰 갱신.
+
+## [2026-12-03] fix(ui) | 독립 검증이 ADR-0359 의 결함 6건을 찾았다 — 수정
+
+- **계기**: 오너 "여러 각도와 도구로 전반적인 검증". 러틴(10/11) · mutation(51/51) · doc_claims · briefings · links · prose · Status JSON · 독립 코드 리뷰(서브에이전트) · Jev §6 가드(p≤0.03 PASS) 병행.
+- **발견·수정(6)**:
+  1. **발견 가능성** — 금고 도착 메시지가 매트릭스에 렌더되지 않아 "ENTER to dive" 안내가 안 보였다. 보드 프롬프트를 `▸ ENTER TO DIVE THE VAULT · ↑↓ MOVE ON` 로. `renderMatrix`/`MatrixPosition` 에 `divedVaults` 전달(잠입 후 숨김).
+  2. **수확 메시지** — `applyDiveReward` 가 병합 hoard 전체를 "N data pulled" 로 표기(기존 재료 포함). **수확분만** 합산.
+  3. **공유 Mission 변이** — 인런 크롤러가 카탈로그 `Mission` 싱글턴에 `runPhase` 기록 → `startInRunCrawl` 이 **얕은 복사본** 전달.
+  4. **배치 정확화** — "런마다 1개" → **최대 1개**(전부 ICE 인 퇴화 레이아웃은 0). `data` 방 우선, 아무 diveable 방으로 폴백.
+  5. **죽은 코드** — 도달 불가 `Evt: DATA VAULT` 분기 제거.
+  6. **테스트 공백** — 배선 미검증. 신규 `crawl_dive_wiring.test.ts`(3) · `crawl_vault_render.test.ts`(3) + `crawl_vault.test.ts` 확장.
+- **검증**: vitest **250 files / 4551 tests** · typecheck 0 · lint 0 error · balance/gear 골든 byte-identical · mutation 51/51. 러틴 **10/11**(실패=무관한 미커밋 벤치마크 로테이션 링크).
+- ADR-0359 구현 상태 절에 6건 기록(결정 내용 불변).

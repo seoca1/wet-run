@@ -37,7 +37,8 @@ export function crawlVaultReady(state: GameState): boolean {
  *  at `CRAWL_CARD_DEPTH`, and the vault marked dived. Pure — the same inputs
  *  always give the same run, and nothing reads a clock. */
 export function applyDiveReward(state: GameState, depth: number): GameState {
-  const materials = addStacks(state.inventory.materials, crawlYield(depth));
+  const yieldStacks = crawlYield(depth);
+  const materials = addStacks(state.inventory.materials, yieldStacks);
   let drawPile = state.drawPile;
   let gotCard = false;
   if (depth >= CRAWL_CARD_DEPTH) {
@@ -48,7 +49,9 @@ export function applyDiveReward(state: GameState, depth: number): GameState {
       gotCard = true;
     }
   }
-  const pulled = Object.values(materials).reduce((sum, n) => sum + n, 0);
+  // The yield's own total, not the merged stack — the message must not claim
+  // every material the run already held.
+  const pulled = Object.values(yieldStacks).reduce((sum, n) => sum + n, 0);
   const dived = [...new Set([...(state.divedVaults ?? []), state.currentNodeIndex])].sort(
     (a, b) => a - b,
   );

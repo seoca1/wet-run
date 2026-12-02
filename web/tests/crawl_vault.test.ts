@@ -45,6 +45,27 @@ describe("the Data Vault is placed in the matrix", () => {
     expect(idx(a)).toBeGreaterThanOrEqual(0);
   });
 
+  it("gives every run a diveable vault, even with no data room (fallback)", () => {
+    let missing = 0;
+    for (const grade of [1, 2, 3, 4, 5, 6]) {
+      for (let seed = 1; seed <= 200; seed += 1) {
+        const matrix = generateProceduralMatrix(grade, seed, mission.id);
+        const idx = matrix.nodes.findIndex((n) => isCrawlVaultNode(n));
+        if (idx < 0) {
+          // A degenerate layout (every non-entry room is ICE) has nothing to
+          // dive; the ADR promises "at most one", not "always one".
+          expect(grade).toBe(1);
+          missing += 1;
+          continue;
+        }
+        expect(matrix.nodes[idx]!.isBoss).toBe(false);
+        expect(matrix.nodes[idx]!.iceIds).toHaveLength(0);
+      }
+    }
+    // Rare, and only at the thinnest grade.
+    expect(missing).toBeLessThanOrEqual(2);
+  });
+
   it("never marks the boss or a node that holds ICE", () => {
     for (const seed of [1, 42, 777, 9001]) {
       const matrix = generateProceduralMatrix(3, seed, mission.id);
@@ -119,5 +140,13 @@ describe("applyDiveReward", () => {
       ice,
     );
     expect(restored?.divedVaults).toEqual([s.vaultIdx]);
+  });
+
+  it("reports only the yield in its message, not the whole hoard", () => {
+    const s = onVault();
+    const rich = { ...s, inventory: { ...s.inventory, materials: { ice_shard: 40 } } };
+    const after = applyDiveReward(rich, 2);
+    // 2 data pulled, not 42 (the pre-existing ice_shard must not be claimed).
+    expect(after.message).toContain("2 data pulled");
   });
 });

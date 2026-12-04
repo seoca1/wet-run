@@ -1,6 +1,6 @@
 # Wet-Run 검증 보고
 
-**시간**: 2026-12-03T01:21:17Z  
+**시간**: 2026-12-04T14:05:54Z  
 **버전**: 3.3.0 (ADR-0335/0336)  
 **게이트**: 10/11 pass — 실패: 3_audit  
 
@@ -141,24 +141,21 @@
   "exit": 0,
   "tail": [
     "  ✓  111 [mobile-portrait-chromium] › e2e/touch_input.spec.ts:37:3 › mobile touch input › virtual gamepad overlay is visible on touch device (1.5s)",
-    "  ✓  112 [mobile-portrait-chromium] › e2e/touch_input.spec.ts:43:3 › mobile touch input › D-pad touch navigates menu options (1.5s)",
+    "  ✓  112 [mobile-portrait-chromium] › e2e/touch_input.spec.ts:43:3 › mobile touch input › D-pad touch navigates menu options (1.6s)",
     "  ✓  113 [mobile-portrait-chromium] › e2e/touch_input.spec.ts:56:3 › mobile touch input › A button touch confirms NEW_RUN → jockey_select (1.5s)",
     "  ✓  114 [mobile-portrait-chromium] › e2e/touch_input.spec.ts:72:3 › mobile touch input › program row touch uses a program in combat (6.8s)",
     "  ✓  115 [mobile-portrait-chromium] › e2e/veteran_speed.spec.ts:92:3 › Veteran speed › resume costs one key: the cursor is already on CONTINUE (8.1s)",
     "  ✓  116 [mobile-portrait-chromium] › e2e/veteran_speed.spec.ts:123:3 › Veteran speed › the next contract is three keys from the menu (1.5s)",
     "  6 skipped",
-    "  110 passed (6.6m)"
+    "  110 passed (6.3m)"
   ]
 }
 
 ## 9_jev_advisory
 {
-  "status": "advisory",
-  "answer": null,
-  "p": 0.22,
-  "calibration": "primary",
-  "source": "jev-call.sh (real, calibrated)",
-  "note": "ADVISORY ONLY — never gates this routine."
+  "status": "no_change",
+  "p": null,
+  "note": "no pending change to judge"
 }
 
 > 규약 준수: raw/ 미수정 · Jev 는 advisory(미보정, 게이트 아님)

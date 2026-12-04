@@ -8,9 +8,12 @@
 import { describe, it, expect } from "vitest";
 import { handleGameAction, type GameInputHost } from "../src/app/game_input";
 import { startInRunCrawl } from "../src/app/run_lifecycle";
+import { handleDungeonInput, type ScreenInputHost } from "../src/app/screen_input";
+import type { DungeonCrawler } from "../src/core/dungeon/dungeon_crawler";
 import { makeInitialState } from "../src/core/state/state";
 import { startingDeck } from "../src/core/state/starting_deck";
 import { isCrawlVaultNode } from "../src/core/state/crawl_vault";
+import { CRAWL_YIELD_MATERIAL } from "../src/core/dungeon/crawl_yield";
 import { loadIceCatalog, loadMissionsCatalog, loadProgramsCatalog } from "../src/core/data_loaders";
 import iceJson from "../src/data/ice_types.json" with { type: "json" };
 import missionsJson from "../src/data/missions.json" with { type: "json" };
@@ -102,5 +105,55 @@ describe("the crawler never mutates the run's mission", () => {
 
     // The catalog mission object is untouched.
     expect(state.mission.runPhase).toBe(originalRunPhase);
+  });
+});
+
+describe("leaving a dive banks into the run", () => {
+  /** A crawler stub at a fixed depth; the handler only reads its stats. */
+  const crawlerAt = (level: number): DungeonCrawler =>
+    ({
+      getPlayerStats: () => ({ hp: 100, maxHp: 100, alarm: 0, level, turnCount: 0 }),
+      isGameOver: () => false,
+      tryMovePlayer: () => true,
+      processTurn: () => undefined,
+      confirm: () => undefined,
+      cancel: () => undefined,
+    }) as unknown as DungeonCrawler;
+
+  it("an in-run jack-out adds the depth yield and marks the vault dived", () => {
+    const base = freshRun();
+    const vaultIdx = base.matrix!.nodes.findIndex((n) => isCrawlVaultNode(n));
+    const state = { ...base, currentNodeIndex: vaultIdx };
+    const host = {
+      ...hostFor(state),
+      screen: "dungeon",
+      crawlInRun: true,
+      dungeonCrawler: crawlerAt(3),
+    } as unknown as ScreenInputHost;
+
+    handleDungeonInput(host, { type: "jack_out" });
+
+    expect(host.screen).toBe("menu"); // back on the run board
+    expect(host.crawlInRun).toBe(false);
+    expect(host.state?.divedVaults).toContain(vaultIdx);
+    expect(host.state?.inventory.materials[CRAWL_YIELD_MATERIAL] ?? 0).toBeGreaterThanOrEqual(3);
+  });
+
+  it("a flatline in a dive returns to the run, not the title", () => {
+    const base = freshRun();
+    const vaultIdx = base.matrix!.nodes.findIndex((n) => isCrawlVaultNode(n));
+    const state = { ...base, currentNodeIndex: vaultIdx };
+    const dead = { ...crawlerAt(1), isGameOver: () => true } as unknown as DungeonCrawler;
+    const host = {
+      ...hostFor(state),
+      screen: "dungeon",
+      crawlInRun: true,
+      dungeonCrawler: dead,
+    } as unknown as ScreenInputHost;
+
+    handleDungeonInput(host, { type: "move_north" });
+
+    expect(host.screen).toBe("menu");
+    expect(host.state?.divedVaults).toContain(vaultIdx);
   });
 });

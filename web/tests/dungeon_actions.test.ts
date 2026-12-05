@@ -2,9 +2,17 @@
  *  trap table. Each case pins a number the game balance depends on, so a
  *  mutation that changes the constant must fail here. */
 import { describe, expect, it } from "vitest";
-import { attackEntity, triggerTrap } from "../src/core/dungeon/dungeon_crawler_actions";
-import { initializeDungeonState } from "../src/core/dungeon/dungeon_crawler_generation";
-import { EntityType, MonsterType } from "../src/core/dungeon/dungeon_crawler_types";
+import {
+  attackEntity,
+  changeLevel,
+  openDoor,
+  pickUpItem,
+  triggerTrap,
+  updateDoors,
+} from "../src/core/dungeon/dungeon_crawler_actions";
+import { createRng, initializeDungeonState } from "../src/core/dungeon/dungeon_crawler_generation";
+import { ProceduralDungeonGenerator } from "../src/core/dungeon/dungeon";
+import { EntityType, ItemType, MonsterType } from "../src/core/dungeon/dungeon_crawler_types";
 
 const watchdog = (hp = 15) => ({
   id: "watchdog",
@@ -60,5 +68,59 @@ describe("crawler combat actions", () => {
       trap(),
     );
     expect(state.playerAlarm).toBe(50);
+  });
+
+  it("drops an item on a kill when the roll is below the drop chance", () => {
+    const state = initializeDungeonState(null);
+    // hp 1 dies to the 5-damage hit; 0.2 is under the 0.3 drop chance.
+    attackEntity(state, () => 0.2, watchdog(1));
+    expect(state.entities).toHaveLength(1);
+    expect(state.entities[0]?.type).toBe(EntityType.ITEM);
+  });
+
+  it("scales player attack damage with depth", () => {
+    const state = initializeDungeonState(null);
+    state.level = 2; // 5 + floor(2 * 0.5) = 6 damage
+    const target = watchdog(20);
+    attackEntity(state, () => 0.9, target);
+    expect(target.hp).toBe(14);
+  });
+
+  it("an energy cell cools alarm by 15", () => {
+    const state = initializeDungeonState(null);
+    state.playerAlarm = 40;
+    pickUpItem(state, {
+      id: "cell",
+      x: 1,
+      y: 1,
+      type: EntityType.ITEM,
+      subtype: ItemType.ENERGY_CELL,
+      hp: 0,
+    });
+    expect(state.playerAlarm).toBe(25);
+  });
+
+  it("opens a door by flipping it to the open glyph", () => {
+    const door = { id: "d", x: 1, y: 1, type: EntityType.DOOR_CLOSED, hp: 0 };
+    openDoor(door);
+    expect(door.type).toBe(EntityType.DOOR_OPEN);
+  });
+
+  it("closes an open door only when the close roll fires", () => {
+    const door = { id: "d", x: 1, y: 1, type: EntityType.DOOR_OPEN, hp: 0 };
+    const state = initializeDungeonState(null);
+    state.entities.push(door);
+    updateDoors(state, () => 0.5); // 0.5 is not under 0.1 — stays open
+    expect(door.type).toBe(EntityType.DOOR_OPEN);
+    updateDoors(state, () => 0.05); // under 0.1 — closes
+    expect(door.type).toBe(EntityType.DOOR_CLOSED);
+  });
+
+  it("descending a floor eases alarm by 10", () => {
+    const state = initializeDungeonState(null);
+    state.playerAlarm = 40;
+    changeLevel(state, new ProceduralDungeonGenerator(), createRng(123, null), (min) => min, 1);
+    expect(state.level).toBe(1);
+    expect(state.playerAlarm).toBe(30);
   });
 });

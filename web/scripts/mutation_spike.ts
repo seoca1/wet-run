@@ -350,6 +350,52 @@ const MUTATIONS: readonly Mutation[] = [
     find: "return 3 + Math.floor(state.level * 0.3);",
     replace: "return 4 + Math.floor(state.level * 0.3);",
   },
+  // Crawler economy + loot seams: kill drop chance, depth scaling, energy-cell
+  // cooling. Each is pinned by tests/dungeon_actions.test.ts.
+  {
+    id: "crawler-drop-chance",
+    file: CRAWLER_ACTIONS,
+    find: "if (rng() < 0.3) {",
+    replace: "if (rng() < 0.0) {",
+  },
+  {
+    id: "crawler-attack-level-scale",
+    file: CRAWLER_ACTIONS,
+    find: "Math.floor(state.level * 0.5))",
+    replace: "Math.floor(state.level * 0.0))",
+  },
+  {
+    id: "crawler-energycell-alarm",
+    file: CRAWLER_ACTIONS,
+    find: "state.playerAlarm - 15",
+    replace: "state.playerAlarm - 0",
+  },
+  // Dialogue: a chosen branch must carry its effects into pendingEffects.
+  {
+    id: "dialogue-effects-dropped",
+    file: DIALOGUE,
+    find: "pendingEffects: [...state.pendingEffects, ...effects],",
+    replace: "pendingEffects: [...state.pendingEffects],",
+  },
+  // Crawler doors + the level-change alarm reset (the depth descent).
+  {
+    id: "crawler-door-open",
+    file: CRAWLER_ACTIONS,
+    find: "entity.type = EntityType.DOOR_OPEN;",
+    replace: "entity.type = EntityType.DOOR_CLOSED;",
+  },
+  {
+    id: "crawler-door-close-chance",
+    file: CRAWLER_ACTIONS,
+    find: "if (rng() < 0.1) {",
+    replace: "if (rng() < 1.0) {",
+  },
+  {
+    id: "crawler-level-alarm",
+    file: CRAWLER_ACTIONS,
+    find: "state.playerAlarm - 10",
+    replace: "state.playerAlarm - 0",
+  },
 ];
 
 const DEFAULT_TESTS = [

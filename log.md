@@ -4761,3 +4761,15 @@ HP 만으로는 매끄러운 gradient 불가 (transition band ~117±1). gradient
   6. **테스트 공백** — 배선 미검증. 신규 `crawl_dive_wiring.test.ts`(3) · `crawl_vault_render.test.ts`(3) + `crawl_vault.test.ts` 확장.
 - **검증**: vitest **250 files / 4551 tests** · typecheck 0 · lint 0 error · balance/gear 골든 byte-identical · mutation 51/51. 러틴 **10/11**(실패=무관한 미커밋 벤치마크 로테이션 링크).
 - ADR-0359 구현 상태 절에 6건 기록(결정 내용 불변).
+
+## [2026-12-06] test(crawler) | mutation 앵커 확장 (2차) — 크롤 문·계단·수확 + 대사 effect
+
+- **계기**: 검증 후속으로 프로젝트 자체 우선순위 #1(mutation 앵커 2차)을 진행. 대상 surface: 던전 문/계단, 크롤 수확, 대사 effect.
+- **신규 앵커 7** (51 → **58 KILLED**):
+  - `crawler-drop-chance` (0.3→0.0) · `crawler-attack-level-scale` (*0.5→*0.0) · `crawler-energycell-alarm` (-15→-0) — 크롤 전리품·경제.
+  - `crawler-door-open` (DOOR_OPEN→CLOSED) · `crawler-door-close-chance` (0.1→1.0) — 문 로직.
+  - `crawler-level-alarm` (-10→-0) — 계단 하강 시 알람 완화.
+  - `dialogue-effects-dropped` (pendingEffects 누락) — 대사 effect.
+- **killer test**: `tests/dungeon_actions.test.ts` 4 → **10** (전리품 드롭, 깊이 스케일, 에너지셀 냉각, 문 열기/닫기, 계단 알람). 허브 상점 경계·대사 조건은 **기존** 테스트(`hub.test.ts`·`dialogue.test.ts`)가 이미 kill.
+- **검증**: mutation **58/58 KILLED** · vitest **250 files / 4559 tests** · typecheck 0 · lint 0 error · 러틴 **11/11** · e2e 112/6 · 골든 byte-identical.
+- **남은 것**: 던전 **텔레포트**(이동 로직, 상수 아님) 1건.

@@ -4784,3 +4784,13 @@ HP 만으로는 매끄러운 gradient 불가 (transition band ~117±1). gradient
 - **killer test**: `tests/dungeon_actions.test.ts` 10 → **13** (바닥 착지, 적 회피, 트랩 분기).
 - **검증**: mutation **61/61 KILLED** · vitest **250 files / 4562 tests** · typecheck 0 · lint 0 error.
 - 이로써 mutation 2차 항목 **완료**(문·계단·수확·텔레포트·대사 effect 전부 커버).
+
+## [2026-12-06] balance(crawl) | 크롤 수확량 재조정 — 측정이 Jev hesitation 을 확인했다 (ADR-0360)
+
+- **계기**: 오케스트레이션 디스패치. 기준 "크롤 1회 평균 수확이 레시피 최소 1개 재료를 충당하는가". 최소 레시피 = `data_fragment` 3.
+- **프로브 신규** `web/scripts/crawl_yield_probe.ts` — 잠입을 시뮬(BFS-to-downstairs, `tryMovePlayer`가 몬스터 자동 공격, 죽을 때까지 하강). 결정적, read-only.
+- **측정(400 시드, before)**: 평균 깊이 **2.02** · 수확 **≈2.05 `data_fragment`** · 카드(깊이≥3) 35.5% · 최소 레시피 대비 **0.68× — 충당 NO** → **Jev 2.33/5 hesitation 타당**.
+- **결정**: `CRAWL_YIELD_PER_FLOOR` **1 → 2** (입구 층 0 유지, 카드 임계 3 유지).
+- **재측정(after, 400 시드)**: 수확 **≈4.04** → 최소 레시피 **1.35× — 충당 YES**.
+- **검증**: vitest **250 files / 4562 tests** · typecheck 0 · lint 0 error · 골든 무영향(하네스 밖). 영향 테스트 갱신(`crawl_yield`·`crawl_vault`·`crawl_dive_wiring`).
+- ADR-0360 추가 (ADR 280, 0001–0360).

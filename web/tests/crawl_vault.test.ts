@@ -98,10 +98,10 @@ describe("applyDiveReward", () => {
     return { ...state, currentNodeIndex: vaultIdx, vaultIdx };
   };
 
-  it("pulls one data fragment per floor below the entry", () => {
+  it("pulls two data fragments per floor below the entry", () => {
     const s = onVault();
     const after = applyDiveReward(s, 4);
-    expect(after.inventory.materials.data_fragment ?? 0).toBeGreaterThanOrEqual(4);
+    expect(after.inventory.materials.data_fragment ?? 0).toBe(8);
     expect(after.divedVaults).toContain(s.vaultIdx);
   });
 
@@ -146,7 +146,7 @@ describe("applyDiveReward", () => {
     const s = onVault();
     const rich = { ...s, inventory: { ...s.inventory, materials: { ice_shard: 40 } } };
     const after = applyDiveReward(rich, 2);
-    // 2 data pulled, not 42 (the pre-existing ice_shard must not be claimed).
-    expect(after.message).toContain("2 data pulled");
+    // 4 data pulled (2/floor × 2), not 42 (the pre-existing ice_shard must not be claimed).
+    expect(after.message).toContain("4 data pulled");
   });
 });

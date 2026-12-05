@@ -19,12 +19,21 @@ import { addStacks } from "../state/wallet";
  *  so the crawl's yield feeds the same crafting recipes as a run's drops. */
 export const CRAWL_YIELD_MATERIAL = "data_fragment";
 
+/** Material pulled per floor descended.
+ *
+ * Retuned 2026-12-06 from 1 to 2 after `scripts/crawl_yield_probe.ts` measured
+ * the average dive at ~2.05 floors: at 1/floor a crawl yielded ~2.05
+ * `data_fragment`, only 0.68 of the cheapest recipe (3), so the "restock" side
+ * job could not fund a single recipe. At 2/floor the average is ~4.1 — one
+ * budget recipe with margin. (Owner-set parameter; see ADR-0360.) */
+export const CRAWL_YIELD_PER_FLOOR = 2;
+
 /** The stacks a crawl at `level` yields. Level 0 (the entry floor) yields
  *  nothing — the player has to descend to earn. */
 export function crawlYield(level: number): Readonly<Record<string, number>> {
   const floors = Math.floor(Number(level));
   if (!Number.isFinite(floors) || floors < 1) return {};
-  return { [CRAWL_YIELD_MATERIAL]: floors };
+  return { [CRAWL_YIELD_MATERIAL]: floors * CRAWL_YIELD_PER_FLOOR };
 }
 
 /** The hoard after a crawl: what it held, plus what the crawl pulled. Returns

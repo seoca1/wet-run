@@ -136,7 +136,7 @@ describe("leaving a dive banks into the run", () => {
     expect(host.screen).toBe("menu"); // back on the run board
     expect(host.crawlInRun).toBe(false);
     expect(host.state?.divedVaults).toContain(vaultIdx);
-    expect(host.state?.inventory.materials[CRAWL_YIELD_MATERIAL] ?? 0).toBeGreaterThanOrEqual(3);
+    expect(host.state?.inventory.materials[CRAWL_YIELD_MATERIAL] ?? 0).toBeGreaterThanOrEqual(6);
   });
 
   it("a flatline in a dive returns to the run, not the title", () => {

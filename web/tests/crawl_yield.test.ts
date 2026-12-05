@@ -48,9 +48,9 @@ function host(crawler: DungeonCrawler, materials: Readonly<Record<string, number
 }
 
 describe("crawlYield", () => {
-  it("pays one data fragment per floor below the entry", () => {
-    expect(crawlYield(1)).toEqual({ [CRAWL_YIELD_MATERIAL]: 1 });
-    expect(crawlYield(3)).toEqual({ [CRAWL_YIELD_MATERIAL]: 3 });
+  it("pays two data fragments per floor below the entry", () => {
+    expect(crawlYield(1)).toEqual({ [CRAWL_YIELD_MATERIAL]: 2 });
+    expect(crawlYield(3)).toEqual({ [CRAWL_YIELD_MATERIAL]: 6 });
   });
 
   it("pays nothing on the entry floor", () => {
@@ -64,14 +64,14 @@ describe("crawlYield", () => {
   });
 
   it("floors a fractional depth", () => {
-    expect(crawlYield(2.9)).toEqual({ [CRAWL_YIELD_MATERIAL]: 2 });
+    expect(crawlYield(2.9)).toEqual({ [CRAWL_YIELD_MATERIAL]: 4 });
   });
 });
 
 describe("bankCrawlYield", () => {
   it("adds the yield to what the hoard already held", () => {
     const banked = bankCrawlYield(inventory({ [CRAWL_YIELD_MATERIAL]: 2 }), 3);
-    expect(banked.materials).toEqual({ [CRAWL_YIELD_MATERIAL]: 5 });
+    expect(banked.materials).toEqual({ [CRAWL_YIELD_MATERIAL]: 8 });
   });
 
   it("returns the same object when there is nothing to bank", () => {
@@ -81,7 +81,7 @@ describe("bankCrawlYield", () => {
 
   it("keeps other materials untouched", () => {
     const banked = bankCrawlYield(inventory({ ice_shard: 4 }), 2);
-    expect(banked.materials).toEqual({ ice_shard: 4, [CRAWL_YIELD_MATERIAL]: 2 });
+    expect(banked.materials).toEqual({ ice_shard: 4, [CRAWL_YIELD_MATERIAL]: 4 });
   });
 });
 
@@ -95,7 +95,7 @@ describe("handleDungeonInput — banking on exit", () => {
     handleDungeonInput(h, { type: "move_north" });
     expect(h.screen).toBe("menu");
     expect(h.dungeonCrawler).toBeNull();
-    expect(h.inventory.materials).toEqual({ [CRAWL_YIELD_MATERIAL]: 2 });
+    expect(h.inventory.materials).toEqual({ [CRAWL_YIELD_MATERIAL]: 4 });
     expect(h._message).toContain("FLATLINE");
   });
 
@@ -103,7 +103,7 @@ describe("handleDungeonInput — banking on exit", () => {
     const h = host(stubCrawler({ level: 3 }));
     handleDungeonInput(h, { type: "jack_out" });
     expect(h.screen).toBe("menu");
-    expect(h.inventory.materials).toEqual({ [CRAWL_YIELD_MATERIAL]: 3 });
+    expect(h.inventory.materials).toEqual({ [CRAWL_YIELD_MATERIAL]: 6 });
   });
 
   it("leaves the hoard alone when the player never descended", () => {
@@ -117,7 +117,7 @@ describe("handleDungeonInput — banking on exit", () => {
     const h = host(stubCrawler({ level: 1 }));
     handleDungeonInput(h, { type: "jack_out" });
     expect(JSON.parse(localStorage.getItem("wetrun_materials") ?? "{}")).toEqual({
-      [CRAWL_YIELD_MATERIAL]: 1,
+      [CRAWL_YIELD_MATERIAL]: 2,
     });
   });
 

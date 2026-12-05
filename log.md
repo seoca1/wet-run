@@ -4794,3 +4794,15 @@ HP 만으로는 매끄러운 gradient 불가 (transition band ~117±1). gradient
 - **재측정(after, 400 시드)**: 수확 **≈4.04** → 최소 레시피 **1.35× — 충당 YES**.
 - **검증**: vitest **250 files / 4562 tests** · typecheck 0 · lint 0 error · 골든 무영향(하네스 밖). 영향 테스트 갱신(`crawl_yield`·`crawl_vault`·`crawl_dive_wiring`).
 - ADR-0360 추가 (ADR 280, 0001–0360).
+
+## [2026-12-06] docs(adr) | ADR 번호 중복 3건 정리 — 파일만 재번호 (내용 불변)
+
+- **계기**: 오케스트레이션 디스패치. `check_doc_claims.py` 가 경고하던 중복 3쌍을 해소.
+- **원인**: (a) 번호 없는 설계 문서가 `0010-` 을 차지(`0010-verification-pipeline`, 실제로는 ADR-0333~0336 era 문서). (b) 8월 "Phase 189/190" amendment 2건이 6월의 `0048`/`0049`(Ending Menu / Ending C)를 중복.
+- **정리(0361–0363 으로 재번호, 내용 불변)**:
+  - `0010-verification-pipeline.md` → `0361-verification-pipeline.md`
+  - `0048-wet-run-character-reflection-amendment.md` → `0362-...` (heading `ADR-0048:`→`ADR-0362:`)
+  - `0049-dashboard-verification-substats-amendment.md` → `0363-...` (heading, `Amendment to ADR-0048`→`ADR-0362`, 선행 링크 2건)
+- **참조 갱신**: `docs/architecture/README.md` · README 색인에 0361–0363 행 추가. 원본 `0048/0049`(Ending) 참조는 그대로.
+- **검증**: `check_doc_claims` exit 0(중복 경고 0) · `find_broken_links` 0 · ADR 네임스페이스 **280 files, IDs 1–363**.
+- **주의**: `log.md` 의 2026-09 마이그레이션 기록(당시 `0010-` 경로)은 역사 기록이라 불변 유지(일반 텍스트, 링크 아님).

@@ -1,4 +1,4 @@
-# ADR-0048: Phase 189 — Wet Run Character Reflection (Amendment to ADR-0047)
+# ADR-0362: Phase 189 — Wet Run Character Reflection (Amendment to ADR-0047)
 
 **상태**: Accepted
 **날짜**: 2026-08-24

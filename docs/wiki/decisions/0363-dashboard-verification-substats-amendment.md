@@ -1,10 +1,10 @@
-# ADR-0049: Phase 190 — Dashboard Verification Framework Sub-Stats Panel (Amendment to ADR-0048)
+# ADR-0363: Phase 190 — Dashboard Verification Framework Sub-Stats Panel (Amendment to ADR-0362)
 
 **상태**: Accepted
 **날짜**: 2026-08-24
 **결정자**: Sisyphus (위임, Phase 190 dashboard extension)
 **우선순위**: P2 (cross-project reflection, additive)
-**선행**: [ADR-0048 (Phase 189 — Wet Run Character Reflection)](0048-wet-run-character-reflection-amendment.md) — 35차 amendment chain
+**선행**: [ADR-0362 (Phase 189 — Wet Run Character Reflection)](0362-wet-run-character-reflection-amendment.md) — 35차 amendment chain
 **관련**: ADR-0023 (Novel Quality Rubric, Fiction ADR), ADR-0044 (Phase 181 Final Report, Fiction ADR), Game/dashboard/
 
 ## 컨텍스트
@@ -84,7 +84,7 @@ function aggregateFictionVerification() {
 
 ## 참고
 
-- 선행 ADR: [ADR-0048 (Phase 189 Wet Run)](0048-wet-run-character-reflection-amendment.md)
+- 선행 ADR: [ADR-0362 (Phase 189 Wet Run)](0362-wet-run-character-reflection-amendment.md)
 - Wet Run AGENTS.md: Game/wet_run/decisions/README.md
 - Tool: `Game/dashboard/scripts/aggregate-stats.mjs`
 - 산출물: `Game/dashboard/public/data/dashboard-stats.json`

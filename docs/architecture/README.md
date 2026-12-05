@@ -18,7 +18,7 @@
 
 ## 변경 사항 (2026-10-20)
 
-- `0010-verification-pipeline.md` → `docs/wiki/decisions/`
+- `0361-verification-pipeline.md` → `docs/wiki/decisions/`
 - `0210-combat-vfx-effect-schema.md` → `docs/wiki/decisions/`
 - `0213-far-grid-separate-expansion.md` → `docs/wiki/decisions/`
 - 기존 127 ADR + 신규 3 ADR = **130 ADR** 모두 `docs/wiki/decisions/` 로 통합

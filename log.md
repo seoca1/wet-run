@@ -4773,3 +4773,14 @@ HP 만으로는 매끄러운 gradient 불가 (transition band ~117±1). gradient
 - **killer test**: `tests/dungeon_actions.test.ts` 4 → **10** (전리품 드롭, 깊이 스케일, 에너지셀 냉각, 문 열기/닫기, 계단 알람). 허브 상점 경계·대사 조건은 **기존** 테스트(`hub.test.ts`·`dialogue.test.ts`)가 이미 kill.
 - **검증**: mutation **58/58 KILLED** · vitest **250 files / 4559 tests** · typecheck 0 · lint 0 error · 러틴 **11/11** · e2e 112/6 · 골든 byte-identical.
 - **남은 것**: 던전 **텔레포트**(이동 로직, 상수 아님) 1건.
+
+## [2026-12-06] test(crawler) | mutation 안�� 확장 (2차) 잔여 — 텔레포트 3건
+
+- **계기**: 오케스트레이션 디스패치("teleport 앵커 잔여 1건"). teleport 는 상수가 아니라 이동 로직이라 보류됐던 항목.
+- **신규 앵커 3** (58 → **61 KILLED**):
+  - `crawler-teleport-floor-only` (FLOOR→WALL) — 착지 타일이 바닥인지.
+  - `crawler-teleport-avoids-hostiles` (`hostile === true`→`false`) — 적 점유 타일 회피.
+  - `crawler-teleport-trap-branch` (트랩 분기 `0.8`→`0.7`) — 미드 롤이 텔레포트로 가는지.
+- **killer test**: `tests/dungeon_actions.test.ts` 10 → **13** (바닥 착지, 적 회피, 트랩 분기).
+- **검증**: mutation **61/61 KILLED** · vitest **250 files / 4562 tests** · typecheck 0 · lint 0 error.
+- 이로써 mutation 2차 항목 **완료**(문·계단·수확·텔레포트·대사 effect 전부 커버).

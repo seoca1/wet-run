@@ -396,6 +396,25 @@ const MUTATIONS: readonly Mutation[] = [
     find: "state.playerAlarm - 10",
     replace: "state.playerAlarm - 0",
   },
+  // Crawler teleport: floor-only landing, hostile avoidance, and the trap branch.
+  {
+    id: "crawler-teleport-floor-only",
+    file: CRAWLER_ACTIONS,
+    find: "state.tiles[y][x].type === TileType.FLOOR",
+    replace: "state.tiles[y][x].type === TileType.WALL",
+  },
+  {
+    id: "crawler-teleport-avoids-hostiles",
+    file: CRAWLER_ACTIONS,
+    find: "e.hostile === true",
+    replace: "e.hostile === false",
+  },
+  {
+    id: "crawler-teleport-trap-branch",
+    file: CRAWLER_ACTIONS,
+    find: "} else if (trapRoll < 0.8) {",
+    replace: "} else if (trapRoll < 0.7) {",
+  },
 ];
 
 const DEFAULT_TESTS = [

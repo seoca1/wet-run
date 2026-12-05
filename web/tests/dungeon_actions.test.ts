@@ -7,12 +7,18 @@ import {
   changeLevel,
   openDoor,
   pickUpItem,
+  teleportPlayerRandomly,
   triggerTrap,
   updateDoors,
 } from "../src/core/dungeon/dungeon_crawler_actions";
 import { createRng, initializeDungeonState } from "../src/core/dungeon/dungeon_crawler_generation";
 import { ProceduralDungeonGenerator } from "../src/core/dungeon/dungeon";
-import { EntityType, ItemType, MonsterType } from "../src/core/dungeon/dungeon_crawler_types";
+import {
+  EntityType,
+  ItemType,
+  MonsterType,
+  TileType,
+} from "../src/core/dungeon/dungeon_crawler_types";
 
 const watchdog = (hp = 15) => ({
   id: "watchdog",
@@ -122,5 +128,44 @@ describe("crawler combat actions", () => {
     changeLevel(state, new ProceduralDungeonGenerator(), createRng(123, null), (min) => min, 1);
     expect(state.level).toBe(1);
     expect(state.playerAlarm).toBe(30);
+  });
+
+  it("teleports onto a floor tile, never a wall", () => {
+    const state = initializeDungeonState(null);
+    state.tiles[1][1].type = TileType.FLOOR;
+    state.tiles[2][2].type = TileType.FLOOR;
+    state.playerX = 5;
+    state.playerY = 5;
+    teleportPlayerRandomly(state, (min) => min);
+    expect(state.tiles[state.playerY][state.playerX].type).toBe(TileType.FLOOR);
+  });
+
+  it("never teleports onto a hostile entity's tile", () => {
+    const state = initializeDungeonState(null);
+    state.tiles[1][1].type = TileType.FLOOR;
+    state.tiles[1][2].type = TileType.FLOOR;
+    state.entities.push({ id: "m", x: 1, y: 1, type: EntityType.MONSTER, hp: 10, hostile: true });
+    state.playerX = 9;
+    state.playerY = 9;
+    teleportPlayerRandomly(state, (min) => min);
+    const onHostile = state.entities.some(
+      (e) => e.x === state.playerX && e.y === state.playerY && e.hostile === true,
+    );
+    expect(onHostile).toBe(false);
+  });
+
+  it("routes a mid trap roll to the teleport, not the summon", () => {
+    const state = initializeDungeonState(null);
+    state.tiles[1][1].type = TileType.FLOOR;
+    state.tiles[3][3].type = TileType.FLOOR;
+    state.playerX = 5;
+    state.playerY = 5;
+    triggerTrap(
+      state,
+      () => 0.75,
+      (min) => min,
+      trap(),
+    );
+    expect([state.playerX, state.playerY]).toEqual([1, 1]);
   });
 });

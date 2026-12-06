@@ -70,6 +70,10 @@ export interface UiProjection {
   readonly runIntro: boolean;
   /** The menu cold-open owning the title, or null (ADR-0356). */
   readonly coldOpen: string | null;
+  /** On-screen touch targets in the loot reward row (`#wetrun-program-row`).
+   *  0 means the offer is empty, so a touch player has nothing to tap and must
+   *  confirm instead (ADR-0373 correction). */
+  readonly lootRowButtons: number;
 }
 
 /** The in-run Data Vault crawl (ADR-0359, projected by ADR-0371 stage 2a).
@@ -149,6 +153,12 @@ export function projectObservation(): Observation {
     beat: (game?.getBeatCard?.() ?? null) !== null,
     runIntro: game?.runIntroArc != null,
     coldOpen: game?.getMenuColdOpenId?.() ?? null,
+    // The touch reward row lives in the DOM; its button count is the number of
+    // things a finger could tap right now. Read only — nothing is written.
+    lootRowButtons:
+      typeof document === "undefined"
+        ? 0
+        : document.querySelectorAll("#wetrun-program-row button").length,
   };
   // The crawl snapshot (inlined: this whole function is serialized into the
   // page, so it must not call module-level helpers).

@@ -229,10 +229,13 @@ export function missionSelectKey(ms: MissionSelectProjection): GamerKey {
 
 /** One step on the loot screen. The game itself says "press ENTER" whenever
  *  proceeding is the only move left (a card was taken, the offer is empty, or
- *  one was already taken); take the offered card only while it does not. Before
- *  this the brain pressed "1" forever on an empty offer and stalled. */
-export function lootKey(st: StateProjection): GamerKey {
-  return st.taken !== null || /press ENTER/i.test(st.msg) ? "Enter" : "1";
+ *  one was already taken). `rowButtons` is the number of on-screen touch targets
+ *  in the reward row: 0 means a touch player has nothing to tap, so confirm —
+ *  the keyboard digit would set the "press ENTER" message, but the touch row
+ *  simply has no button and no key would ever arrive (ADR-0373 correction). */
+export function lootKey(st: StateProjection, rowButtons: number): GamerKey {
+  if (st.taken !== null || rowButtons === 0 || /press ENTER/i.test(st.msg)) return "Enter";
+  return "1";
 }
 
 /** The plausible-player key for this context, or null when the policy has no
@@ -270,7 +273,7 @@ export function policyKey(obs: Observation): GamerKey | null {
   // The between-leg screens own the run's input — take the advance / next leg.
   if (obs.screen === "contract_prep" || obs.screen === "mission_intermission") return "Enter";
   if (st.runPhase === "ending" || st.runPhase === "dead") return "Enter";
-  if (st.runPhase === "loot") return lootKey(st);
+  if (st.runPhase === "loot") return lootKey(st, obs.ui.lootRowButtons);
   // The board is `runPhase "matrix"` (with `phase "approach"` until a node is
   // entered). Move on the board; do not just Enter — the opening node usually
   // has no ICE, so Enter alone refuses ("No ICE here — move to a node with ICE")

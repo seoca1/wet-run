@@ -100,10 +100,12 @@ export function handlePreGameInput(host: PreGameInputHost, action: GameAction): 
     return;
   }
   if (host.screen === "jockey_select") {
-    if (action.type === "move_south") {
+    // ADR-0367: the layered view's roster is a horizontal strip, so ←→ walk it
+    // as well as ↑↓. Both directions wrap; the roster has no ends.
+    if (action.type === "move_south" || action.type === "move_east") {
       host.selectedJockey = (host.selectedJockey + 1) % JOCKEYS.length;
       host.draw();
-    } else if (action.type === "move_north") {
+    } else if (action.type === "move_north" || action.type === "move_west") {
       host.selectedJockey = (host.selectedJockey - 1 + JOCKEYS.length) % JOCKEYS.length;
       host.draw();
     } else if (action.type === "confirm") {

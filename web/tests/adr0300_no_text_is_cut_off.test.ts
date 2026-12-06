@@ -14,7 +14,8 @@ import { makeGrid, setText, takeClippedText } from "../src/core/grid";
 import { setInnerText } from "../src/renderer/panel";
 import { renderCombatScreen, renderRunScreen } from "../src/renderer/run_screen";
 import { renderMainMenu } from "../src/renderer/menu";
-import { renderJockeySelect } from "../src/renderer/jockey_select";
+import { renderJockeyFocus, renderJockeySelect } from "../src/renderer/jockey_select";
+import { JOCKEYS } from "../src/core/state/jockey";
 import { renderMissionList } from "../src/renderer/mission_select";
 import { renderMissionBriefing } from "../src/renderer/menu_dialogue";
 import { renderRunIntro } from "../src/renderer/run_intro";
@@ -34,6 +35,15 @@ const LAYOUTS = [
   [40, 60],
   [60, 40],
   [80, 50],
+] as const;
+
+/** ADR-0367: the scene layer of each layered (portrait) layout, which is what a
+ * screen renderer is actually handed there — the HUD layer sits beneath it.
+ * 44×35 is the compact phone, 56×42 the small phone, 70×56 a tall tablet. */
+const LAYERED_SCENE_LAYOUTS = [
+  [44, 35],
+  [56, 42],
+  [70, 56],
 ] as const;
 
 function lootState() {
@@ -368,5 +378,162 @@ describe("ADR-0300 · encounter with an ICE voice", () => {
       iceVoice: iceIntroBeat("black"),
     });
     expect(takeClippedText()).toEqual([]);
+  });
+});
+
+// ADR-0367: a portrait viewport no longer hands a screen the whole canvas — it
+// hands it the scene layer, the top 70% of the rows. Every screen above is
+// therefore also drawn at those sizes, so a line that only fits because the HUD
+// shared the grid cannot slip through.
+describe.each([
+  ["loot with a full trace", lootState()],
+  ["unique pick", uniquePickState()],
+  ["matrix", runState({ runPhase: "matrix" })],
+  ["ending", runState({ runPhase: "ending", endingChoice: "arc4_liberation_front" })],
+] as const)("ADR-0300 · %s in the layered scene layer", (_name, state) => {
+  it.each(LAYERED_SCENE_LAYOUTS)("draws nothing past the edge at %ix%i", (w, h) => {
+    takeClippedText();
+    renderRunScreen(state as never, w, h);
+    expect(takeClippedText()).toEqual([]);
+  });
+});
+
+describe("ADR-0300 · the layered scene layer", () => {
+  const plated = {
+    id: "foe",
+    name: "Neuromancer Prime",
+    tier: 6,
+    hp: 900,
+    maxHp: 900,
+    armor: 9,
+    aoe: false,
+  } as const;
+  const cards = [
+    { id: "exploit", name: "Exploit", tier: 3, cost: 3, effect: "armor", description: "", aoe: false },
+    { id: "sweep", name: "Sweep", tier: 5, cost: 4, effect: "damage", description: "", aoe: true },
+  ] as const;
+
+  it.each(LAYERED_SCENE_LAYOUTS)("combat hand draws nothing past the edge at %ix%i", (w, h) => {
+    const state = {
+      ...runState(),
+      iceRoster: [plated as never],
+      ice: plated as never,
+      deck: cards as never,
+      playerCombo: 5,
+    };
+    takeClippedText();
+    renderCombatScreen({ state: state as never, iceDelta: null, playerDelta: null }, w, h);
+    expect(takeClippedText()).toEqual([]);
+  });
+
+  it.each(LAYERED_SCENE_LAYOUTS)("main menu draws nothing past the edge at %ix%i", (w, h) => {
+    takeClippedText();
+    renderMainMenu(0, w, h, true, { missionId: "aleph_fragment", turnCount: 3 });
+    expect(takeClippedText()).toEqual([]);
+  });
+
+  it.each(LAYERED_SCENE_LAYOUTS)("mission select draws nothing past the edge at %ix%i", (w, h) => {
+    takeClippedText();
+    renderMissionList(
+      ["[1] First Jack   T1  500cr", "[2] Data Retrieval   T2  800cr"],
+      0,
+      w,
+      h,
+      "Case experiences the thirty seconds after jack-out — the shaking hands, the matrix.",
+      "CONTRACT: 3 missions · T1→T1→T2",
+    );
+    expect(takeClippedText()).toEqual([]);
+  });
+
+  it.each(LAYERED_SCENE_LAYOUTS)("prep draws nothing past the edge at %ix%i", (w, h) => {
+    takeClippedText();
+    renderPrep(
+      {
+        missionTitle: "Armitage's First Infiltration",
+        grade: 5,
+        cursor: 1,
+        wallet: 1234,
+        options: [
+          { id: "stim", label: "STIM", amount: 250, fromWallet: 40, unit: "HP", note: "+250 max HP" },
+          { id: "ice", label: "ICE", amount: 400, fromWallet: 0, unit: "shield", note: "+400 shield" },
+        ],
+      },
+      w,
+      h,
+    );
+    expect(takeClippedText()).toEqual([]);
+  });
+
+  it.each(LAYERED_SCENE_LAYOUTS)("briefing draws nothing past the edge at %ix%i", (w, h) => {
+    takeClippedText();
+    renderMissionBriefing(
+      "First Jack",
+      "finn",
+      "Case experiences the thirty seconds after jack-out — the shaking hands, the matrix.",
+      w,
+      h,
+    );
+    expect(takeClippedText()).toEqual([]);
+  });
+
+  it.each(LAYERED_SCENE_LAYOUTS)("run intro draws nothing past the edge at %ix%i", (w, h) => {
+    takeClippedText();
+    renderRunIntro(1, w, h, "CASE", dialogueBeat("dixie_intro"));
+    expect(takeClippedText()).toEqual([]);
+  });
+
+  it.each(LAYERED_SCENE_LAYOUTS)("beat card draws nothing past the edge at %ix%i", (w, h) => {
+    takeClippedText();
+    renderBeatCard("ICE AHEAD", firstFightWarningBeat()!, w, h);
+    expect(takeClippedText()).toEqual([]);
+  });
+
+  it.each(LAYERED_SCENE_LAYOUTS)("ending draws nothing past the edge at %ix%i", (w, h) => {
+    takeClippedText();
+    renderEndingScreen(
+      "arc2_status_quo",
+      w,
+      h,
+      {
+        mission: "First Jack",
+        jockey: "CASE",
+        hp: 40,
+        maxHp: 100,
+        credits: 1234,
+        turns: 12,
+      },
+      endingSignoffBeat(),
+    );
+    expect(takeClippedText()).toEqual([]);
+  });
+
+  it.each(LAYERED_SCENE_LAYOUTS)("story scene draws nothing past the edge at %ix%i", (w, h) => {
+    for (const done of [false, true]) {
+      takeClippedText();
+      renderGraphicNovelScreen(
+        {
+          chapter: { order: 2, title: "The Construct Awakens", speaker: "Dixie" },
+          text: "The matrix is grey.",
+          dialogueText: "Hey. Hey cowboy. You hear me?",
+          progress: 0.42,
+          isPaused: false,
+          done,
+          seen: true,
+        },
+        w,
+        h,
+        // ADR-0367: the status and keys live in the HUD layer, not the grid.
+        { footer: false },
+      );
+      expect(takeClippedText(), `story clips at ${w}x${h} (done=${done})`).toEqual([]);
+    }
+  });
+
+  it.each(LAYERED_SCENE_LAYOUTS)("jockey focus draws nothing past the edge at %ix%i", (w, h) => {
+    for (let selected = 0; selected < JOCKEYS.length; selected++) {
+      takeClippedText();
+      renderJockeyFocus(selected, w, h);
+      expect(takeClippedText(), `jockey ${selected} clips at ${w}x${h}`).toEqual([]);
+    }
   });
 });

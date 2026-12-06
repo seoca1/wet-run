@@ -42,7 +42,11 @@ const FACTION_IDS = ["hosaka", "maas", "sense_net", "ta"] as const;
 import { formatNavIndex } from "../renderer/nav_index";
 import { getInitialSettingsState } from "../renderer/settings";
 import { renderPrep } from "../renderer/prep";
-import { renderJockeySelect } from "../renderer/jockey_select";
+import {
+  renderJockeyFocus,
+  renderJockeySelect,
+  jockeyRosterLines,
+} from "../renderer/jockey_select";
 import { renderMissionBriefing } from "../renderer/menu_dialogue";
 import { renderPreGameScreen } from "../renderer/pre_game_screen";
 import { updateProgramRow } from "../input/touch";
@@ -119,7 +123,7 @@ export function drawPrep(host: PreGameRenderHost, mission: Mission): void {
         }),
       },
       host.layout.cols,
-      host.layout.rows,
+      host.layout.sceneRows,
     ),
     ["PREP", "", `T${grade}`],
   );
@@ -131,7 +135,7 @@ export function drawPreGame(host: PreGameRenderHost): void {
   updateProgramRow([]); // hide row outside combat
   if (host.tutorialActive && host.tutorialOverlay) {
     // Tutorial overlay takes priority
-    const tutorialGrid = host.tutorialOverlay.render(host.layout.cols, host.layout.rows);
+    const tutorialGrid = host.tutorialOverlay.render(host.layout.cols, host.layout.sceneRows);
     host.renderer.render(tutorialGrid, ["TUTORIAL", "", ""]);
     host.syncPhase("menu");
     return;
@@ -173,7 +177,7 @@ export function drawPreGame(host: PreGameRenderHost): void {
           mission.fixer,
           story,
           host.layout.cols,
-          host.layout.rows,
+          host.layout.sceneRows,
         ),
         ["BRIEFING", "", "ENTER: continue"],
       );
@@ -189,8 +193,16 @@ export function drawPreGame(host: PreGameRenderHost): void {
   }
   if (host.screen === "jockey_select") {
     updateProgramRow([]);
+    if (host.layout.view === "layered") {
+      // ADR-0367: one jockey owns the scene layer; the roster scrolls beneath it.
+      host.renderer.render(
+        renderJockeyFocus(host.selectedJockey, host.layout.cols, host.layout.sceneRows),
+        jockeyRosterLines(host.selectedJockey, host.layout.cols),
+      );
+      return;
+    }
     host.renderer.render(
-      renderJockeySelect(host.selectedJockey, host.layout.cols, host.layout.rows),
+      renderJockeySelect(host.selectedJockey, host.layout.cols, host.layout.sceneRows),
       ["JOCKEY", "", `${host.selectedJockey + 1}/${JOCKEYS.length}`],
     );
     return;
@@ -267,7 +279,8 @@ export function drawPreGame(host: PreGameRenderHost): void {
       dungeon: host.dungeonCrawler,
     },
     host.layout.cols,
-    host.layout.rows,
+    host.layout.sceneRows,
+    { layered: host.layout.view === "layered" },
   );
   host.renderer.render(view.grid, view.hud, view.colorFor);
   if (host.screen === "dungeon") return;

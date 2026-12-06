@@ -56,8 +56,20 @@ export function pauseLayout(cols: number, rows: number) {
   return { cols, rows } as const;
 }
 
+/** ADR-0367: which view the screen is being composed for. */
+export interface PreGameRenderOptions {
+  /** The layered view stacks the HUD under the scene, so a screen may lay its
+   * map and its HUD band out differently. Defaults to the side view. */
+  readonly layered?: boolean;
+}
+
 /** Compose a pre-game screen from a read-only presentation snapshot. */
-export function renderPreGameScreen(view: PreGameView, cols: number, rows: number): ScreenView {
+export function renderPreGameScreen(
+  view: PreGameView,
+  cols: number,
+  rows: number,
+  options: PreGameRenderOptions = {},
+): ScreenView {
   switch (view.screen) {
     case "menu":
       if (view.menuColdOpen) {
@@ -166,9 +178,12 @@ export function renderPreGameScreen(view: PreGameView, cols: number, rows: numbe
           hud: ["DUNGEON", "", "No dungeon active"],
         };
       const alarm = view.dungeon.state.playerAlarm;
+      // ADR-0367: the layered view crops the map to a tall window that follows
+      // the player, and stacks the stats in the HUD band beneath it.
+      const follow = options.layered === true;
       return {
-        grid: renderDungeonMap(view.dungeon, cols, rows),
-        hud: renderDungeonUi(view.dungeon, cols, rows),
+        grid: renderDungeonMap(view.dungeon, cols, rows, { follow }),
+        hud: renderDungeonUi(view.dungeon, cols, rows, { follow }),
         colorFor: (line: string): string | undefined => {
           if (!line.startsWith("ALM:")) return undefined;
           if (alarm >= 100) return PALETTE.RED_BRIGHT;

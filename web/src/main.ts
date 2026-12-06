@@ -356,6 +356,7 @@ class Game {
       this.layout.hudCols,
       this.layout.orientation,
       this.layout.breakpoint,
+      this.layout.view,
     );
     // Ensure canvas can receive focus for keyboard input (especially on mobile/e-ink)
     canvas.tabIndex = 0;
@@ -432,6 +433,7 @@ class Game {
         next.hudCols,
         next.orientation,
         next.breakpoint,
+        next.view,
       );
       this.draw();
     });
@@ -458,13 +460,13 @@ class Game {
   renderGraphicNovel(): void {
     if (!this.graphicNovelState || !this.graphicNovelPlayer) return;
     void loadStorySystem().then((gn) => {
-      void import("./renderer/graphic_novel_screen.ts").then(({ renderGraphicNovelScreen }) => {
-        if (!this.graphicNovelState || !this.graphicNovelPlayer) return;
-        const player = this.graphicNovelPlayer;
+      void import("./renderer/graphic_novel_screen.ts").then(
+        ({ renderGraphicNovelScreen, graphicNovelLayerLines }) => {
+          if (!this.graphicNovelState || !this.graphicNovelPlayer) return;
+          const player = this.graphicNovelPlayer;
 
-        const live = gn.currentScene(player);
-        const grid = renderGraphicNovelScreen(
-          {
+          const live = gn.currentScene(player);
+          const view = {
             chapter: live
               ? {
                   order: live.order,
@@ -482,12 +484,19 @@ class Game {
             // ADR-0317 3b: the story does not change between runs, so a
             // watched prologue says so and ESC stops looking like a gamble.
             seen: seenPrologues(this.storagePort()).has(player.mode),
-          },
-          this.layout.cols,
-          this.layout.rows,
-        );
-        this.renderer.render(grid, ["GRAPHIC NOVEL", "", ""]);
-      });
+          };
+          // ADR-0367: in the layered view the status and the keys belong to the
+          // HUD layer under the scene, not to its last two rows.
+          const layered = this.layout.view === "layered";
+          const grid = renderGraphicNovelScreen(view, this.layout.cols, this.layout.sceneRows, {
+            footer: !layered,
+          });
+          this.renderer.render(
+            grid,
+            layered ? graphicNovelLayerLines(view, this.layout.cols) : ["GRAPHIC NOVEL", "", ""],
+          );
+        },
+      );
     });
   }
 
@@ -614,7 +623,7 @@ class Game {
       !this.combatEntryHintShown &&
       previousPhase !== "combat" &&
       this.state?.phase === "combat" &&
-      combatEntryHintFits(this.layout.rows);
+      combatEntryHintFits(this.layout.sceneRows);
     let pressLabel: string | null = null;
     if (hasPressFeedback(this.pressFeedback)) {
       pressLabel = pressFeedbackLabel(this.pressFeedback, this.pressedProgramName ?? undefined);
@@ -625,7 +634,7 @@ class Game {
     const costCapped =
       this.state?.phase === "combat" &&
       everyProgramBlocked(this.state) &&
-      combatEntryHintFits(this.layout.rows);
+      combatEntryHintFits(this.layout.sceneRows);
     const out = renderCombatHints(grid, { showHint, pressLabel, costCapped });
     if (showHint) this.combatEntryHintShown = true;
     return out;
@@ -677,7 +686,12 @@ class Game {
     if (this.beatCard !== null) {
       updateProgramRow([]);
       this.renderer.render(
-        renderBeatCard(this.beatCard.title, this.beatCard.beat, this.layout.cols, this.layout.rows),
+        renderBeatCard(
+          this.beatCard.title,
+          this.beatCard.beat,
+          this.layout.cols,
+          this.layout.sceneRows,
+        ),
         ["STORY", "", "ANY KEY"],
       );
       return;
@@ -690,7 +704,7 @@ class Game {
         renderRunIntro(
           this.runIntroArc,
           this.layout.cols,
-          this.layout.rows,
+          this.layout.sceneRows,
           jockeyHandle(this.state?.jockeyId),
           this.runIntroBeat,
         ),
@@ -749,7 +763,7 @@ class Game {
           ? renderRunScreen(
               this.state,
               this.layout.cols,
-              this.layout.rows,
+              this.layout.sceneRows,
               shouldShowMatrixEntryHint(this.matrixEntryHintShown, this.state),
               null,
               growth,
@@ -758,7 +772,7 @@ class Game {
           : renderRunScreen(
               this.state,
               this.layout.cols,
-              this.layout.rows,
+              this.layout.sceneRows,
               shouldShowMatrixEntryHint(this.matrixEntryHintShown, this.state),
               travel,
               growth,
@@ -792,7 +806,7 @@ class Game {
             handOnOverlay: this.touchOverlayMounted,
           },
           this.layout.cols,
-          this.layout.rows,
+          this.layout.sceneRows,
         ),
         previous.phase,
       ),
@@ -818,6 +832,7 @@ class Game {
       base.hudCols,
       base.orientation,
       base.breakpoint,
+      base.view,
     );
   }
 

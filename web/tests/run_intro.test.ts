@@ -98,8 +98,10 @@ describe("ADR-0272 — run intro", () => {
     expect(main).toContain(
       "if(host.runIntroArc!==null){host.runIntroArc=null;host.runIntroBeat=null;",
     );
+    // ADR-0367: the run intro is drawn into the scene layer, so it is handed
+    // that layer's rows.
     expect(main).toContain(
-      "renderRunIntro(this.runIntroArc,this.layout.cols,this.layout.rows,jockeyHandle(this.state?.jockeyId),this.runIntroBeat,)",
+      "renderRunIntro(this.runIntroArc,this.layout.cols,this.layout.sceneRows,jockeyHandle(this.state?.jockeyId),this.runIntroBeat,)",
     );
   });
 });

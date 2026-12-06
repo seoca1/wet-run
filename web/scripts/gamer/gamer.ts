@@ -10,55 +10,16 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
-import {
-  GAMER_BASE_URL,
-  GamerBridge,
-  startPreview,
-  stopPreview,
-} from "./bridge";
+import { GAMER_BASE_URL, GamerBridge, startPreview, stopPreview } from "./bridge";
+import { parseArgs } from "./args";
 import { Brain, STALL_THRESHOLD, type PolicyState } from "./brain";
 import { createFileLogger, type RunResult } from "./log";
 import { changed } from "./stall";
-import { contextKey, type Observation, type ViewportSpec } from "./projection";
+import { contextKey, type Observation } from "./projection";
+import { viewerText } from "./viewer";
 import { analyzeFile, renderCsvs, renderMarkdown } from "./analyze";
 
-interface Args {
-  runs: number;
-  seedBase: number;
-  maxSteps: number;
-  viewport: ViewportSpec;
-  headless: boolean;
-  build: boolean;
-  outDir: string;
-}
-
-const DESKTOP: ViewportSpec = { name: "desktop", width: 1280, height: 720 };
-const PORTRAIT: ViewportSpec = { name: "portrait-touch", width: 393, height: 851 };
-
-function parseArgs(argv: readonly string[]): Args {
-  const out: Args = {
-    runs: 5,
-    seedBase: 20_261_206,
-    maxSteps: 400,
-    viewport: DESKTOP,
-    headless: true,
-    build: true,
-    outDir: "test-results/gamer",
-  };
-  for (let i = 0; i < argv.length; i += 1) {
-    const a = argv[i];
-    const next = (): string => argv[++i] ?? "";
-    if (a === "--runs") out.runs = Number(next());
-    else if (a === "--seed") out.seedBase = Number(next());
-    else if (a === "--max-steps") out.maxSteps = Number(next());
-    else if (a === "--viewport") out.viewport = next() === "portrait-touch" ? PORTRAIT : DESKTOP;
-    else if (a === "--headed") out.headless = false;
-    else if (a === "--no-build") out.build = false;
-    else if (a === "--out") out.outDir = next();
-  }
-  if (!Number.isFinite(out.runs) || out.runs < 1) out.runs = 1;
-  return out;
-}
+const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
 /** Where a run ended, from the last frame it produced. */
 function runResult(
@@ -103,7 +64,9 @@ async function main(): Promise<void> {
   process.stdout.write(`gamer: preview on ${GAMER_BASE_URL} → ${logPath}\n`);
 
   const preview = await startPreview(webRoot);
-  const bridge = await GamerBridge.open(args.viewport, args.headless);
+  const bridge = await GamerBridge.open(args.viewport, args.headless, {
+    viewer: !args.headless,
+  });
   let fatal: unknown = null;
   try {
     for (let i = 0; i < args.runs; i += 1) {
@@ -127,6 +90,33 @@ async function main(): Promise<void> {
         if (o.state && !(o.state.runPhase in milestones)) milestones[o.state.runPhase] = step;
       };
       note(obs, 0);
+
+      // `--headed` observer overlay (ADR-0371): a DOM layer on top of the
+      // canvas. It shows screen/key/step only — the crawler is not projected.
+      const showViewer = async (
+        o: Observation,
+        shownStep: number,
+        keys: readonly string[],
+        stall: number,
+        reason: string,
+      ): Promise<void> => {
+        if (args.headless) return;
+        await bridge.setViewer(
+          viewerText({
+            seed,
+            step: shownStep,
+            keys,
+            screen: o.screen,
+            phase:
+              o.screen === "dungeon" || o.state === null
+                ? null
+                : `${o.state.runPhase}/${o.state.phase}`,
+            stall,
+            reason,
+          }),
+        );
+      };
+      await showViewer(obs, 0, [], 0, "boot");
 
       let stallStreak = 0;
       let step = 0;
@@ -154,6 +144,8 @@ async function main(): Promise<void> {
         stallStreak = didChange ? 0 : stallStreak + 1;
         obs = after;
         note(obs, step + 1);
+        await showViewer(obs, step + 1, decision.keys, stallStreak, decision.reason);
+        if (args.delayMs > 0) await sleep(args.delayMs);
         const st = obs.state;
         if (st?.runPhase === "ending" || st?.runPhase === "dead") break;
         // Back at the title mid-loop means the run is over (death → menu, etc.).

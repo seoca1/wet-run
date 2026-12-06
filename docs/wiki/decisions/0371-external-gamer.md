@@ -108,3 +108,9 @@
 - 2026-12-06: §확인하지 못한 것의 "소프트락" 항목 **판정 완료 — 게이머 아티팩트**(게임 결함 아님).
   근거·재현: `docs/design/softlock-verdict-2026-12-06.md`. 수정: 투영에 `divedVaults` 추가 + 두뇌가
   이미 다이브한 vault 에서 Enter 를 반복하지 않도록 게이팅(회귀 테스트 포함). 게임 코드 불변.
+- 2026-12-06: **관전 기능 1단계**. `--delay <ms>`(headed 미지정 시 기본 300ms) · `--headed` 관전
+  오버레이(`viewer.ts` — canvas 위 `pointer-events:none` DOM 층에 seed/step/키/screen/phase/stall 표시,
+  던전에서는 screen/키/step 만) · 옵션 파싱을 `args.ts` 로 분리(단위 테스트). **부수 수정**: `addInitScript`
+  에 함수를 넘기면 tsx 의 `keepNames`가 주입한 `__name(...)`이 페이지에 없어 init 이 조용히 실패했다
+  — 시드 `Math.random` 이 실제로는 적용되지 않아 실행이 결정론적이지 않았다. 문자열 소스로 바꿔 회복
+  (같은 시드 2회 → 동일 스텝 시퀀스 실측). 게임 코드 불변.

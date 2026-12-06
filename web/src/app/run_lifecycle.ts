@@ -42,6 +42,7 @@ import { runsFinished, markRunFinished } from "../core/state/onboarding";
 import { writeLastRun } from "../core/state/last_run";
 import {
   noteContractCompleted,
+  iceScalingBonus,
   readPersistentProgress,
   writePersistentProgress,
 } from "../core/state/persistent_progress";
@@ -150,6 +151,8 @@ export function startRun(host: RunLifecycleHost): void {
     // accumulated value, not DEFAULT — the run adds to it.
     persistentProgress: progress,
     factionScores: progress.factionScores,
+    // Meta ICE curve: the grid gets harder as the profile finishes runs.
+    iceTierBonus: iceScalingBonus(progress),
   });
   // ADR-0323 / ADR-0338: the run is seeded from the HOARD, and the seed spans
   // the WHOLE contract's rewards (the run accumulates every leg's reward, see

@@ -11,7 +11,7 @@
 | 디렉토리 | 에이전트의 역할 | 절대 규칙 |
 | --- | --- | --- |
 | `web/` | **활성 코드베이스** | TypeScript + Vite + Vitest. 모든 변경은 `web/` 에서. 명령은 `cd web && npm ...`. |
-| `docs/` | 자유롭게 편집, 사용자 검토 영역 | 디자인 / ADR / 세션 요약 보관. 하위: `docs/wiki/`(ADR·lore·world) · `docs/design/`(활성 스펙·증거) · `docs/testcases/` · `docs/sessions/`(세션 요약) · `docs/dashboard/` · `docs/playtest/`(수동 플레이 기록) · `docs/architecture/`(redirect-only) · `docs/diagnostics/`(도구 진단 기록). **`docs/wiki/decisions/` 가 web/ ADR 단일 canonical 위치** (280 ADRs, 0001–0363). `docs/architecture/` 는 redirect-only (README.md만 존재). `docs/design/` 가 활성 스펙, `docs/wiki/` 가 LLM Wiki 계층, `docs/dashboard/` 가 파생 소설·콘텐츠 HTML 단일 진실 공급원. |
+| `docs/` | 자유롭게 편집, 사용자 검토 영역 | 디자인 / ADR / 세션 요약 보관. 하위: `docs/wiki/`(ADR·lore·world) · `docs/design/`(활성 스펙·증거) · `docs/testcases/` · `docs/sessions/`(세션 요약) · `docs/dashboard/` · `docs/playtest/`(수동 플레이 기록) · `docs/architecture/`(redirect-only) · `docs/diagnostics/`(도구 진단 기록). **`docs/wiki/decisions/` 가 web/ ADR 단일 canonical 위치** (281 ADRs, 0001–0364). `docs/architecture/` 는 redirect-only (README.md만 존재). `docs/design/` 가 활성 스펙, `docs/wiki/` 가 LLM Wiki 계층, `docs/dashboard/` 가 파생 소설·콘텐츠 HTML 단일 진실 공급원. |
 | `data/` | **삭제됨 (2026-10-20)** | 이전 prototype/ 잔재 (sounds_test WAVs, jockeys/deceased.json). 모든 게임 데이터는 `web/src/data/*.json` 과 `web/public/sounds/` 에 존재. |
 | `scripts/` | 자유롭게 편집 | 보조 도구 (`scripts/tools/` — find_broken_links.py, import_briefings.py, README.md). |
 | 루트 메타 파일 | 신중히 수정 | README, AGENTS, log, ROADMAP, CHANGELOG, MIGRATION, VALIDATION_SCENARIO, mkdocs.yml |
@@ -485,3 +485,32 @@ tests/unit/test_menu_extended.py        # 31 tests
 | `S` | 현재 씬 스킵 |
 | `P` | 일시정지/재개 |
 | `Esc` / `Q` | 그래픽 노블 종료 → SAVED_PROGRESS |
+
+## 11. 외부 에이전트 위임 — Manus
+
+실제 사용 기록(2026-10~11)에서 도출한 기준. 위임 전 이 표를 먼저 확인할 것.
+
+### 써야 할 때
+
+| 조건 | 예시 |
+|------|------|
+| 화면·연출 방향이 2개 이상 떠오를 때 | UI A/B/C 시안, 성장 연출 4안 발산 → 오너 선택 |
+| OpenCode 작업 전 독립 리뷰가 필요할 때 | ADR 제2 의견, 밸런스 결정 검증 — 맥락을 공유하지 않은 외부 시각 |
+| 선택지 3개 이상이고 우선순위 불명확할 때 | 레버 N개 중 "무엇을 먼저 실험할지" 랭킹 요청 |
+
+### 쓰지 말아야 할 때
+
+| 조건 | 이유 |
+|------|------|
+| 저장소 실제 값이 필요한 작업 (ID, 가격, 그리드 크기 등) | 저장소를 직접 읽지 않아 오류 발생 — OpenCode로 먼저 확인 후 브리프에 명시할 것 |
+| 코드·JSON 직접 생성 의뢰 | 검증 비용 높음 — 설계("무엇을 어떻게")까지만 맡길 것 |
+
+### 티어 선택
+- 시안 발산 → **max**
+- 리뷰·랭킹 → **lite** (무료 계정은 standard 요청해도 lite로 다운그레이드됨 — 프롬프트에 기록)
+
+### 권장 파이프라인
+```
+방향 불명확  →  Manus(시안 발산)  →  오너 선택  →  OpenCode(구현 + 수치)
+ADR 작성    →  OpenCode          →  Manus(독립 리뷰)  →  보완 후 확정
+```

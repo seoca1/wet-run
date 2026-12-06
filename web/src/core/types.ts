@@ -283,6 +283,10 @@ export interface GameState {
    *  profile (older states/saves). Gear persists separately via
    *  `equipment_store` and is not duplicated here. */
   readonly persistentProgress?: import("./state/persistent_progress.ts").PersistentProgress;
+  /** Meta ICE curve (2026-12-06): a difficulty step added to the run's ICE
+   *  scaling, from `iceScalingBonus(contractsCompleted)` (+1 per 3 runs, cap
+   *  +3). 0 for a fresh profile / the balance harness. Optional. */
+  readonly iceTierBonus?: number;
 }
 
 /** Top-level run cycle phase (Tier 5+). */

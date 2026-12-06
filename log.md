@@ -4837,3 +4837,11 @@ HP 만으로는 매끄러운 gradient 불가 (transition band ~117±1). gradient
 - **run start** `startRun` — `factionScores`를 누적값으로 시드(리셋 X), `persistentProgress` 세팅.
 - **검증**: vitest **250 files / 4572 tests** · typecheck 0 · lint 0 error · balance/gear 골든 byte-identical.
 - 다음: 4단계(ICE 커브 적용 + ADR) · 5단계(런 사이 화면).
+
+## [2026-12-06] feat(meta) | ICE 난이도 커브 + ADR-0364 (4단계)
+
+- `state.iceTierBonus` — `startRun`이 `iceScalingBonus(contractsCompleted)`(+1/3런, cap +3)로 세팅.
+- `encounterRoster`가 유효 등급 = `missionGradeOf + bonus`로 ICE HP 계산(게이트/resolver 불변).
+- ADR-0364 + `tests/meta_ice_curve.test.ts`(2). 골든 무영향(하네스 bonus 0).
+- 검증: vitest **253 files / 4574 tests** · typecheck 0 · lint 0 error · 골든 byte-identical.
+- 다음: 5단계(런 사이 화면).

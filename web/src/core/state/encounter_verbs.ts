@@ -127,7 +127,9 @@ export function encounterRoster(state: GameState): readonly Ice[] {
   const activeIce = state.iceRoster[state.activeIceIndex] ?? state.ice;
   const encounterMultiplier = state.activeMutators.includes("ice_x2") ? 2 : 1;
   const baseCount = Math.min(node.iceIds.length * encounterMultiplier, 4);
-  const grade = missionGradeOf(state.mission);
+  // Meta ICE curve (2026-12-06): the profile's difficulty step raises the
+  // effective grade, so ICE HP scales with runs finished. 0 in the harness.
+  const grade = missionGradeOf(state.mission) + (state.iceTierBonus ?? 0);
   // Preserve the existing roster construction, including ICE_X2 cycling.
   return Array.from({ length: baseCount }, (_, i) => {
     const id = node.iceIds[i % node.iceIds.length] ?? activeIce.id;

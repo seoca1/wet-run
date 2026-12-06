@@ -142,6 +142,7 @@ export function makeInitialState(
     longestRunMinutes: 0,
     factionScores: DEFAULT_FACTION_SCORES,
     persistentProgress: DEFAULT_PERSISTENT_PROGRESS,
+    iceTierBonus: 0,
   };
 }
 

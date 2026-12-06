@@ -40,6 +40,7 @@ import { PREP_OPTIONS, prepGrantFor } from "../core/state/prep";
 import { readPrepWallet, spendPrepWallet } from "../core/state/prep_wallet";
 import { missionGradeOf } from "../core/combat/ice_scaling";
 import { applyPrep } from "../core/state/prep";
+import { dungeonGateMet, intermissionChoices } from "../core/dungeon/intermission_gate";
 import { beginMatrixTravel } from "../renderer/matrix_travel";
 import {
   handleCraftingInput,
@@ -96,6 +97,11 @@ export interface GameInputHost
   matrixEntryHintShown: boolean;
   matrixTravel: MatrixTravel | null;
   contractPrepReturn: ScreenKind;
+  /** ADR-0366: does a faction's standing open the dungeon at this intermission?
+   * Computed once, when the between-leg advance closes. */
+  dungeonAvailable: boolean;
+  /** ADR-0366: the intermission row under the cursor. */
+  intermissionCursor: number;
   syncGrowthReveal(previous: GameState, next: GameState): void;
 }
 
@@ -162,6 +168,13 @@ export function handleGameAction(host: GameInputHost, action: GameAction): void 
   // same way the crafting screens do — the run state is live behind it.
   if (host.screen === "contract_prep") {
     handleContractPrepInput(host, action);
+    return;
+  }
+  // ADR-0366: so does the intermission that follows it. It has to sit before
+  // the vault check and the reducer below, or a confirming ENTER would be read
+  // as a board move instead of a choice.
+  if (host.screen === "mission_intermission") {
+    handleIntermissionInput(host, action);
     return;
   }
   if (host.screen === "crafting" || host.screen === "equipment") {
@@ -426,8 +439,54 @@ function handleContractPrepInput(host: GameInputHost, action: GameAction): void 
     spendPrepWallet(grant.fromWallet);
     host.state = applyPrep(state, choice, host.prepWalletOutlay);
   }
+  // ADR-0366: a finished leg is a choice point — the next leg, or the dungeon
+  // when a faction's standing opens it. The door is read here, on the state the
+  // advance just left behind (`host.state` after the spend, the same run when
+  // nothing was spent). With the door shut there is no choice to make, so the
+  // run goes straight back to its board and the screen never appears.
+  const afterAdvance = host.state ?? state;
+  host.dungeonAvailable = dungeonGateMet(afterAdvance.factionScores);
+  if (host.dungeonAvailable) {
+    host.intermissionCursor = 0;
+    host.screen = "mission_intermission";
+    host.draw();
+    return;
+  }
   // Back to the run: `draw()` routes by runPhase once the screen is not the
   // prep, so the leg's board takes over.
+  host.screen = host.contractPrepReturn;
+  host.draw();
+}
+
+/** The intermission between a contract's legs (ADR-0366).
+ *
+ * Two rows at most, so the screen needs no new key: ↑↓ moves, ENTER takes the
+ * row under the cursor, and ESC keeps the default — the next leg, never the
+ * dive. The dive itself is the existing in-run crawl, so what it banks goes
+ * into this run (`applyDiveReward`) and the gear it drops becomes owned when
+ * the run ends (ADR-0329/0366). */
+function handleIntermissionInput(host: GameInputHost, action: GameAction): void {
+  const choices = intermissionChoices(host.dungeonAvailable);
+  const count = Math.max(1, choices.length);
+  if (action.type === "move_south" || action.type === "move_east") {
+    host.intermissionCursor = (host.intermissionCursor + 1) % count;
+    host.draw();
+    return;
+  }
+  if (action.type === "move_north" || action.type === "move_west") {
+    host.intermissionCursor = (host.intermissionCursor - 1 + count) % count;
+    host.draw();
+    return;
+  }
+  if (action.type !== "confirm" && action.type !== "jack_out" && action.type !== "cancel") return;
+  const picked =
+    action.type === "confirm"
+      ? (choices[host.intermissionCursor] ?? "next_mission")
+      : "next_mission";
+  if (picked === "dungeon") {
+    startInRunCrawl(host);
+    return;
+  }
   host.screen = host.contractPrepReturn;
   host.draw();
 }

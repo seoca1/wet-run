@@ -108,6 +108,7 @@ import { readWalletMaterials } from "./core/state/wallet";
 import type { InfoMarket } from "./core/info_market";
 import { loadPersistedLanguage } from "./renderer/settings";
 import { drawPrep, drawPreGame } from "./app/pre_game_render";
+import { renderMissionIntermission } from "./renderer/between_contract";
 import { handleGameAction } from "./app/game_input";
 import { autosaveRun, continueRun, refreshSaveCache, startRun } from "./app/run_lifecycle";
 
@@ -178,6 +179,10 @@ const PROGRAMS: Readonly<Record<string, Program>> = loadProgramsCatalog(programs
 /** ICE types catalog (validated). Field aliases (defense → armor) normalized. */
 const ICE_TYPES: Readonly<Record<string, Ice>> = loadIceCatalog(iceTypesData);
 
+/** The factions the intermission prints, in the order the standing rows read
+ * (ADR-0366). Same list the between-contract screen prints. */
+const INTERMISSION_FACTIONS = ["hosaka", "maas", "sense_net", "ta"] as const;
+
 /** The craft registry, loaded from data (ADR-0325).
  *
  * The recipes (16 equipment) and materials (28) are static imports. An empty
@@ -222,6 +227,12 @@ class Game {
    * (ADR-0318 (a)). Restoring it keeps the run's screen invariant intact — a
    * CONTINUE resumes with `menu`, a fresh run with `prep`. */
   contractPrepReturn: ScreenKind = "prep";
+  /** ADR-0366 — whether a faction's standing opens the dungeon at this
+   *  intermission, and the row under the cursor. Both are controller state, set
+   *  when the between-leg advance closes; neither is ever on `GameState`, so
+   *  they cannot reach a save or the balance harness. */
+  dungeonAvailable = false;
+  intermissionCursor = 0;
   prepChoice: PrepChoice = "stim";
   /** ADR-0284: what the stockpile will pay for the run about to start. */
   prepWalletOutlay = 0;
@@ -722,6 +733,34 @@ class Game {
     // It sits after the beat card so the fixer's briefing is read first.
     if (this.screen === "contract_prep" && this.state !== null) {
       drawPrep(this, this.state.mission);
+      return;
+    }
+    // ADR-0366: the intermission between legs — the next leg, or the dungeon
+    // when a faction's standing opens it. Same screen language as the
+    // between-contract screen, drawn over the live run.
+    if (this.screen === "mission_intermission" && this.state !== null) {
+      // The advance has already been spent into this state, so the frame is
+      // worth keeping: without this the slot would still hold the pre-advance
+      // run and a reload here would lose the advance (ADR-0252).
+      if (persist) autosaveRun(this);
+      updateProgramRow([]);
+      const scores = this.state.factionScores;
+      this.renderer.render(
+        renderMissionIntermission(
+          {
+            dungeonAvailable: this.dungeonAvailable,
+            cursor: this.intermissionCursor,
+            factions: INTERMISSION_FACTIONS.map((f) => ({
+              label: f.toUpperCase(),
+              score: scores[f],
+            })),
+          },
+          this.layout.cols,
+          this.layout.rows,
+          this.settingsState?.language ?? "en",
+        ),
+        ["INTERMISSION", "", "ENTER: pick"],
+      );
       return;
     }
     // Tier 5: matrix / loot / ending screens render with a real GameState

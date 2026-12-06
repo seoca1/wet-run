@@ -201,11 +201,10 @@ async function hopTowardBoss(page: Page): Promise<void> {
 async function playToEnding(page: Page): Promise<void> {
   for (let guard = 0; guard < 400; guard += 1) {
     await dismissBeats(page);
-    // ADR-0318 (a): legs 2+ open with the fixer's advance.
-    if (
-      (await page.evaluate(() => (window as unknown as { wetrun: Hook }).wetrun.getScreen())) ===
-      "contract_prep"
-    ) {
+    // ADR-0318 (a): legs 2+ open with the fixer's advance; ADR-0366: the
+    // intermission behind it. ENTER takes the default row on both.
+    const screen = await page.evaluate(() => (window as unknown as { wetrun: Hook }).wetrun.getScreen());
+    if (screen === "contract_prep" || screen === "mission_intermission") {
       await page.keyboard.press("Enter");
       await page.waitForTimeout(80);
       continue;

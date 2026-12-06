@@ -343,14 +343,13 @@ test.describe("story trace", () => {
 
       // ADR-0318 (a): legs 2+ open with the fixer's advance. Take it — it is
       // what a player does, and it eats a key the trace would spend on the
-      // board.
-      if (
-        (await page.evaluate(
-          () =>
-            (window as unknown as { wetrun: { getScreen(): string } }).wetrun.getScreen(),
-        )) === "contract_prep"
-      ) {
-        lines.push(`[${step}] between-leg advance`);
+      // board. ADR-0366: the intermission behind it is the same shape; ENTER
+      // takes the default row (the next leg), never the dungeon.
+      const screen = await page.evaluate(
+        () => (window as unknown as { wetrun: { getScreen(): string } }).wetrun.getScreen(),
+      );
+      if (screen === "contract_prep" || screen === "mission_intermission") {
+        lines.push(`[${step}] ${screen === "contract_prep" ? "between-leg advance" : "intermission"}`);
         await press(page, "Enter");
         continue;
       }

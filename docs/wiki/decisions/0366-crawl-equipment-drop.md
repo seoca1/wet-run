@@ -50,13 +50,30 @@ ADR-0358/0359가 크롤 수확을 **`data_fragment`(깊이 기반)** 로 정의�
 
 ## 구현 상태 (2026-12-06)
 
-**Status**: ✅ Implemented (장비 드롭) · ⏸ Deferred (인터미션 화면)
+**Status**: ✅ Implemented (장비 드롭 + 인터미션 화면)
 
 **Evidence**:
 - `web/src/core/dungeon/crawl_yield.ts` — `crawlEquipmentDrop` · `CRAWL_DROP_CHANCE`
 - `web/src/core/state/crawl_vault.ts` — `applyDiveReward(state, depth, roll)` → `droppedEquipment`
 - `web/src/app/screen_input.ts` — `Math.random()` 롤
 - `web/tests/crawl_equipment_drop.test.ts` (신규)
+- **인터미션 화면 (배치 B part 1)**:
+  - `web/src/core/dungeon/intermission_gate.ts` (신규) — `dungeonGateMet` · `dungeonGateScore` · `intermissionChoices`
+  - `web/src/renderer/between_contract.ts` — `renderMissionIntermission` (같은 화면 언어)
+  - `web/src/app/game_input.ts` — advance 종료 시 게이트 계산 → `mission_intermission`
+  - `web/src/main.ts` — 화면 렌더 분기
+  - `web/tests/mission_intermission.test.ts` (신규, 18) · `web/e2e/mission_intermission.spec.ts` (신규, 2)
+
+**Notes**:
+- **게이트 = 아무 팩션이나 TRUSTED(≥20)**. ADR에 수치가 없어 `TIER_THRESHOLDS`에서 읽는다.
+  근거: `web/scripts/faction_reach_probe.ts` — 한 계약 안에서 한 팩션이 닿는 최고 점수는 **20**,
+  FRIENDLY(50)는 한 계약으로는 도달 불가(런 간 누적이 필요, ADR-0364).
+- **인터미션은 다리 사이(advance 직후)** 에만 뜬다. 런이 살아 있어 기존 crawl 플로우
+  (`startInRunCrawl` → `applyDiveReward`)로 **장비 드롭이 실제로 작동**한다. 런 종료
+  `between_contract`(state=null)는 KEPT/RESET 그대로 — 그 지점의 크롤은 호드 수확뿐이고 드롭이 없다.
+- **게이트 미충족이면 화면 자체가 뜨지 않는다** — 선택지 하나는 선택이 아니다(ADR-0354 규칙).
+- ESC = 기본값(다음 미션). 던전은 ENTER로 명시 선택했을 때만 들어간다.
+- 드롭률·티어는 여전히 밸런스 레버(하네스 밖) — 이 슬라이스는 밸런스를 움직이지 않는다.
 
 ## 관련 결정
 
@@ -68,3 +85,4 @@ ADR-0358/0359가 크롤 수확을 **`data_fragment`(깊이 기반)** 로 정의�
 ## 변경 이력
 
 - 2026-12-06: Accepted (디스패치 "배치 B"). 장비 드롭 구현, 인터미션 화면 보류.
+- 2026-12-06: 구현 상태 갱신 — 인터미션 화면(배치 B part 1) 구현. §3의 결정 내용은 불변, 보류가 구현으로 해소됨.

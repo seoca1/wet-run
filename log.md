@@ -4914,3 +4914,5 @@ HP 만으로는 매끄러운 gradient 불가 (transition band ~117±1). gradient
 [2026-12-06] feat | 외부 게이머 관전 기능 — --delay + --headed 오버레이(viewer.ts) + args.ts 분리. 부수 수정: addInitScript 함수→문자열(keepNames __name 오류로 시드가 조용히 실패하던 것 회복, 결정론 실측).
 
 [2026-12-07] feat | 외부 게이머 2a — 던전 투영(공개 API, 새 getter 0) + 두뇌 확장(계단 BFS·최저등급 미션·loot 규칙·엔딩→between_contract). 실측 between_contract 5/5, 던전 거짓 죽은 키 제거. 게임 코드 불변.
+
+[2026-12-07] feat | 외부 게이머 2b — 터치 입력(실제 tap·동일버튼 간격)·로그 input.kind·동등성 보고. 발견(수정 안 함): 터치 loot 선택 불가(handleProgramButton→resolveProgramSelection combat 전용) → 터치 softlock. D-pad 겹침은 입력 미차단.

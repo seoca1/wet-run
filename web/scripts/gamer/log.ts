@@ -13,6 +13,10 @@ import type { Observation, ViewportSpec } from "./projection";
 
 export type RunResult = "clear" | "death" | "stall" | "softlock" | "timeout";
 
+/** How an input reached the game (ADR-0373): a real keypress, or a tap on the
+ *  on-screen touch control. The two paths are compared for equivalence. */
+export type InputKind = "key" | "touch";
+
 /** Where a decision came from. `policy` is the plausible-player base policy;
  * `novelty` is an untried key chosen for an unseen (screen, phase); `explore`
  * is the stall escape; `sweep` is the diagnostic all-keys pass. */
@@ -41,7 +45,7 @@ export interface StepRecord {
   readonly seed: number;
   readonly step: number;
   readonly viewport: ViewportSpec;
-  readonly input: { readonly keys: readonly string[] };
+  readonly input: { readonly keys: readonly string[]; readonly kind: InputKind };
   readonly before: Observation;
   readonly after: Observation;
   readonly choice: { readonly reason: string; readonly source: DecisionSource };

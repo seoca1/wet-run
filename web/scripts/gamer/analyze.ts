@@ -299,3 +299,70 @@ export function renderCsvs(a: Analysis): Record<string, string> {
 }
 
 export type { StallInterval };
+
+export interface EquivalenceRow {
+  readonly context: string;
+  readonly key: string;
+  readonly keyTried: number;
+  readonly keyChanged: number;
+  readonly touchTried: number;
+  readonly touchChanged: number;
+  /** Both paths move state in this context, or neither ever does (ADR-0373). */
+  readonly agree: boolean;
+}
+
+/** Compare two sessions' input→effect tables, per (screen|phase, key). The two
+ *  sessions must be the same scenario the same way; only the input path differs. */
+/** How different the two change rates may be before a row is flagged. */
+export const EQUIVALENCE_MIN_TRIES = 3;
+export const EQUIVALENCE_MAX_RATE_GAP = 0.3;
+
+export function compareSessions(keyboard: Analysis, touch: Analysis): EquivalenceRow[] {
+  const index = (a: Analysis): Map<string, { tried: number; changed: number }> => {
+    const m = new Map<string, { tried: number; changed: number }>();
+    for (const d of a.deadKeys) m.set(`${d.context}\u0000${d.key}`, { tried: d.tried, changed: d.changed });
+    return m;
+  };
+  const ka = index(keyboard);
+  const kb = index(touch);
+  const rows: EquivalenceRow[] = [];
+  for (const k of new Set([...ka.keys(), ...kb.keys()])) {
+    const [context, key] = k.split("\u0000") as [string, string];
+    const x = ka.get(k) ?? { tried: 0, changed: 0 };
+    const y = kb.get(k) ?? { tried: 0, changed: 0 };
+    // Only a key BOTH paths tried enough can disagree; a one-sided row has no
+    // comparison. "Ever moved" is too coarse — a key that works 5% of the time
+    // via touch and 60% via keyboard is the signal this report exists to find.
+    const enough = x.tried >= EQUIVALENCE_MIN_TRIES && y.tried >= EQUIVALENCE_MIN_TRIES;
+    const rateK = x.tried === 0 ? 0 : x.changed / x.tried;
+    const rateT = y.tried === 0 ? 0 : y.changed / y.tried;
+    rows.push({
+      context,
+      key,
+      keyTried: x.tried,
+      keyChanged: x.changed,
+      touchTried: y.tried,
+      touchChanged: y.changed,
+      agree: !enough || Math.abs(rateK - rateT) < EQUIVALENCE_MAX_RATE_GAP,
+    });
+  }
+  rows.sort((p, q) => Number(p.agree) - Number(q.agree) || p.context.localeCompare(q.context));
+  return rows;
+}
+
+/** The equivalence section, appended to the session report. Disagreements first. */
+export function renderEquivalence(rows: readonly EquivalenceRow[]): string {
+  const bad = rows.filter((r) => !r.agree);
+  const out: string[] = ["", "## Input equivalence (keyboard vs touch)", ""];
+  out.push(`Inputs compared: **${rows.length}** · disagreements: **${bad.length}**`, "");
+  out.push("| context | key | key changed/tried | touch changed/tried | agree |", "|---|---|---|---|---|");
+  const show = bad.length > 0 ? bad : rows.slice(0, 20);
+  if (show.length === 0) out.push("| — | — | — | — | — |");
+  for (const r of show) {
+    out.push(
+      `| ${r.context} | ${r.key} | ${r.keyChanged}/${r.keyTried} | ${r.touchChanged}/${r.touchTried} | ${r.agree ? "yes" : "NO"} |`,
+    );
+  }
+  out.push("");
+  return out.join("\n");
+}

@@ -84,3 +84,20 @@ describe("viewerText", () => {
     expect(text).toContain("scr  dungeon\n");
   });
 });
+
+describe("parseArgs — input path (ADR-0373)", () => {
+  it("a touch viewport drives touch controls, a desktop one drives keys", () => {
+    expect(parseArgs(["--viewport", "portrait-touch"]).inputKind).toBe("touch");
+    expect(parseArgs([]).inputKind).toBe("key");
+  });
+
+  it("--input overrides the viewport default", () => {
+    expect(parseArgs(["--viewport", "portrait-touch", "--input", "key"]).inputKind).toBe("key");
+    expect(parseArgs(["--input", "touch"]).inputKind).toBe("touch");
+  });
+
+  it("--equivalence is off by default and on when asked", () => {
+    expect(parseArgs([]).equivalence).toBe(false);
+    expect(parseArgs(["--equivalence"]).equivalence).toBe(true);
+  });
+});

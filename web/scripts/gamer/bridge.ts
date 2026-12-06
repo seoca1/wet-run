@@ -16,6 +16,7 @@ import { spawn, type ChildProcess } from "node:child_process";
 import { createServer } from "node:net";
 import { projectObservation, type Observation, type ViewportSpec } from "./projection";
 import { viewerInitSource } from "./viewer";
+import type { InputKind } from "./log";
 
 export const GAMER_PORT = 5197;
 export const GAMER_BASE_URL = `http://127.0.0.1:${GAMER_PORT}`;
@@ -92,8 +93,29 @@ function seedInitSource(seed: number): string {
   })();`;
 }
 
+/** The overlay drops a second press of the SAME button within this window
+ *  (`touch.ts`'s debounce against synthetic duplicate events). A real finger
+ *  cannot beat it either, so the gamer paces its taps to match. */
+export const TOUCH_TAP_GAP_MS = 260;
+
+/** Keyboard key → on-screen touch button label (`src/input/touch.ts`). */
+export const TOUCH_LABELS: Readonly<Record<string, string>> = Object.freeze({
+  ArrowUp: "↑",
+  ArrowDown: "↓",
+  ArrowLeft: "←",
+  ArrowRight: "→",
+  Enter: "A",
+  Escape: "B",
+});
+
+function escapeRegExp(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 /** A running mouth on the build. One page, sequential steps. */
 export class GamerBridge {
+  private readonly lastTap = new Map<string, number>();
+
   private constructor(
     private readonly browser: Browser,
     private readonly page: Page,
@@ -154,17 +176,55 @@ export class GamerBridge {
     return this.page.evaluate(projectObservation);
   }
 
-  /** Press real keys, then read the frame they produced. `latencyMs` is the
-   *  wall-clock round trip for the whole step (press + settle + observe). */
-  async step(keys: readonly string[]): Promise<{ after: Observation; latencyMs: number }> {
+  /** Press real keys (or tap the on-screen touch buttons), then read the frame
+   *  they produced. `latencyMs` is the wall-clock round trip for the whole step.
+   *
+   *  `kind: "touch"` taps the buttons `touch.ts` mounts on a touch viewport: the
+   *  D-pad and A/B carry the movement/confirm keys, and a digit taps the program
+   *  row's `data-hand-index` button (which only exists while that row is shown).
+   */
+  async step(
+    keys: readonly string[],
+    kind: InputKind = "key",
+  ): Promise<{ after: Observation; latencyMs: number }> {
     const t0 = Date.now();
     for (const key of keys) {
-      await this.page.keyboard.press(key);
+      if (kind === "touch") await this.tapButton(key);
+      else await this.page.keyboard.press(key);
     }
-    // Let the game's keydown handler + redraw settle before reading state.
-    await this.page.waitForTimeout(40);
+    // Let the game's keydown/pointerdown handler + redraw settle before reading.
+    await this.page.waitForTimeout(kind === "touch" ? 70 : 40);
     const after = await this.observe();
     return { after, latencyMs: Date.now() - t0 };
+  }
+
+  /** Tap the touch button a key maps to. A digit with no program-row button is a
+   *  no-op (that row is not shown here) — the caller logs it as unavailable. */
+  private async tapButton(key: string): Promise<void> {
+    const label = TOUCH_LABELS[key];
+    let target: ReturnType<Page["locator"]> | null = null;
+    let id = key;
+    if (label !== undefined) {
+      id = `dpad:${label}`;
+      target = this.page
+        .locator("#wetrun-gamepad-root button")
+        .filter({ hasText: new RegExp(`^${escapeRegExp(label)}$`) })
+        .first();
+    } else if (/^[1-9]$/.test(key)) {
+      id = `prog:${key}`;
+      const btn = this.page.locator(`#wetrun-program-row button[data-hand-index="${key}"]`);
+      if ((await btn.count()) === 0) return; // row not shown here
+      target = btn.first();
+    }
+    if (target === null) return;
+    // Respect the overlay's same-button debounce (see TOUCH_TAP_GAP_MS).
+    const wait = TOUCH_TAP_GAP_MS - (Date.now() - (this.lastTap.get(id) ?? 0));
+    if (wait > 0) await this.page.waitForTimeout(wait);
+    try {
+      await target.tap({ timeout: 5000 });
+    } finally {
+      this.lastTap.set(id, Date.now());
+    }
   }
 
   async close(): Promise<void> {

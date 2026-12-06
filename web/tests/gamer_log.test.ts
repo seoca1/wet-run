@@ -19,7 +19,7 @@ const step: StepRecord = {
   seed: 7,
   step: 3,
   viewport: VIEWPORT,
-  input: { keys: ["Enter"] },
+  input: { keys: ["Enter"], kind: "key" },
   before: OBS,
   after: OBS,
   choice: { reason: "policy menu → Enter", source: "policy" },

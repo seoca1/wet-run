@@ -31,6 +31,7 @@ import { missionGradeOf, missionSeedOf } from "../combat/ice_scaling";
 import { applyIdleAlarmTick } from "../combat/idle_alarm";
 import { DIXIE_ATTACK_EVERY_N_PLAYER_TURNS } from "../combat/state_actions_combat";
 import { DEFAULT_FACTION_SCORES } from "./faction_reputation";
+import { DEFAULT_PERSISTENT_PROGRESS } from "./persistent_progress";
 import { openArrivalEncounter } from "./encounter_verbs";
 import { missionIce } from "./mission_ice";
 import { campaignContinues, type Campaign } from "./campaign";
@@ -140,6 +141,7 @@ export function makeInitialState(
     totalDeaths: 0,
     longestRunMinutes: 0,
     factionScores: DEFAULT_FACTION_SCORES,
+    persistentProgress: DEFAULT_PERSISTENT_PROGRESS,
   };
 }
 
@@ -361,6 +363,7 @@ export function stateToSaveSlot(state: GameState): SaveSlot {
     clearedEncounterNodes: state.clearedEncounterNodes ?? [],
     bypassedEncounterNodes: state.bypassedEncounterNodes ?? [],
     ...((state.divedVaults ?? []).length > 0 ? { divedVaults: state.divedVaults ?? [] } : {}),
+    ...(state.persistentProgress ? { persistentProgress: state.persistentProgress } : {}),
     ...((state.intelNodes ?? []).length > 0 ? { intelNodes: state.intelNodes ?? [] } : {}),
   };
 }
@@ -538,6 +541,7 @@ export function slotToGameState(
     totalDeaths: 0,
     longestRunMinutes: 0,
     factionScores: DEFAULT_FACTION_SCORES,
+    persistentProgress: slot.persistentProgress ?? DEFAULT_PERSISTENT_PROGRESS,
   });
   // ADR-0252: a cleared terminal node can only be saved from the winning
   // loot screen (its confirm ends the run and retires the slot), so resume

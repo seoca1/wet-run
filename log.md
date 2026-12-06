@@ -4827,3 +4827,13 @@ HP 만으로는 매끄러운 gradient 불가 (transition band ~117±1). gradient
   - `run_screen.ts` `case "dead"` → `renderEndingScreen(endingChoice)` 재사용. `main.ts` 런 렌더 분기에 `"dead"` 추가.
   - resolver의 게이트 순서·폴백은 **불변**. 이제-부정확한 `UNREACHABLE (sacrifice)` 주석 5건 + 헤더 노트 갱신.
 - **검증**: 신규 `tests/sacrifice_ending.test.ts`(4) — 사망 state가 sacrifice를 세팅, 렌더가 그 이름을 표시, gate 순서 불변(hp0이 완주·부를 이김), liberation/control 경로 유지. vitest **250 files / 4566 tests** · typecheck 0 · lint 0 error.
+
+## [2026-12-06] feat(meta) | 런 간 메타 진행 — 팩션 누적 + 런 수 + persistentProgress 슬라이스 (1–3단계)
+
+- **계기**: 오케스트레이션 디스패치(오너 확정). 장비는 기존 `equipment_store`가 이미 런 간 유지(ADR-0329/0346)라 **중복 저장 대신 유지**하고, 빠진 **팩션 누적 + 런 수**를 새 스토어로 구현.
+- **신규** `core/state/persistent_progress.ts` — `PersistentProgress{factionScores, contractsCompleted}`, read/write(`wetrun_progress`), `iceScalingBonus`(3런당 +1, cap +3), `noteContractCompleted`. 자체 localStorage 키(런 슬롯은 종료 시 폐기되므로 메타는 밖에 산다).
+- **배선**: `GameState.persistentProgress?` + `SaveSlot.persistentProgress?`. `makeInitialState` 기본값, `slotToGameState`/`stateToSaveSlot` 왕복, `slot_schema` 선택 필드.
+- **run end** `noteRunFinished(host, outcome, runFactionScores)` — 팩션 유지 + 런 수 증가.
+- **run start** `startRun` — `factionScores`를 누적값으로 시드(리셋 X), `persistentProgress` 세팅.
+- **검증**: vitest **250 files / 4572 tests** · typecheck 0 · lint 0 error · balance/gear 골든 byte-identical.
+- 다음: 4단계(ICE 커브 적용 + ADR) · 5단계(런 사이 화면).

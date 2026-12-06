@@ -40,6 +40,11 @@ import { openArrivalEncounter } from "../core/state/encounter_verbs";
 import { runOpeningBeat } from "../core/state/event_beats";
 import { runsFinished, markRunFinished } from "../core/state/onboarding";
 import { writeLastRun } from "../core/state/last_run";
+import {
+  noteContractCompleted,
+  readPersistentProgress,
+  writePersistentProgress,
+} from "../core/state/persistent_progress";
 import { makeInitialState, slotToGameState, stateToSaveSlot } from "../core/state/state";
 import { autosaveIntent } from "../core/state/run_end";
 import {
@@ -120,6 +125,9 @@ export function startRun(host: RunLifecycleHost): void {
   const deck = startingDeck(programs, JOCKEYS[host.selectedJockey]?.id ?? null);
   const ice = missionIce(mission, host.iceTypes);
   const initial = makeInitialState(mission, ice, deck);
+  const progress = readPersistentProgress(
+    typeof localStorage === "undefined" ? null : localStorage,
+  );
   host.state = openArrivalEncounter({
     // ADR-0284: whatever the stockpile paid for is spent here, so it is a
     // hoard rather than a permanent bonus.
@@ -137,6 +145,11 @@ export function startRun(host: RunLifecycleHost): void {
     currentNodeIndex: 0,
     runPhase: "matrix",
     phase: "approach",
+    // Meta progression (owner-confirmed 2026-12-06): faction standing and the
+    // finished-run count carry across runs. factionScores STARTS from the
+    // accumulated value, not DEFAULT — the run adds to it.
+    persistentProgress: progress,
+    factionScores: progress.factionScores,
   });
   // ADR-0323 / ADR-0338: the run is seeded from the HOARD, and the seed spans
   // the WHOLE contract's rewards (the run accumulates every leg's reward, see
@@ -258,7 +271,13 @@ export function autosaveRun(host: RunLifecycleHost): void {
 /** ADR-0315: the menu grows with the player. A finished run (ending or
  * flatline) unlocks the archive/workshop entries, which otherwise open onto
  * nothing. Also re-normalizes the cursor, since the visible list just grew. */
-export function noteRunFinished(host: RunLifecycleHost, outcome: "death" | "ending"): void {
+export function noteRunFinished(
+  host: RunLifecycleHost,
+  outcome: "death" | "ending",
+  /** The run's accumulated faction standing, captured before the state was
+   *  cleared. Optional; missing keeps the stored standing. */
+  runFactionScores?: import("../core/state/faction_reputation").FactionScores,
+): void {
   if (typeof localStorage === "undefined") return;
   markRunFinished(localStorage);
   // ADR-0315 slice 1: the title needs to know how the last run ended. The
@@ -269,6 +288,13 @@ export function noteRunFinished(host: RunLifecycleHost, outcome: "death" | "endi
     grade: null,
     at: Date.now(),
   });
+  // Meta progression (owner-confirmed 2026-12-06): the profile keeps its faction
+  // standing into the next run and advances the run count the ICE curve reads.
+  const progress = readPersistentProgress(localStorage);
+  writePersistentProgress(
+    localStorage,
+    noteContractCompleted(progress, runFactionScores ?? progress.factionScores),
+  );
   host.menuSelectionNormalized = false;
 }
 

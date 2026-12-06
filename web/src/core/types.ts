@@ -278,6 +278,11 @@ export interface GameState {
   readonly longestRunMinutes: number;
   // Faction reputation (Phase 2-2)
   readonly factionScores: import("./state/faction_reputation.ts").FactionScores;
+  /** Meta progression kept between runs (factions + completed contracts). The
+   *  ICE curve reads `contractsCompleted`. Optional; missing means a fresh
+   *  profile (older states/saves). Gear persists separately via
+   *  `equipment_store` and is not duplicated here. */
+  readonly persistentProgress?: import("./state/persistent_progress.ts").PersistentProgress;
 }
 
 /** Top-level run cycle phase (Tier 5+). */
@@ -489,6 +494,9 @@ export interface SaveSlot {
   readonly bypassedEncounterNodes?: ReadonlyArray<number>;
   /** ADR-0359 run memory of dived Data Vaults; older version-1 slots omit it. */
   readonly divedVaults?: ReadonlyArray<number>;
+  /** Meta progression the run carried (factions + completed contracts); older
+   *  version-1 slots omit it and restore a fresh profile. */
+  readonly persistentProgress?: import("./state/persistent_progress.ts").PersistentProgress;
   /** ADR-0261 the card taken from the current loot offer; older version-1
    * slots omit it (no card taken yet). */
   readonly cardRewardTaken?: string;

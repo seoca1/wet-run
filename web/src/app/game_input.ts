@@ -319,6 +319,7 @@ export function handleGameAction(host: GameInputHost, action: GameAction): void 
   if (runCompleted(previous, host.state)) {
     // ADR-0252: the ending is the end. The slot was retired on arrival.
     // ADR-0323: the run is over — bank what it earned before dropping it.
+    const runFactions = host.state?.factionScores;
     settleRun(host);
     host.state = null;
     host.matrixTravel = null;
@@ -326,7 +327,7 @@ export function handleGameAction(host: GameInputHost, action: GameAction): void 
     host.matrixArrival = null;
     host.screen = "menu";
     host._message = RUN_COMPLETE_MESSAGE;
-    noteRunFinished(host, "ending");
+    noteRunFinished(host, "ending", runFactions);
     host.persistQueue = host.persistQueue.then(() => refreshSaveCache(host)).catch(() => undefined);
     host.draw();
     return;
@@ -336,6 +337,7 @@ export function handleGameAction(host: GameInputHost, action: GameAction): void 
     // defeat screen and the run ends at the title, the same shape as the
     // ending. The dead frame itself was already autosaved (ADR-0252 §A).
     // ADR-0323: the run is over — bank what it earned before dropping it.
+    const runFactions = host.state?.factionScores;
     settleRun(host);
     host.state = null;
     host.matrixTravel = null;
@@ -343,7 +345,7 @@ export function handleGameAction(host: GameInputHost, action: GameAction): void 
     host.matrixArrival = null;
     host.screen = "menu";
     host._message = FLATLINE_MESSAGE;
-    noteRunFinished(host, "death");
+    noteRunFinished(host, "death", runFactions);
     void refreshSaveCache(host);
     host.draw();
     return;

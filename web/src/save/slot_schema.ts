@@ -81,6 +81,12 @@ export const SLOT_FIELDS: ReadonlyArray<SlotFieldSpec> = Object.freeze([
   { key: "bypassedEncounterNodes", required: false, check: isOptionalNodeList },
   // ADR-0359: a dived Data Vault stays dived across a reload.
   { key: "divedVaults", required: false, check: isOptionalNodeList },
+  // Meta progression the run carried (factions + contracts). Older slots omit.
+  {
+    key: "persistentProgress",
+    required: false,
+    check: (v) => v === undefined || (typeof v === "object" && v !== null),
+  },
   { key: "cardRewardTaken", required: false, check: isOptionalId },
   { key: "jockeyId", required: false, check: isOptionalId },
 ]);

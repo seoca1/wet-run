@@ -42,7 +42,7 @@ portrait(393×851)은 `view="layered"` → `cols=56`, `rows=60`, `sceneRows=42`,
 | 인터미션 | ✅ 정상 (side) | ❌ **F1**(패널이 장면 레이어 초과) |
 | 던전 진입 | ✅ side 뷰 정상 | ✅ `PLAY LAYER`+`DEF/HAND` 정상 |
 | 자키 선택 | ✅ | ✅ roster 세로 스크롤 정상 |
-| 화면 전환(회전) | — | ⏸ **미검증** (아래 §e) |
+| 화면 전환(회전) | ✅ (전환 후 side) | ✅ layered→side 재레이아웃, 무오류 (부록) |
 
 증거 (스크린샷, `docs/design/integration-check-2026-12-06/`):
 `sprawl_map_mobile-portrait-chromium.png` · `intermission_mobile-portrait-chromium.png` ·
@@ -141,15 +141,15 @@ portrait(393×851)은 `view="layered"` → `cols=56`, `rows=60`, `sceneRows=42`,
    (`SOAK=1` 전용) 1 · `touch_input.spec.ts`(desktop에서 `isDesktop` → skip, 4개) 4. 모바일
    프로젝트에서는 touch 4개가 **실행**된다.
 6. **회전(portrait↔landscape) 전환 도중 상태**: 어떤 스펙도 리사이즈/회전 중 화면을 검증하지
-   않는다(이번 점검에서도 미검증 — 시간 제약).
+   않는다. 수동 회전(390×844↔1280×800)은 이번 점검에서 확인했다(부록) — 자동 스펙 공백은 여전하다.
 7. **인터미션 푸터 행을 `sceneRows`에 묶는 단언이 없다** — F1은 순수하게 이것 하나다.
 
 ---
 
 ## 확인하지 못한 것 (정직하게)
 
-- **뷰포트 회전 도중 상태 유지**: 리사이즈/`orientationchange` 중 각 화면이 깨지지 않는지는
-  검증하지 않았다(레이아웃 코드와 `watchLayout`은 읽었으나 실제 회전 시퀀스는 미실행).
+- **뷰포트 회전 도중 상태 유지**: 수동 회전(390×844→1280×800→390×844)에서 스프롤·던전 모두
+  `layered`↔`side`로 재레이아웃되고 콘솔/페이지 오류가 없었다(부록). 자동 스펙은 여전히 없다.
 - **between_contract의 실제 스크린샷**: 코드상 `sceneRows`를 받아 정상일 것으로 보이나
   별도 캡처는 하지 않았다(시간 제약).
 - **캔버스 캡처 방법의 한계**: 그래픽노블/런 인트로를 건너뛰는 정확한 키 시퀀스를 처음에 놓쳐
@@ -165,3 +165,26 @@ portrait(393×851)은 `view="layered"` → `cols=56`, `rows=60`, `sceneRows=42`,
 - `web/src/renderer/sprawl_map.ts:342` (F3 패널 start) · `:212` (F3b 구역 x)
 - `web/src/core/layout.ts` (ADR-0367 sceneRows) · `web/src/renderer/between_contract.ts` (intermission)
 - `web/tests/adr0300_no_text_is_cut_off.test.ts:43` (레이어드 크기 목록) · `web/tests/sprawl_map.test.ts:99`
+
+---
+
+## 부록 — 수동 회전 점검 (390×844 ↔ 1280×800, 2026-12-06)
+
+§e-6 / "확인하지 못한 것"의 회전 공백을 닫는 수동 점검. e2e 프로젝트(1280×720 · 393×851)와
+별도로, 요구된 두 뷰포트 **390×844**(폰 세로)와 **1280×800**(데스크톱 가로)에서 `window.wetrun`
+디버그 훅으로 화면을 구동하고 `wetrun.layout`을 덤프했다.
+
+| 단계 | `cols` | `rows` | `sceneRows` | `hudRows` | `view` | `orientation` |
+|---|---|---|---|---|---|---|
+| 스프롤, 390×844 | 56 | 60 | 42 | 18 | `layered` | `portrait` |
+| → 리사이즈 1280×800 | 100 | 60 | 60 | 0 | `side` | `landscape` |
+| 던전, 1280×800 | 100 | 60 | 60 | 0 | `side` | `landscape` |
+| → 390×844 복귀 | 56 | 60 | 42 | 18 | `layered` | `portrait` |
+
+- 스프롤·던전 모두 `layered`↔`side`로 재레이아웃되며 **콘솔/페이지 오류 0**.
+- 폰 던전 HUD(레이어드) 실측:
+  `["PLAY LAYER","HP: 100/100","ALM: 0%","LVL: 00  TRN: 0000","DEF: 0  HAND: 5","> DN","←↑↓→: move | ENTER: confirm | ESC: back"]`
+  — ADR-0370의 `DEF`/`HAND` 한 줄이 실제로 그려진다.
+- 게이트 미충족(계약 2, 팩션 최고점 0): ENTER 두 번 후 화면은 `prep`, `prep` — 인터미션이
+  뜨지 않는다(ADR-0369).
+- 회전 자체는 안전하다. 다만 회전 **직후 상태 보존/입력 연속성**을 단언하는 자동 스펙은 없다(§e-6).

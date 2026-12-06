@@ -4905,7 +4905,5 @@ HP 만으로는 매끄러운 gradient 불가 (transition band ~117±1). gradient
 - **파일**: `dungeon_crawler_types.ts` · 신규 `dungeon_run_stats.ts` · `dungeon_crawler_core.ts`(생성자/팩토리/`getRunStats`) · `dungeon_crawler.ts` 재노출 · `renderer/dungeon.ts` · `app/run_lifecycle.ts` · 신규 테스트 8.
 - **검증**: vitest **259 files / 4713 tests, 0 fail** · typecheck 0 · lint 0 error(기존 warning 1) · format:check · balance:check/gear:check 골든 일치. `check_doc_claims.py`는 이 워크트리에서 형제 `Fiction/`·`../../scripts/` 부재로 **경로 21건**이 기준선(HEAD)과 동일하게 실패 — 수치 드리프트 0 · ADR 네임스페이스 실패 0.
 
-[2026-12-06] verify | merged screen integration check (ADR-0366/0367/0368/0369/0370)
-
 [2026-12-06] verify | 병합 화면 통합 점검 (ADR-0366~0370) — F1 인터미션 초과, F2 스프롤 orientation, F3 패널 겹침; 가설 확인, 렌더 레벨 테스트 공백
 [2026-12-06] feat | 외부 게이머 1단계 — bridge/log/brain/analyze + npm run gamer (ADR-0371). 실제 키 입력 JSONL 로그, 던전 5/5 도달, 게이트 아님.

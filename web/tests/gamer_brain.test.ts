@@ -49,6 +49,21 @@ describe("policy keys", () => {
     expect(policyKey(obsWith({ cur: 0, sel: 1, nodes }))).toBe("Enter"); // then confirm
     expect(policyKey(obsWith({ cur: 1, sel: 1, nodes }))).toBe("Enter"); // on the target
   });
+
+  it("Enters an undived vault it stands on, but not one already dived", () => {
+    const nodes = [
+      { adj: [1], ice: 0, boss: false, vault: true },
+      { adj: [0], ice: 1, boss: false, vault: false },
+    ];
+    // Fresh vault: confirm to dive.
+    expect(policyKey(obsWith({ cur: 0, sel: null, nodes, visited: [0], divedVaults: [] }))).toBe(
+      "Enter",
+    );
+    // Dived vault: a spent node — navigate it like any other, do not keep Entering.
+    expect(policyKey(obsWith({ cur: 0, sel: null, nodes, visited: [0], divedVaults: [0] }))).toBe(
+      "ArrowDown",
+    );
+  });
 });
 
 describe("board helpers", () => {

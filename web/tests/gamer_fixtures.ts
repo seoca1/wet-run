@@ -28,6 +28,7 @@ export function makeState(overrides: Partial<StateProjection> = {}): StateProjec
     visited: [0],
     cleared: [],
     bypassed: [],
+    divedVaults: [],
     msg: "",
     taken: null,
     verb: null,

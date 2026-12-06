@@ -68,11 +68,12 @@ export function nearestEncounter(st: StateProjection): number {
   return bfsTarget(st, isTarget) ?? (nodes.findIndex((n) => n.boss) >= 0 ? nodes.findIndex((n) => n.boss) : st.cur);
 }
 
-/** The nearest unvisited Data Vault (ADR-0359) — the in-run dungeon door, or
- *  null. The scenario is "reach the first dungeon", so the brain walks here. */
+/** The nearest unvisited, undived Data Vault (ADR-0359) — the in-run dungeon
+ *  door, or null. The scenario is "reach the first dungeon", so the brain walks
+ *  here. A vault already dived this run is spent and is skipped. */
 export function nearestVault(st: StateProjection): number | null {
   const nodes = st.nodes;
-  const done = new Set([...st.visited, ...st.cleared, ...st.bypassed]);
+  const done = new Set([...st.visited, ...st.cleared, ...st.bypassed, ...st.divedVaults]);
   return bfsTarget(st, (i) => {
     const n = nodes[i];
     return n !== undefined && n.vault && !done.has(i);
@@ -169,8 +170,10 @@ export function policyKey(obs: Observation): GamerKey | null {
   if (st.runPhase === "matrix") {
     if (st.decision) return st.verb === "BREACH" ? "Enter" : "ArrowDown";
     if (st.phase === "combat") return (strongestSlot(st) as GamerKey | null) ?? "Enter";
-    // Standing on a Data Vault: confirm to dive it (ADR-0359).
-    if (st.nodes[st.cur]?.vault) return "Enter";
+    // Standing on an UNdived Data Vault: confirm to dive it (ADR-0359). A vault
+    // already dived is spent — Enter is a no-op, so navigate it like any node.
+    const here = st.nodes[st.cur];
+    if (here?.vault && !st.divedVaults.includes(st.cur)) return "Enter";
     const target = nearestVault(st) ?? nearestEncounter(st);
     if (target === st.cur) return "Enter";
     const hop = firstHop(st, st.cur, target);

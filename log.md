@@ -4889,3 +4889,11 @@ HP 만으로는 매끄러운 gradient 불가 (transition band ~117±1). gradient
   - `4_doc_claims`: **ADR 0367 파일은 있는데 인덱스 행이 없음** → `docs/wiki/decisions/README.md`에 0367 행 추가(0368은 워커가 이미 추가).
 - **검증**: 러틴 **11/11 pass** (재실행 18:02Z). format:check 전부 통과 · doc_claims "OK: 3 guide(s), 116 paths".
 - **범위**: 게이트 복구만 — 설계/결정 변경 없음.
+
+## [2026-12-06] feat(crawl) | 인터미션 던전 게이트 재정의 — 초기 2계약 항상 / 이후 팩션 ≥10 (ADR-0369)
+
+- **계기**: 오너 직접 확정. 배치 B part 1(ADR-0366, 커밋 7605b8a6)의 게이트는 **아무 팩션 TRUSTED(≥20), contractsCompleted 무관**이었는데, 디스패치가 명시한 조건은 **`contractsCompleted < 2` 항상 / 이후 팩션 ≥10**이었다.
+- **결정(ADR-0369)**: ⑴ `contractsCompleted < DUNGEON_FREE_CONTRACTS(2)` → 던전 행 항상 노출 ⑵ 이후 → 아무 팩션 ≥ `DUNGEON_FACTION_SCORE(10)` ⑶ `contractsCompleted`는 프로필 지속 카운터(ADR-0364, `wetrun_progress`) ⑷ 순수 함수 `dungeonGateMet(scores, contractsCompleted)`. 임계값 10은 티어 경계가 아닌 raw 점수. ADR-0366의 TRUSTED 규칙을 **대체**(상태 주석으로 포인터).
+- **구현**: `intermission_gate.ts`(DUNGEON_GATE_TIER/dungeonGateScore 제거) · `game_input.ts`가 `readPersistentProgress(localStorage).contractsCompleted`를 읽어 전달 · 테스트 20건(초기·경계·배선) · e2e 시드에 `contractsCompleted` 추가.
+- **게이트 복구(선행 커밋 4516d4bd)**: 병렬 머지 후 러틴이 9/11(`1c_format` 6파일 미포맷 · `4_doc_claims` ADR-0367 인덱스 누락)이었음 → 복구.
+- **검증**: 러틴 **11/11 pass** (19:02Z) · typecheck 0 · 골든 무영향(크롤은 하네스 밖).

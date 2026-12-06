@@ -68,6 +68,8 @@ ADR-0358/0359가 크롤 수확을 **`data_fragment`(깊이 기반)** 로 정의�
 - **게이트 = 아무 팩션이나 TRUSTED(≥20)**. ADR에 수치가 없어 `TIER_THRESHOLDS`에서 읽는다.
   근거: `web/scripts/faction_reach_probe.ts` — 한 계약 안에서 한 팩션이 닿는 최고 점수는 **20**,
   FRIENDLY(50)는 한 계약으로는 도달 불가(런 간 누적이 필요, ADR-0364).
+- **⚠️ 2026-12-06 갱신: 이 게이트 규칙은 [ADR-0369](./0369-intermission-dungeon-gate.md)가 대체한다**
+  (초기 2계약 항상 / 이후 팩션 ≥10). 위 TRUSTED 규칙은 배치 B part 1 시점의 기록으로 남긴다.
 - **인터미션은 다리 사이(advance 직후)** 에만 뜬다. 런이 살아 있어 기존 crawl 플로우
   (`startInRunCrawl` → `applyDiveReward`)로 **장비 드롭이 실제로 작동**한다. 런 종료
   `between_contract`(state=null)는 KEPT/RESET 그대로 — 그 지점의 크롤은 호드 수확뿐이고 드롭이 없다.

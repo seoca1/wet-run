@@ -41,6 +41,7 @@ import { readPrepWallet, spendPrepWallet } from "../core/state/prep_wallet";
 import { missionGradeOf } from "../core/combat/ice_scaling";
 import { applyPrep } from "../core/state/prep";
 import { dungeonGateMet, intermissionChoices } from "../core/dungeon/intermission_gate";
+import { readPersistentProgress } from "../core/state/persistent_progress";
 import { beginMatrixTravel } from "../renderer/matrix_travel";
 import {
   handleCraftingInput,
@@ -445,7 +446,11 @@ function handleContractPrepInput(host: GameInputHost, action: GameAction): void 
   // nothing was spent). With the door shut there is no choice to make, so the
   // run goes straight back to its board and the screen never appears.
   const afterAdvance = host.state ?? state;
-  host.dungeonAvailable = dungeonGateMet(afterAdvance.factionScores);
+  // ADR-0369: the door takes two inputs — the profile's finished-contract
+  // count (ADR-0364, kept between runs) and the run's live standing. Early
+  // profiles always get the dive; later ones need a faction at the threshold.
+  const profile = readPersistentProgress(typeof localStorage === "undefined" ? null : localStorage);
+  host.dungeonAvailable = dungeonGateMet(afterAdvance.factionScores, profile.contractsCompleted);
   if (host.dungeonAvailable) {
     host.intermissionCursor = 0;
     host.screen = "mission_intermission";

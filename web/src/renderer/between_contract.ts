@@ -106,7 +106,8 @@ export function renderBetweenContract(
  * Same frame, same title/subtitle/footer rhythm and the same standing rows as
  * `renderBetweenContract` — but the run is live behind it, so there is no
  * KEPT/RESET block: nothing resets between legs. The standing is printed
- * because it is the reason the dungeon row is there at all.
+ * because it is what opens the dungeon row (ADR-0369); early profiles get the
+ * row for free, so the standing reads as the gate it becomes.
  */
 export function renderMissionIntermission(
   view: MissionIntermissionView,

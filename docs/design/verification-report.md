@@ -1,6 +1,6 @@
 # Wet-Run 검증 보고
 
-**시간**: 2026-12-06T18:02:49Z  
+**시간**: 2026-12-06T19:02:00Z  
 **버전**: 3.3.0 (ADR-0335/0336)  
 **게이트**: 11/11 pass  
 
@@ -89,7 +89,7 @@
     "  line 137: world/",
     "ADR NAMESPACE WARNINGS (1) — need an owner decision, not a fix:",
     "  4 evidence sidecar(s) live in the ADR namespace (e.g. 0266-evidence.md would read as a second ADR 0266)",
-    "ADR namespace: 285 ADR files, IDs 1-368, 87 unused numbers (gaps are allowed; they are not reuse of an ID)",
+    "ADR namespace: 286 ADR files, IDs 1-369, 87 unused numbers (gaps are allowed; they are not reuse of an ID)",
     "OK: 3 guide(s), 116 paths resolve; every checked count matches. (test count not checked: pass --tests)"
   ]
 }
@@ -99,7 +99,7 @@
   "status": "pass",
   "exit": 0,
   "tail": [
-    "OK: 2209 user-facing strings, no 8-word run matches the quoted prose in Fiction/wiki."
+    "OK: 2212 user-facing strings, no 8-word run matches the quoted prose in Fiction/wiki."
   ]
 }
 
@@ -142,7 +142,7 @@
   "tail": [
     "  ✓  117 [mobile-portrait-chromium] › e2e/touch_input.spec.ts:43:3 › mobile touch input › D-pad touch navigates menu options (1.6s)",
     "  ✓  118 [mobile-portrait-chromium] › e2e/touch_input.spec.ts:56:3 › mobile touch input › A button touch confirms NEW_RUN → jockey_select (1.6s)",
-    "  ✓  119 [mobile-portrait-chromium] › e2e/touch_input.spec.ts:72:3 › mobile touch input › program row touch uses a program in combat (6.9s)",
+    "  ✓  119 [mobile-portrait-chromium] › e2e/touch_input.spec.ts:72:3 › mobile touch input › program row touch uses a program in combat (6.8s)",
     "  ✓  120 [mobile-portrait-chromium] › e2e/vault_dive.spec.ts:21:3 › Data Vault dive (ADR-0359) › standing on a vault and pressing ENTER dives, and exiting returns to the run (2.0s)",
     "  ✓  121 [mobile-portrait-chromium] › e2e/veteran_speed.spec.ts:92:3 › Veteran speed › resume costs one key: the cursor is already on CONTINUE (8.1s)",
     "  ✓  122 [mobile-portrait-chromium] › e2e/veteran_speed.spec.ts:123:3 › Veteran speed › the next contract is three keys from the menu (1.5s)",
@@ -155,7 +155,7 @@
 {
   "status": "advisory",
   "answer": null,
-  "p": 0.18,
+  "p": 0.3,
   "calibration": "primary",
   "source": "jev-call.sh (real, calibrated)",
   "note": "ADVISORY ONLY — never gates this routine."

@@ -4,15 +4,20 @@
  * is a pure renderer, and the choice is controller wiring the pure tests cannot
  * see (`main.ts` is outside the harness's import graph, so this is the guard
  * the dive path already has in `crawl_dive_wiring.test.ts`).
+ *
+ * The gate rule itself is ADR-0369: free while the profile is young, then a
+ * faction's standing. The controller reads the profile's `contractsCompleted`
+ * from `wetrun_progress`, so the wiring tests seed that key.
  */
-import { describe, it, expect } from "vitest";
+import { beforeEach, describe, it, expect } from "vitest";
 import {
-  DUNGEON_GATE_TIER,
+  DUNGEON_FACTION_SCORE,
+  DUNGEON_FREE_CONTRACTS,
   dungeonGateMet,
-  dungeonGateScore,
   intermissionChoices,
 } from "../src/core/dungeon/intermission_gate";
-import { DEFAULT_FACTION_SCORES, TIER_THRESHOLDS } from "../src/core/state/faction_reputation";
+import { DEFAULT_FACTION_SCORES } from "../src/core/state/faction_reputation";
+import { PERSISTENT_PROGRESS_KEY } from "../src/core/state/persistent_progress";
 import { renderMissionIntermission } from "../src/renderer/between_contract";
 import { handleGameAction, type GameInputHost } from "../src/app/game_input";
 import { handleDungeonInput, type ScreenInputHost } from "../src/app/screen_input";
@@ -31,7 +36,16 @@ const missions = loadMissionsCatalog(missionsJson);
 const programs = loadProgramsCatalog(programsJson);
 const mission = Object.values(missions)[0]!;
 
-const TRUSTED = TIER_THRESHOLDS.find((t) => t.tier === "TRUSTED")?.min ?? 20;
+const OPEN = DUNGEON_FACTION_SCORE;
+const FREE = DUNGEON_FREE_CONTRACTS;
+
+/** Seed the profile's persistent progress so the controller's gate reads it. */
+function seedProgress(contractsCompleted: number, factions = DEFAULT_FACTION_SCORES): void {
+  localStorage.setItem(
+    PERSISTENT_PROGRESS_KEY,
+    JSON.stringify({ factionScores: factions, contractsCompleted }),
+  );
+}
 
 function freshRun(factionScores = DEFAULT_FACTION_SCORES) {
   const baseIce = Object.values(ice)[0]!;
@@ -81,24 +95,36 @@ function hostFor(state: ReturnType<typeof freshRun>) {
   };
 }
 
-describe("the dungeon door is a faction's standing", () => {
-  it("reads its threshold from the tier table, not a second number", () => {
-    expect(DUNGEON_GATE_TIER).toBe("TRUSTED");
-    expect(dungeonGateScore()).toBe(TRUSTED);
+beforeEach(() => {
+  localStorage.clear();
+});
+
+describe("the dungeon door is free early, then a faction's standing (ADR-0369)", () => {
+  it("reads its two numbers from named constants", () => {
+    expect(FREE).toBe(2);
+    expect(OPEN).toBe(10);
   });
 
-  it("is shut on a fresh profile", () => {
-    expect(dungeonGateMet(DEFAULT_FACTION_SCORES)).toBe(false);
+  it("is free while fewer than the free-contract count are finished", () => {
+    // A fresh profile, or one contract in: the dive is always offered.
+    expect(dungeonGateMet(DEFAULT_FACTION_SCORES, 0)).toBe(true);
+    expect(dungeonGateMet(DEFAULT_FACTION_SCORES, 1)).toBe(true);
   });
 
-  it("opens at the threshold and stays shut one point below it", () => {
-    expect(dungeonGateMet({ ...DEFAULT_FACTION_SCORES, ta: TRUSTED - 1 })).toBe(false);
-    expect(dungeonGateMet({ ...DEFAULT_FACTION_SCORES, ta: TRUSTED })).toBe(true);
+  it("needs a faction at the score once the free contracts are spent", () => {
+    expect(dungeonGateMet({ ...DEFAULT_FACTION_SCORES, ta: OPEN - 1 }, 2)).toBe(false);
+    expect(dungeonGateMet({ ...DEFAULT_FACTION_SCORES, ta: OPEN }, 2)).toBe(true);
+    expect(dungeonGateMet({ ...DEFAULT_FACTION_SCORES, ta: OPEN }, 5)).toBe(true);
   });
 
   it("opens on ANY faction, and never on a hostile one", () => {
-    expect(dungeonGateMet({ hosaka: -80, maas: -80, sense_net: -80, ta: TRUSTED })).toBe(true);
-    expect(dungeonGateMet({ hosaka: -80, maas: -80, sense_net: -80, ta: -80 })).toBe(false);
+    expect(dungeonGateMet({ hosaka: -80, maas: -80, sense_net: -80, ta: OPEN }, 2)).toBe(true);
+    expect(dungeonGateMet({ hosaka: -80, maas: -80, sense_net: -80, ta: -80 }, 2)).toBe(false);
+  });
+
+  it("reads a missing or corrupt count as a fresh profile (free)", () => {
+    expect(dungeonGateMet(DEFAULT_FACTION_SCORES, Number.NaN)).toBe(true);
+    expect(dungeonGateMet(DEFAULT_FACTION_SCORES, -5)).toBe(true);
   });
 
   it("offers the dungeon row only behind the gate", () => {
@@ -114,7 +140,7 @@ describe("the intermission screen", () => {
         {
           dungeonAvailable,
           cursor,
-          factions: [{ label: "TA", score: TRUSTED }],
+          factions: [{ label: "TA", score: OPEN }],
         },
         80,
         50,
@@ -127,7 +153,7 @@ describe("the intermission screen", () => {
     expect(text).toContain("MISSION COMPLETE");
     expect(text).toContain("> next mission");
     expect(text).toContain("dungeon crawl");
-    expect(text).toContain("TA +20");
+    expect(text).toContain("TA +10");
     expect(text).toContain("[ENTER] pick");
   });
 
@@ -153,7 +179,7 @@ describe("the intermission screen", () => {
   it("prints nothing that falls off a narrow panel", () => {
     const text = gridText(
       renderMissionIntermission(
-        { dungeonAvailable: true, cursor: 0, factions: [{ label: "SENSE_NET", score: 20 }] },
+        { dungeonAvailable: true, cursor: 0, factions: [{ label: "SENSE_NET", score: OPEN }] },
         40,
         50,
         "en",
@@ -165,8 +191,9 @@ describe("the intermission screen", () => {
 });
 
 describe("the intermission is entered from the controller", () => {
-  it("appears after the between-leg advance when a faction opens the door", () => {
-    const host = hostFor(freshRun({ ...DEFAULT_FACTION_SCORES, ta: TRUSTED }));
+  it("appears on a young profile with no standing at all (the free path)", () => {
+    // contractsCompleted 0 (cleared storage) + default standing → open.
+    const host = hostFor(freshRun());
 
     handleGameAction(host, { type: "confirm" });
 
@@ -175,7 +202,18 @@ describe("the intermission is entered from the controller", () => {
     expect(host.intermissionCursor).toBe(0);
   });
 
-  it("does not appear at all when the door is shut — the run goes to its board", () => {
+  it("appears past the free contracts when a faction opens the door", () => {
+    seedProgress(FREE, { ...DEFAULT_FACTION_SCORES, ta: OPEN });
+    const host = hostFor(freshRun({ ...DEFAULT_FACTION_SCORES, ta: OPEN }));
+
+    handleGameAction(host, { type: "confirm" });
+
+    expect(host.screen).toBe("mission_intermission");
+    expect(host.dungeonAvailable).toBe(true);
+  });
+
+  it("does not appear past the free contracts when no faction reaches the score", () => {
+    seedProgress(FREE); // DEFAULT_FACTION_SCORES, all below OPEN
     const host = hostFor(freshRun());
 
     handleGameAction(host, { type: "confirm" });
@@ -185,7 +223,7 @@ describe("the intermission is entered from the controller", () => {
   });
 
   it("skips the advance and still reaches the intermission (ESC spends nothing)", () => {
-    const host = hostFor(freshRun({ ...DEFAULT_FACTION_SCORES, maas: TRUSTED }));
+    const host = hostFor(freshRun());
 
     handleGameAction(host, { type: "jack_out" });
 
@@ -194,7 +232,7 @@ describe("the intermission is entered from the controller", () => {
   });
 
   it("ENTER on the default row returns to the run's board", () => {
-    const host = hostFor(freshRun({ ...DEFAULT_FACTION_SCORES, ta: TRUSTED }));
+    const host = hostFor(freshRun());
     handleGameAction(host, { type: "confirm" });
 
     handleGameAction(host, { type: "confirm" });
@@ -205,7 +243,7 @@ describe("the intermission is entered from the controller", () => {
   });
 
   it("ESC keeps the default — the next leg, never the dive", () => {
-    const host = hostFor(freshRun({ ...DEFAULT_FACTION_SCORES, ta: TRUSTED }));
+    const host = hostFor(freshRun());
     handleGameAction(host, { type: "confirm" });
     handleGameAction(host, { type: "move_south" });
     expect(host.intermissionCursor).toBe(1);
@@ -217,7 +255,7 @@ describe("the intermission is entered from the controller", () => {
   });
 
   it("the cursor wraps over the two rows", () => {
-    const host = hostFor(freshRun({ ...DEFAULT_FACTION_SCORES, ta: TRUSTED }));
+    const host = hostFor(freshRun());
     handleGameAction(host, { type: "confirm" });
 
     handleGameAction(host, { type: "move_south" });
@@ -229,7 +267,7 @@ describe("the intermission is entered from the controller", () => {
   });
 
   it("ENTER on the dungeon row dives the run's own crawl", () => {
-    const host = hostFor(freshRun({ ...DEFAULT_FACTION_SCORES, ta: TRUSTED }));
+    const host = hostFor(freshRun());
     handleGameAction(host, { type: "confirm" });
     handleGameAction(host, { type: "move_south" });
 
@@ -241,7 +279,7 @@ describe("the intermission is entered from the controller", () => {
   });
 
   it("the dive banks into the run and hands the board back", () => {
-    const host = hostFor(freshRun({ ...DEFAULT_FACTION_SCORES, ta: TRUSTED }));
+    const host = hostFor(freshRun());
     handleGameAction(host, { type: "confirm" });
     handleGameAction(host, { type: "move_south" });
     handleGameAction(host, { type: "confirm" });

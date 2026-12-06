@@ -4,7 +4,7 @@ import { loadMissions, getMissionById } from "../src/core/state/state";
 describe("mission loader functions", () => {
   it("loadMissions returns all missions", () => {
     const missions = loadMissions();
-    expect(missions.length).toBe(53);
+    expect(missions.length).toBe(54);
     expect(missions[0]).toHaveProperty("id");
     expect(missions[0]).toHaveProperty("title");
   });

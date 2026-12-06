@@ -485,6 +485,36 @@
     "briefing": "Kas finds a program written by Molly Millions embedded in Yakuza ICE — a razor-sharp intrusion routine worth five thousand credits to a Maas Biolabs researcher.",
     "briefing_ko": "카스는 야쿠자의 ICE 서브루틴에 박힌 몰리 밀리언스의 프로그램을 발견한다. 마스 바이오랩스 연구원에게 5천 크레딧어치의 날카로운 침입 루틴. 핀이 거래를 성사시키고, 시마다구미가 되찾으려 들고, 카스는 죽은 자의 칼날이 여전히 벤다는 것을 알게 된다."
   },
+  "maas_heist": {
+    "id": "maas_heist",
+    "title": "Maas Biolabs Heist",
+    "fixer": "maas",
+    "arc": 3,
+    "zone": "core",
+    "grade_min": 3,
+    "grade_max": 4,
+    "rewards": {
+      "credits": 2500,
+      "materials": {
+        "unique_program": 1
+      }
+    },
+    "matrix_seed": 901,
+    "primary_objective": {
+      "type": "extract_data",
+      "data_id": "maas_biochip_specs"
+    },
+    "secondary_objectives": [
+      {
+        "type": "defeat",
+        "enemy": "ice.watchdog",
+        "count": 1
+      }
+    ],
+    "title_ko": "마스 바이오랩스 강탈",
+    "briefing": "Maas Biolabs had a warehouse in the Sprawl that no one talked about. K had been hired to break in, copy the biochip specs, and get out before 0400. The job paid twice what the Finn usually offered. Twice meant dangerous.",
+    "briefing_ko": "마스 바이오랩스에는 아무도 말하지 않는 스프롤의 창고가 있었다. 케이는 침투하고, 바이오칩 스펙을 복사하고, 0400 전에 빠져나오도록 고용되었다. 일은 핀이 보통 제공하는 것의 두 배를 지불했다. 두 배는 위험하다는 뜻이었다. The edge of meaning sharpened. 두 배는 마스가 경쟁사들이 리버스 엔지니어링하기 전에 스펙을 되찾고 싶다는 뜻이었다."
+  },
   "neuromancer_merger": {
     "id": "neuromancer_merger",
     "title": "Neuromancer Merger",

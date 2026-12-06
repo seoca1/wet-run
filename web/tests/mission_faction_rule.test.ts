@@ -78,6 +78,8 @@ describe("mission faction is matched on whole tokens", () => {
     expect(scoreAfter("ta_heist", "ta")).toBe(MISSION_REWARD_MAP.ta);
     expect(scoreAfter("sense_net_tip", "sense_net")).toBe(MISSION_REWARD_MAP.sense_net);
     expect(scoreAfter("hosaka_extraction", "hosaka")).toBe(MISSION_REWARD_MAP.hosaka);
+    // 2026-12-06: one maas mission added (fiction-derived, ADR-0365).
+    expect(scoreAfter("maas_heist", "maas")).toBe(MISSION_REWARD_MAP.maas);
   });
 
   it("does not read a faction out of the middle of another word", () => {

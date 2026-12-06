@@ -3,7 +3,7 @@
   "source": "../../Fiction/derivative",
   "scanLanguage": "en",
   "fictionMissionIds": 206,
-  "gameMissions": 33,
+  "gameMissions": 34,
   "orphanMissionIds": [
     "3jane_straylight",
     "angie_leopard_tracking",
@@ -73,7 +73,6 @@
     "kas_aleph",
     "kombinat-node-hack",
     "laney_node_signal_run",
-    "maas_heist",
     "mid_defend_kumo_network",
     "mid_defend_sense_net_relay",
     "mid_dual_objective_hosaka_data",
@@ -653,6 +652,25 @@
           "declared": true,
           "body": "Kas finds a program written by Molly Millions embedded in Yakuza ICE — a razor-sharp intrusion routine worth five thousand credits to a Maas Biolabs researcher. The Finn makes the sale, the Shimada-gumi wants it back, and Kas learns that the dead still cut.",
           "bodyKo": "카스는 야쿠자의 ICE 서브루틴에 박힌 몰리 밀리언스의 프로그램을 발견한다. 마스 바이오랩스 연구원에게 5천 크레딧어치의 날카로운 침입 루틴. 핀이 거래를 성사시키고, 시마다구미가 되찾으려 들고, 카스는 죽은 자의 칼날이 여전히 벤다는 것을 알게 된다.",
+          "readable": true
+        }
+      ],
+      "notScanned": [],
+      "disagrees": false,
+      "twinDiffers": false,
+      "note": null
+    },
+    "maas_heist": {
+      "briefing": "Maas Biolabs had a warehouse in the Sprawl that no one talked about. K had been hired to break in, copy the biochip specs, and get out before 0400. The job paid twice what the Finn usually offered. Twice meant dangerous.",
+      "briefingKo": "마스 바이오랩스에는 아무도 말하지 않는 스프롤의 창고가 있었다. 케이는 침투하고, 바이오칩 스펙을 복사하고, 0400 전에 빠져나오도록 고용되었다. 일은 핀이 보통 제공하는 것의 두 배를 지불했다. 두 배는 위험하다는 뜻이었다. The edge of meaning sharpened. 두 배는 마스가 경쟁사들이 리버스 엔지니어링하기 전에 스펙을 되찾고 싶다는 뜻이었다.",
+      "chosenFrom": "sprawl-trilogy/short-stories/en/2026-07-01_maas_heist.md",
+      "considered": [
+        {
+          "file": "sprawl-trilogy/short-stories/en/2026-07-01_maas_heist.md",
+          "chars": 499,
+          "declared": true,
+          "body": "Maas Biolabs had a warehouse in the Sprawl that no one talked about. K had been hired to break in, copy the biochip specs, and get out before 0400. The job paid twice what the Finn usually offered. Twice meant dangerous. Data streamed past in cold ribbons. Data streamed past in cold ribbons. Twice meant Maas wanted the specs back before competitors could reverse-engineer them. Twice meant the constructs Maas kept in the basement had names — and one of those constructs was waiting for K at 0318.",
+          "bodyKo": "마스 바이오랩스에는 아무도 말하지 않는 스프롤의 창고가 있었다. 케이는 침투하고, 바이오칩 스펙을 복사하고, 0400 전에 빠져나오도록 고용되었다. 일은 핀이 보통 제공하는 것의 두 배를 지불했다. 두 배는 위험하다는 뜻이었다. The edge of meaning sharpened. 두 배는 마스가 경쟁사들이 리버스 엔지니어링하기 전에 스펙을 되찾고 싶다는 뜻이었다. 두 배는 마스가 지하실에 보관한 콘스트럭트들이 이름을 가지고 있다는 뜻이었다 — 그리고 그 콘스트럭트 중 하나가 0318에 케이를 기다리고 있었다.",
           "readable": true
         }
       ],

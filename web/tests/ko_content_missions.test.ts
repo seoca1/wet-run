@@ -18,7 +18,6 @@ import { renderFarGridHub } from "../src/renderer/far_grid_hub";
 import type { Cell, Mission, MissionRewards } from "../src/core/types";
 import type { Language } from "../src/core/i18n";
 
-
 import { gridText } from "./view_fixtures";
 
 type GridLike = { cells: ReadonlyArray<ReadonlyArray<Cell>> };
@@ -194,26 +193,21 @@ describe("data_loaders: title_ko + briefing_ko passthrough", () => {
         grade_min: 1,
         grade_max: 2,
         rewards: { credits: 0, materials: {} },
-        briefing:
-          "The operator silhouette offers the deck jockey a first walk.",
+        briefing: "The operator silhouette offers the deck jockey a first walk.",
         briefing_ko: "조작자의 실루엣이 데커에게 첫 산책을 제안한다.",
       },
       "preserve_en",
     );
-    expect(m.briefing).toBe(
-      "The operator silhouette offers the deck jockey a first walk.",
-    );
-    expect(m.briefing_ko).toBe(
-      "조작자의 실루엣이 데커에게 첫 산책을 제안한다.",
-    );
+    expect(m.briefing).toBe("The operator silhouette offers the deck jockey a first walk.");
+    expect(m.briefing_ko).toBe("조작자의 실루엣이 데커에게 첫 산책을 제안한다.");
   });
 });
 
 describe("missions.json: every mission carries title_ko", () => {
-  it("all 53 missions load with non-empty title_ko (proves data integrity)", async () => {
+  it("all 54 missions load with non-empty title_ko (proves data integrity)", async () => {
     const { default: data } = await import("../src/data/missions.json");
     const missions = loadMissionsCatalog(data);
-    expect(missions.length).toBe(53);
+    expect(missions.length).toBe(54);
     const missing: string[] = [];
     for (const m of missions) {
       if (typeof m.title_ko !== "string" || m.title_ko.length === 0) {
@@ -247,7 +241,7 @@ describe("missions.json: every mission carries title_ko", () => {
     const { default: data } = await import("../src/data/missions.json");
     const missions = loadMissionsCatalog(data);
     const sprawl = missions.filter((m) => m.source_universe === "sprawl");
-    expect(sprawl.length).toBe(33);
+    expect(sprawl.length).toBe(34);
     const withKo = sprawl.filter((m) => (m.briefing_ko ?? "").length > 0);
     // The count rises as the source work fills the Korean in; it must not be
     // pinned, or every source improvement would fail the build.
@@ -259,7 +253,7 @@ describe("missions.json: every mission carries title_ko", () => {
   });
 });
 
-describe("CJK safety sweep — title_ko + briefing_ko across all 53 missions", () => {
+describe("CJK safety sweep — title_ko + briefing_ko across all 54 missions", () => {
   it("contains Hangul and zero Hanja / kana in any new KO string", async () => {
     const { default: data } = await import("../src/data/missions.json");
     const missions = loadMissionsCatalog(data);
@@ -279,7 +273,7 @@ describe("CJK safety sweep — title_ko + briefing_ko across all 53 missions", (
       }
     }
     expect(violations).toEqual([]);
-    expect(titleHangulCount).toBe(53);
+    expect(titleHangulCount).toBe(54);
     // 20 far-grid briefings are hand-written Korean; the Sprawl ones arrive from
     // the fiction as its Korean summaries are filled in.
     expect(briefingHangulCount).toBeGreaterThanOrEqual(20);
@@ -351,14 +345,7 @@ describe("renderFarGridHub — KO resolution (title + briefing)", () => {
       ...makeBaseMission("no_ko_title", EN_TITLE),
       briefing: EN_BRIEFING,
     };
-    const grid = renderFarGridHub(
-      [noKoTitle],
-      0,
-      80,
-      24,
-      "",
-      "ko" as Language,
-    );
+    const grid = renderFarGridHub([noKoTitle], 0, 80, 24, "", "ko" as Language);
     // Title falls back to EN even when language = "ko" and no title_ko exists.
     expect(getRowText(grid, 5, 6, EN_TITLE.length)).toBe(EN_TITLE);
   });
@@ -372,14 +359,7 @@ describe("renderFarGridHub — KO resolution (title + briefing)", () => {
 
   it("renders EN briefing when language is en (byte-identical to default)", () => {
     const gridDefault = renderFarGridHub(missions, 0, 80, 24);
-    const gridEn = renderFarGridHub(
-      missions,
-      0,
-      80,
-      24,
-      "",
-      "en" as Language,
-    );
+    const gridEn = renderFarGridHub(missions, 0, 80, 24, "", "en" as Language);
     expect(gridText(gridDefault)).toBe(gridText(gridEn));
     const text = gridText(gridEn);
     expect(text).toContain(EN_BRIEFING);
@@ -431,7 +411,12 @@ describe("KO content activation — EN byte-identical regression", () => {
     const { default: data } = await import("../src/data/missions.json");
     const missions = loadMissionsCatalog(data);
     // Spot check: 4 representative EN titles remain intact.
-    const sample = ["Aleph Fragment", "Tessier-Ashpool Defection", "Far Grid Prelude", "Yakuza Deal"];
+    const sample = [
+      "Aleph Fragment",
+      "Tessier-Ashpool Defection",
+      "Far Grid Prelude",
+      "Yakuza Deal",
+    ];
     for (const title of sample) {
       const m = missions.find((mm) => mm.title === title);
       expect(m, `mission with title "${title}" should still exist`).toBeDefined();

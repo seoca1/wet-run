@@ -25,10 +25,10 @@
       },
       {
         "grade": 4,
-        "winRate": 68.5,
+        "winRate": 71.2,
         "stalled": 0,
         "meanTurns": 6.4,
-        "meanHpEnd": 34.3
+        "meanHpEnd": 35.7
       },
       {
         "grade": 5,
@@ -69,10 +69,10 @@
       },
       {
         "grade": 4,
-        "winRate": 63,
+        "winRate": 66.1,
         "stalled": 0,
         "meanTurns": 6.5,
-        "meanHpEnd": 31.6
+        "meanHpEnd": 33.1
       },
       {
         "grade": 5,
@@ -113,10 +113,10 @@
       },
       {
         "grade": 4,
-        "winRate": 61.4,
+        "winRate": 64.6,
         "stalled": 0,
         "meanTurns": 6.5,
-        "meanHpEnd": 30.7
+        "meanHpEnd": 32.3
       },
       {
         "grade": 5,

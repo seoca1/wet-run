@@ -1,6 +1,6 @@
 # Wet-Run 검증 보고
 
-**시간**: 2026-12-06T09:22:00Z  
+**시간**: 2026-12-06T09:34:12Z  
 **버전**: 3.3.0 (ADR-0335/0336)  
 **게이트**: 11/11 pass  
 
@@ -11,9 +11,9 @@
   "tail": [
     "> wetrun-web@0.1.0 balance:check",
     "> tsx scripts/balance_baseline.ts --check",
-    "  opening: g1=100.0% g2=100.0% g3=100.0% g4=68.5% g5=43.7% g6=1.3%",
-    "  veteran: g1=100.0% g2=100.0% g3=100.0% g4=63.0% g5=43.7% g6=1.3%",
-    "  heretic: g1=100.0% g2=100.0% g3=100.0% g4=61.4% g5=43.7% g6=0.0%",
+    "  opening: g1=100.0% g2=100.0% g3=100.0% g4=71.2% g5=43.7% g6=1.3%",
+    "  veteran: g1=100.0% g2=100.0% g3=100.0% g4=66.1% g5=43.7% g6=1.3%",
+    "  heretic: g1=100.0% g2=100.0% g3=100.0% g4=64.6% g5=43.7% g6=0.0%",
     "OK: balance matches golden (3 decks)."
   ]
 }
@@ -25,11 +25,11 @@
   "tail": [
     "  enc T4 arasaka+body                  100 100 100 100 89 77",
     "  enc T6 master+zion                   100 100 100 100 100 100",
-    "  mis bare (recorded baseline)         100 100 83 76 10 19",
-    "  mis T1 street+eyes+gloves            100 100 85 76 10 20",
-    "  mis T2 corp+subdermal+ninja+boots    100 100 98 95 20 34",
-    "  mis T4 arasaka+body                  100 100 100 99 36 57",
-    "  mis T6 master+zion                   100 100 100 100 73 70",
+    "  mis bare (recorded baseline)         100 100 83 74 10 26",
+    "  mis T1 street+eyes+gloves            100 100 84 76 10 29",
+    "  mis T2 corp+subdermal+ninja+boots    100 100 98 95 19 40",
+    "  mis T4 arasaka+body                  100 100 100 100 36 57",
+    "  mis T6 master+zion                   100 100 100 100 73 68",
     "OK: gear curve matches golden."
   ]
 }
@@ -89,7 +89,7 @@
     "  line 137: world/",
     "ADR NAMESPACE WARNINGS (1) — need an owner decision, not a fix:",
     "  4 evidence sidecar(s) live in the ADR namespace (e.g. 0266-evidence.md would read as a second ADR 0266)",
-    "ADR namespace: 281 ADR files, IDs 1-364, 87 unused numbers (gaps are allowed; they are not reuse of an ID)",
+    "ADR namespace: 282 ADR files, IDs 1-365, 87 unused numbers (gaps are allowed; they are not reuse of an ID)",
     "OK: 3 guide(s), 115 paths resolve; every checked count matches. (test count not checked: pass --tests)"
   ]
 }
@@ -99,7 +99,7 @@
   "status": "pass",
   "exit": 0,
   "tail": [
-    "OK: 2135 user-facing strings, no 8-word run matches the quoted prose in Fiction/wiki."
+    "OK: 2136 user-facing strings, no 8-word run matches the quoted prose in Fiction/wiki."
   ]
 }
 
@@ -108,7 +108,7 @@
   "status": "pass",
   "exit": 0,
   "tail": [
-    "OK: 33 sprawl briefings match the ledger (8 with disagreeing candidates)"
+    "OK: 34 sprawl briefings match the ledger (8 with disagreeing candidates)"
   ]
 }
 
@@ -140,11 +140,11 @@
   "status": "pass",
   "exit": 0,
   "tail": [
-    "  ✓  113 [mobile-portrait-chromium] › e2e/touch_input.spec.ts:43:3 › mobile touch input › D-pad touch navigates menu options (1.5s)",
-    "  ✓  114 [mobile-portrait-chromium] › e2e/touch_input.spec.ts:56:3 › mobile touch input › A button touch confirms NEW_RUN → jockey_select (1.6s)",
+    "  ✓  113 [mobile-portrait-chromium] › e2e/touch_input.spec.ts:43:3 › mobile touch input › D-pad touch navigates menu options (1.6s)",
+    "  ✓  114 [mobile-portrait-chromium] › e2e/touch_input.spec.ts:56:3 › mobile touch input › A button touch confirms NEW_RUN → jockey_select (1.5s)",
     "  ✓  115 [mobile-portrait-chromium] › e2e/touch_input.spec.ts:72:3 › mobile touch input › program row touch uses a program in combat (6.8s)",
     "  ✓  116 [mobile-portrait-chromium] › e2e/vault_dive.spec.ts:21:3 › Data Vault dive (ADR-0359) › standing on a vault and pressing ENTER dives, and exiting returns to the run (2.0s)",
-    "  ✓  117 [mobile-portrait-chromium] › e2e/veteran_speed.spec.ts:92:3 › Veteran speed › resume costs one key: the cursor is already on CONTINUE (8.0s)",
+    "  ✓  117 [mobile-portrait-chromium] › e2e/veteran_speed.spec.ts:92:3 › Veteran speed › resume costs one key: the cursor is already on CONTINUE (8.9s)",
     "  ✓  118 [mobile-portrait-chromium] › e2e/veteran_speed.spec.ts:123:3 › Veteran speed › the next contract is three keys from the menu (1.5s)",
     "  6 skipped",
     "  112 passed (6.6m)"
@@ -155,7 +155,7 @@
 {
   "status": "advisory",
   "answer": null,
-  "p": 0.12,
+  "p": 0.2,
   "calibration": "primary",
   "source": "jev-call.sh (real, calibrated)",
   "note": "ADVISORY ONLY — never gates this routine."

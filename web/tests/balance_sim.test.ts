@@ -7,11 +7,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import {
-  loadIceCatalog,
-  loadMissionsCatalog,
-  loadProgramsCatalog,
-} from "../src/core/data_loaders";
+import { loadIceCatalog, loadMissionsCatalog, loadProgramsCatalog } from "../src/core/data_loaders";
 import { iceHpForGrade } from "../src/core/combat/ice_scaling";
 import { deckForGrade, runSuite, simulateCombat } from "../scripts/balance_sim";
 import type { Program } from "../src/core/types";
@@ -35,10 +31,7 @@ describe("balance sim — determinism", () => {
     (mode) => {
       // Given
       for (const mission of missions) {
-        const deck =
-          mode === "ppl"
-            ? deckForGrade(programs, mission.grade ?? 1)
-            : openingDeck;
+        const deck = mode === "ppl" ? deckForGrade(programs, mission.grade ?? 1) : openingDeck;
         // When
         const baseline = simulateCombat(mission, iceCatalog, deck, {
           seed: 42,
@@ -77,9 +70,7 @@ describe("balance sim — determinism", () => {
       }),
     );
     // Then
-    expect(outcomes.map((outcome) => outcome.peakAlarmLevel)).toEqual([
-      0, 0, 0,
-    ]);
+    expect(outcomes.map((outcome) => outcome.peakAlarmLevel)).toEqual([0, 0, 0]);
     expect(outcomes[1]).toEqual(outcomes[0]);
   });
 
@@ -113,9 +104,7 @@ describe("balance sim — determinism", () => {
     const diverged = missions.some((mission) => {
       const seen = new Set(
         Array.from({ length: 16 }, (_, i) =>
-          JSON.stringify(
-            simulateCombat(mission, iceCatalog, openingDeck, { seed: i }),
-          ),
+          JSON.stringify(simulateCombat(mission, iceCatalog, openingDeck, { seed: i })),
         ),
       );
       return seen.size > 1;
@@ -164,8 +153,8 @@ describe("balance sim — grade scaling", () => {
     // reference runner for g5/g6 is now a geared one, and `npm run gear` is the
     // curve that reads it (T6: g5 73 / g6 70). The g6 assertion below still
     // holds: the opener's g6 is the hardest rung, not a free one.
-    { mode: "opening", expected: [100.0, 100.0, 100.0, 81.7, 45.8, 9.7] },
-    { mode: "ppl", expected: [100.0, 100.0, 100.0, 96.1, 46.1, 8.3] },
+    { mode: "opening", expected: [100.0, 100.0, 100.0, 83.4, 45.8, 9.7] },
+    { mode: "ppl", expected: [100.0, 100.0, 100.0, 96.5, 46.1, 8.3] },
   ])(
     "reproduces the ADR-0256 baseline exactly with idle disabled ($mode)",
     ({ mode, expected }) => {
@@ -173,9 +162,7 @@ describe("balance sim — grade scaling", () => {
       const grades = [1, 2, 3, 4, 5, 6];
       // When
       const rates = grades.map((grade) => {
-        const bucket = missions.filter(
-          (mission) => (mission.grade ?? 1) === grade,
-        );
+        const bucket = missions.filter((mission) => (mission.grade ?? 1) === grade);
         const wins = bucket.reduce(
           (sum, mission) =>
             sum +
@@ -193,9 +180,7 @@ describe("balance sim — grade scaling", () => {
       // Then
       expect(rates).toEqual(expected);
       if (mode === "opening") {
-        expect(
-          rates.every((rate, index) => index === 0 || rate <= rates[index - 1]),
-        ).toBe(true);
+        expect(rates.every((rate, index) => index === 0 || rate <= rates[index - 1])).toBe(true);
         // ADR-0290: g6 is no longer a wall (0.3%) — it is the hardest grade,
         // not an unwinnable one. Still the lowest rung of the opening curve.
         expect(rates[5]).toBeLessThanOrEqual(60);
@@ -211,12 +196,8 @@ describe("balance sim — grade scaling", () => {
     const hp1 = iceHpForGrade(standard, 1);
     const hp4 = iceHpForGrade(standard, 4);
     expect(hp4).toBeGreaterThan(hp1);
-    expect(hp1).toBeLessThanOrEqual(
-      standard.hpBase ?? Number.POSITIVE_INFINITY,
-    );
-    expect(hp4).toBeLessThanOrEqual(
-      (standard.hpBase ?? 0) + (standard.hpPerGrade ?? 0) * 3,
-    );
+    expect(hp1).toBeLessThanOrEqual(standard.hpBase ?? Number.POSITIVE_INFINITY);
+    expect(hp4).toBeLessThanOrEqual((standard.hpBase ?? 0) + (standard.hpPerGrade ?? 0) * 3);
   });
 
   it("falls back to ice.hp when grade data is missing", () => {
@@ -232,8 +213,7 @@ describe("balance sim — PPL deck", () => {
     expect(g1.length).toBe(5);
     expect(g5.length).toBe(5);
     expect(g1.every((p) => p.tier <= 1)).toBe(true);
-    const maxTier = (deck: ReadonlyArray<{ tier: number }>) =>
-      Math.max(...deck.map((p) => p.tier));
+    const maxTier = (deck: ReadonlyArray<{ tier: number }>) => Math.max(...deck.map((p) => p.tier));
     expect(maxTier(g5)).toBeGreaterThanOrEqual(maxTier(g1));
   });
 });
@@ -244,9 +224,7 @@ describe("balance sim — outcome sanity", () => {
       const outcome = simulateCombat(mission, iceCatalog, openingDeck, {
         seed: 1,
       });
-      expect(Number.isFinite(outcome.hpStart), `${mission.id} hpStart`).toBe(
-        true,
-      );
+      expect(Number.isFinite(outcome.hpStart), `${mission.id} hpStart`).toBe(true);
       expect(Number.isFinite(outcome.hpEnd), `${mission.id} hpEnd`).toBe(true);
       expect(outcome.hpEnd, `${mission.id} hpEnd`).toBeGreaterThanOrEqual(0);
     }

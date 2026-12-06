@@ -4845,3 +4845,11 @@ HP 만으로는 매끄러운 gradient 불가 (transition band ~117±1). gradient
 - ADR-0364 + `tests/meta_ice_curve.test.ts`(2). 골든 무영향(하네스 bonus 0).
 - 검증: vitest **253 files / 4574 tests** · typecheck 0 · lint 0 error · 골든 byte-identical.
 - 다음: 5단계(런 사이 화면).
+
+## [2026-12-06] feat(content) | maas 팩션 미션 'maas_heist' 추가 — 'maas_neural_extract' 는 소설 부재로 보류 (ADR-0365)
+
+- **계기**: 디스패치(maas 미션 2개). 그러나 **`maas_neural_extract` 소설이 없음** — Fiction 매핑이 `maas_heist` 소설을 가리킬 뿐. 임의 창작 금지 + 브리핑 원장 게이트(소설 없는 수동 브리핑 거부) + `adr0316`(스프롤 미션 브리핑 필수) 충돌 → **`maas_heist`만 추가**.
+- `maas_heist`: 소설 `2026-07-01_maas_heist`(en/ko) 기반, arc3, fixer maas, grade 3–4, 브리핑 임포트.
+- 팩션 미션 maas **1→2**. 미션 **53→54**(34 Sprawl + 20 Far Grid).
+- 카운트 테스트 53→54·33→34, 팩션 규칙 테스트 케이스, 브리핑 원장 재생성(--check OK), **골든 재기록**(balance/gear) + `balance_sim` 기준선.
+- 검증: **러틴 11/11** · vitest 253/4574.

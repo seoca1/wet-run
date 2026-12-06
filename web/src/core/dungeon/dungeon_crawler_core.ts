@@ -20,7 +20,7 @@ import type { Rng, RngInt } from "./dungeon";
 import { ProceduralDungeonGenerator } from "./dungeon";
 import type { Mission } from "../types";
 import { TileType, EntityType, MonsterType } from "./dungeon_crawler_types";
-import type { DungeonState, DungeonEntity } from "./dungeon_crawler_types";
+import type { DungeonState, DungeonEntity, DungeonRunStats } from "./dungeon_crawler_types";
 import { createRng, initializeDungeonState, generateLevel } from "./dungeon_crawler_generation";
 import { withInt } from "../rng";
 import { updateFov } from "./dungeon_crawler_entities";
@@ -125,9 +125,17 @@ export class DungeonCrawler {
   private rngInt: RngInt;
   private generator: ProceduralDungeonGenerator;
   private mission: Mission | null = null;
+  /** ADR-0370: the run snapshot injected at construction, or null for a
+   * standalone crawl with no live run behind it. */
+  private runStats: DungeonRunStats | null = null;
 
-  constructor(seed: number, mission: Mission | null = null) {
+  constructor(
+    seed: number,
+    mission: Mission | null = null,
+    runStats: DungeonRunStats | null = null,
+  ) {
     this.mission = mission;
+    this.runStats = runStats;
     this.rng = createRng(seed, mission?.id ?? null);
     this.rngInt = withInt(this.rng);
     this.generator = new ProceduralDungeonGenerator(2, 1); // minLeafSize=2, roomPadding=1
@@ -210,6 +218,12 @@ export class DungeonCrawler {
     };
   }
 
+  /** ADR-0370: the run snapshot this crawl was started with, or null when the
+   * crawl has no live run behind it (title / legacy). Read-only. */
+  public getRunStats(): DungeonRunStats | null {
+    return this.runStats;
+  }
+
   /** Check if game is over (player dead) */
   public isGameOver(): boolean {
     return this._state.playerHp <= 0;
@@ -260,7 +274,8 @@ export class DungeonCrawler {
 export function createDungeonCrawlerFromMission(
   mission: Mission | null = null,
   seed?: number,
+  runStats: DungeonRunStats | null = null,
 ): DungeonCrawler {
   const resolvedSeed = seed ?? Date.now() + (mission ? stringHashCode(mission.id) : 0);
-  return new DungeonCrawler(resolvedSeed, mission);
+  return new DungeonCrawler(resolvedSeed, mission, runStats);
 }

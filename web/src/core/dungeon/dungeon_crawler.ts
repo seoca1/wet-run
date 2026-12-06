@@ -12,5 +12,10 @@
  */
 
 export { TileType, EntityType, ItemType, MonsterType } from "./dungeon_crawler_types";
-export type { DungeonTile, DungeonEntity, DungeonState } from "./dungeon_crawler_types";
+export type {
+  DungeonTile,
+  DungeonEntity,
+  DungeonState,
+  DungeonRunStats,
+} from "./dungeon_crawler_types";
 export { DungeonCrawler, createDungeonCrawlerFromMission } from "./dungeon_crawler_core";

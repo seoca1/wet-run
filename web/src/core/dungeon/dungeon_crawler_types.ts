@@ -88,3 +88,20 @@ export interface DungeonState {
   level: number;
   maxLevel: number;
 }
+
+/** ADR-0370: a read-only snapshot of the live run's values that the dungeon
+ * HUD can show next to the crawler's own numbers.
+ *
+ * The crawler is standalone (`DungeonState` only) and never sees the run's
+ * `GameState`, so these values are derived once, at construction, and handed
+ * in. The interface lives in this leaf module so both the crawler core and
+ * the renderer can name it without pulling `GameState` into the crawl.
+ *
+ * These are display-only: the crawl's own damage path does not read them.
+ */
+export interface DungeonRunStats {
+  /** The run's equipped-gear defense (`playerDefense(state).defense`). */
+  readonly defense: number;
+  /** Cards in the run's hand (`state.deck.length`). */
+  readonly hand: number;
+}

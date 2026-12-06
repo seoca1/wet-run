@@ -4912,3 +4912,5 @@ HP 만으로는 매끄러운 gradient 불가 (transition band ~117±1). gradient
 [2026-12-06] fix | 세로 화면 F1~F3 수정(인터미션 sceneRows · 스프롤 방향=뷰포트 · 구역 클램프) + 회귀 테스트. 보고서 부록에 반영. D-pad는 의도된 오버레이로 판정.
 
 [2026-12-06] feat | 외부 게이머 관전 기능 — --delay + --headed 오버레이(viewer.ts) + args.ts 분리. 부수 수정: addInitScript 함수→문자열(keepNames __name 오류로 시드가 조용히 실패하던 것 회복, 결정론 실측).
+
+[2026-12-07] feat | 외부 게이머 2a — 던전 투영(공개 API, 새 getter 0) + 두뇌 확장(계단 BFS·최저등급 미션·loot 규칙·엔딩→between_contract). 실측 between_contract 5/5, 던전 거짓 죽은 키 제거. 게임 코드 불변.

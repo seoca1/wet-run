@@ -45,13 +45,21 @@ export function makeObservation(overrides: Partial<Observation> = {}): Observati
     screen: "prep",
     state: makeState(),
     ui: { beat: false, runIntro: false, coldOpen: null },
+    dungeon: null,
+    missionSelect: null,
     ...overrides,
   };
 }
 
 /** A pre-run frame: no run state (the title, a menu, jockey select, …). */
 export function preRun(screen: string): Observation {
-  return { screen, state: null, ui: { beat: false, runIntro: false, coldOpen: null } };
+  return {
+    screen,
+    state: null,
+    ui: { beat: false, runIntro: false, coldOpen: null },
+    dungeon: null,
+    missionSelect: null,
+  };
 }
 
 /** An observation whose state is the default plus overrides, at `screen`. */

@@ -72,10 +72,43 @@ export interface UiProjection {
   readonly coldOpen: string | null;
 }
 
+/** The in-run Data Vault crawl (ADR-0359, projected by ADR-0371 stage 2a).
+ *
+ * Read from `window.wetrun.dungeonCrawler` — the public read-only methods
+ * (`getPlayerStats`/`getPlayerPosition`/`getStairsDown`/`isGameOver`) and its
+ * read-only `state`. No getter was added: everything needed was already public.
+ * With this, movement in the dungeon moves the semantic signature, so the
+ * dead-key table stops reporting the crawl's keys as dead. */
+export interface DungeonProjection {
+  readonly pos: { readonly x: number; readonly y: number };
+  readonly level: number;
+  readonly hp: number;
+  readonly maxHp: number;
+  readonly alarm: number;
+  readonly turn: number;
+  readonly over: boolean;
+  /** The down-stairs — stepping onto them auto-advances a level — or null. */
+  readonly stairsDown: { readonly x: number; readonly y: number } | null;
+  /** Passable rows: "#" = wall, "." = walkable (floor, doors, stairs). */
+  readonly walkable: readonly string[];
+}
+
 export interface Observation {
   readonly screen: string;
   readonly state: StateProjection | null;
   readonly ui: UiProjection;
+  /** The crawl snapshot while `screen === "dungeon"`, else null. */
+  readonly dungeon: DungeonProjection | null;
+  /** The mission list while `screen === "mission_select"`, else null. A
+   *  plausible player picks a beatable mission, not the first row. */
+  readonly missionSelect: MissionSelectProjection | null;
+}
+
+export interface MissionSelectProjection {
+  /** The row under the cursor. */
+  readonly selected: number;
+  /** Each row's grade, in display order (the sprawl universe). */
+  readonly grades: readonly number[];
 }
 
 /** Runs inside the page. Must not reference anything outside its own body. */
@@ -88,6 +121,26 @@ export function projectObservation(): Observation {
       getMenuColdOpenId?: () => string | null;
       /** Private on the controller, read (never written) for observation only. */
       runIntroArc?: unknown;
+      /** The crawl, while one is live. Its read-only methods + state are public. */
+      dungeonCrawler?: {
+        getPlayerStats?: () => {
+          hp: number;
+          maxHp: number;
+          alarm: number;
+          level: number;
+          turnCount: number;
+        };
+        getPlayerPosition?: () => { x: number; y: number };
+        isGameOver?: () => boolean;
+        state?: {
+          tiles?: { type: string }[][];
+          stairsDownX?: number | null;
+          stairsDownY?: number | null;
+        };
+      } | null;
+      /** Public fields the mission list is built from (no new getter needed). */
+      missions?: Array<{ source_universe?: string; grade_max?: number; grade?: number }>;
+      selectedMission?: number;
     };
   };
   const game = w.wetrun;
@@ -97,8 +150,42 @@ export function projectObservation(): Observation {
     runIntro: game?.runIntroArc != null,
     coldOpen: game?.getMenuColdOpenId?.() ?? null,
   };
+  // The crawl snapshot (inlined: this whole function is serialized into the
+  // page, so it must not call module-level helpers).
+  const crawler = game?.dungeonCrawler ?? null;
+  let dungeon: DungeonProjection | null = null;
+  if (screen === "dungeon" && crawler) {
+    const stats = crawler.getPlayerStats?.();
+    const pos = crawler.getPlayerPosition?.();
+    const cs = crawler.state;
+    const walkable = (cs?.tiles ?? []).map((row) =>
+      row.map((t) => (t.type === "#" ? "#" : ".")).join(""),
+    );
+    const dx = cs?.stairsDownX;
+    const dy = cs?.stairsDownY;
+    dungeon = {
+      pos: { x: pos?.x ?? 0, y: pos?.y ?? 0 },
+      level: stats?.level ?? 0,
+      hp: stats?.hp ?? 0,
+      maxHp: stats?.maxHp ?? 0,
+      alarm: stats?.alarm ?? 0,
+      turn: stats?.turnCount ?? 0,
+      over: crawler.isGameOver?.() ?? false,
+      stairsDown: typeof dx === "number" && typeof dy === "number" ? { x: dx, y: dy } : null,
+      walkable,
+    };
+  }
   const s = game?.state;
-  if (!s) return { screen, state: null, ui };
+  // The mission list is `filterMissionsByUniverse(missions, "sprawl")` in raw
+  // order; its grades let the brain pick a beatable row instead of row 0.
+  let missionSelect: MissionSelectProjection | null = null;
+  if (screen === "mission_select") {
+    const grades = (game?.missions ?? [])
+      .filter((m) => (m.source_universe ?? "sprawl") === "sprawl")
+      .map((m) => m.grade_max ?? m.grade ?? 0);
+    missionSelect = { selected: game?.selectedMission ?? 0, grades };
+  }
+  if (!s) return { screen, state: null, ui, dungeon, missionSelect };
   const st = s as {
     runPhase: string;
     phase: string;
@@ -124,6 +211,8 @@ export function projectObservation(): Observation {
   return {
     screen,
     ui,
+    dungeon,
+    missionSelect,
     state: {
       runPhase: st.runPhase,
       phase: st.phase,

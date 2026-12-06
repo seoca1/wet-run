@@ -76,6 +76,7 @@ export const SCREENS_WITH_INPUT: ReadonlySet<ScreenKind> = new Set([
   "dungeon",
   "pause",
   "graphic_novel",
+  "between_contract",
 ]);
 
 /** What the input pipeline needs from the game controller.
@@ -325,7 +326,7 @@ export function handleGameAction(host: GameInputHost, action: GameAction): void 
     host.matrixTravel = null;
     host.lootCommit = null;
     host.matrixArrival = null;
-    host.screen = "menu";
+    host.screen = "between_contract";
     host._message = RUN_COMPLETE_MESSAGE;
     noteRunFinished(host, "ending", runFactions);
     host.persistQueue = host.persistQueue.then(() => refreshSaveCache(host)).catch(() => undefined);

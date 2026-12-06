@@ -36,6 +36,9 @@ import { filterMissionsByUniverse } from "../core/missions_filter";
 import { contractFor } from "../core/state/campaign";
 import { missionIce } from "../core/state/mission_ice";
 import { FAR_GRID_LOCKED_MESSAGE } from "../core/dungeon/far_grid_gate";
+import { readPersistentProgress } from "../core/state/persistent_progress";
+
+const FACTION_IDS = ["hosaka", "maas", "sense_net", "ta"] as const;
 import { formatNavIndex } from "../renderer/nav_index";
 import { getInitialSettingsState } from "../renderer/settings";
 import { renderPrep } from "../renderer/prep";
@@ -245,6 +248,21 @@ export function drawPreGame(host: PreGameRenderHost): void {
         message: host._message,
       },
       loadout: host.equipmentLoadout,
+      between:
+        host.screen === "between_contract"
+          ? {
+              gear: Object.values(host.equipmentLoadout.equipment).map((e) => e.name),
+              factions: FACTION_IDS.map((f) => ({
+                label: f.toUpperCase(),
+                score: readPersistentProgress(
+                  typeof localStorage === "undefined" ? null : localStorage,
+                ).factionScores[f],
+              })),
+              contractsCompleted: readPersistentProgress(
+                typeof localStorage === "undefined" ? null : localStorage,
+              ).contractsCompleted,
+            }
+          : undefined,
       equipmentSlots: EQUIP_SLOTS,
       dungeon: host.dungeonCrawler,
     },

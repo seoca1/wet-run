@@ -92,7 +92,8 @@ async function readSlot(page: Page): Promise<Slot | null> {
   );
   if (raw === null) return null;
   const env = JSON.parse(raw) as { v?: number; c?: boolean; d?: string };
-  const json = env.v === 2 ? (env.c ? LZString.decompressFromEncodedURIComponent(env.d ?? "") : env.d) : raw;
+  const json =
+    env.v === 2 ? (env.c ? LZString.decompressFromEncodedURIComponent(env.d ?? "") : env.d) : raw;
   return JSON.parse(json ?? "null") as Slot | null;
 }
 
@@ -108,7 +109,9 @@ async function travel(page: Page, to: number): Promise<void> {
 
 async function breachAndWin(page: Page): Promise<void> {
   for (let i = 0; i < 6; i += 1) {
-    const verb = await page.evaluate(() => (window as unknown as { wetrun: Hook }).wetrun.state?.encounterDecision?.selectedVerb);
+    const verb = await page.evaluate(
+      () => (window as unknown as { wetrun: Hook }).wetrun.state?.encounterDecision?.selectedVerb,
+    );
     if (verb === "BREACH") break;
     await page.keyboard.press("ArrowDown");
   }
@@ -121,7 +124,10 @@ async function breachAndWin(page: Page): Promise<void> {
       const game = (window as unknown as { wetrun: Hook }).wetrun;
       const s = game.state;
       if (!s) return;
-      game.state = { ...s, iceRoster: s.iceRoster.map((ice) => ({ ...ice, hp: Math.min(ice.hp, 1) })) };
+      game.state = {
+        ...s,
+        iceRoster: s.iceRoster.map((ice) => ({ ...ice, hp: Math.min(ice.hp, 1) })),
+      };
     });
     for (let row = 1; row <= 5 && (await snap(page))?.runPhase === "combat"; row += 1) {
       await page.keyboard.press(String(row));
@@ -182,9 +188,7 @@ async function hopTowardBoss(page: Page): Promise<void> {
   }
   for (let i = 0; i <= info.adj.length; i += 1) {
     const selected = await page.evaluate(
-      () =>
-        (window as unknown as { wetrun: Hook }).wetrun.state
-          ?.selectedMatrixNodeIndex,
+      () => (window as unknown as { wetrun: Hook }).wetrun.state?.selectedMatrixNodeIndex,
     );
     if (selected === info.next) break;
     await page.keyboard.press("ArrowDown");
@@ -199,10 +203,8 @@ async function playToEnding(page: Page): Promise<void> {
     await dismissBeats(page);
     // ADR-0318 (a): legs 2+ open with the fixer's advance.
     if (
-      (await page.evaluate(
-        () =>
-          (window as unknown as { wetrun: Hook }).wetrun.getScreen(),
-      )) === "contract_prep"
+      (await page.evaluate(() => (window as unknown as { wetrun: Hook }).wetrun.getScreen())) ===
+      "contract_prep"
     ) {
       await page.keyboard.press("Enter");
       await page.waitForTimeout(80);
@@ -252,7 +254,9 @@ async function launch(page: Page): Promise<void> {
 test("a committed move is in the next autosave", async ({ page }) => {
   await launch(page);
   await travel(page, 25);
-  await expect.poll(async () => (await readSlot(page))?.currentNodeIndex, { timeout: 5000 }).toBe(25);
+  await expect
+    .poll(async () => (await readSlot(page))?.currentNodeIndex, { timeout: 5000 })
+    .toBe(25);
 });
 
 test("a combat win is in the autosave: cleared node, HP, credits", async ({ page }) => {
@@ -262,14 +266,25 @@ test("a combat win is in the autosave: cleared node, HP, credits", async ({ page
   const live = await snap(page);
   expect(live?.cleared).toContain(18);
   await expect
-    .poll(async () => {
-      const slot = await readSlot(page);
-      return slot && { cleared: slot.clearedEncounterNodes, hp: slot.playerHp, credits: slot.playerCredits };
-    }, { timeout: 5000 })
+    .poll(
+      async () => {
+        const slot = await readSlot(page);
+        return (
+          slot && {
+            cleared: slot.clearedEncounterNodes,
+            hp: slot.playerHp,
+            credits: slot.playerCredits,
+          }
+        );
+      },
+      { timeout: 5000 },
+    )
     .toEqual({ cleared: [18], hp: live?.hp, credits: live?.credits });
 });
 
-test("the ending returns to the title, ends the run, and CONTINUE cannot reopen it", async ({ page }) => {
+test("the ending returns to the title, ends the run, and CONTINUE cannot reopen it", async ({
+  page,
+}) => {
   await launch(page);
   // ADR-0315 slice 2: a run is a contract, so the ending only arrives once
   // every leg is finished. The walk is derived from each leg's board.
@@ -277,8 +292,14 @@ test("the ending returns to the title, ends the run, and CONTINUE cannot reopen 
   await expect.poll(async () => (await snap(page))?.runPhase).toBe("ending");
   // Reaching the ending retires the autosave.
   await expect.poll(() => readSlot(page), { timeout: 5000 }).toBeNull();
-  await page.keyboard.press("Enter");
-  await expect.poll(() => page.evaluate(() => (window as unknown as { wetrun: Hook }).wetrun.getScreen())).toBe("menu");
+  await page.keyboard.press("Enter"); // ending → between-contract (ADR-0364 step 5)
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { wetrun: Hook }).wetrun.getScreen()))
+    .toBe("between_contract");
+  await page.keyboard.press("Enter"); // between-contract → title
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { wetrun: Hook }).wetrun.getScreen()))
+    .toBe("menu");
   expect(await snap(page)).toBeNull();
   // No input reaches the ending afterwards.
   for (const k of ["Escape", "ArrowDown", "ArrowUp"]) {
@@ -299,6 +320,8 @@ test("the ending returns to the title, ends the run, and CONTINUE cannot reopen 
   await ensureMenu(page);
   await page.keyboard.press("Enter");
   await page.waitForTimeout(500);
-  expect(await page.evaluate(() => (window as unknown as { wetrun: Hook }).wetrun.getScreen())).not.toBe("run");
+  expect(
+    await page.evaluate(() => (window as unknown as { wetrun: Hook }).wetrun.getScreen()),
+  ).not.toBe("run");
   expect(await snap(page)).toBeNull();
 });

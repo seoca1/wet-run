@@ -5,6 +5,7 @@ import type { DungeonCrawler } from "../core/dungeon/dungeon_crawler";
 import { MENU_OPTIONS, renderMainMenu, renderStubScreen, type MenuEntry } from "./menu";
 import type { MenuProfile } from "./menu_profile";
 import { renderColdOpen, type ColdOpen } from "./menu_cold_open";
+import { renderBetweenContract, type BetweenContractSummary } from "./between_contract";
 import { renderMissionList } from "./mission_select";
 import { renderFarGridHub } from "./far_grid_hub";
 import { renderSettingsScreen, type SettingsState } from "./settings";
@@ -25,6 +26,8 @@ export interface PreGameView {
   readonly menuProfile?: MenuProfile;
   /** ADR-0356 slice 4: the cold-open owning the menu, or null. */
   readonly menuColdOpen?: ColdOpen | null;
+  /** ADR-0364 step 5: what carries into the next contract. */
+  readonly between?: BetweenContractSummary;
   readonly missionIndex: number;
   readonly missionRows: readonly string[];
   /** ADR-0316: the selected mission's briefing, or null when it has none. */
@@ -82,6 +85,17 @@ export function renderPreGameScreen(view: PreGameView, cols: number, rows: numbe
           "",
           `Selected: ${view.menuIndex + 1}/${(view.menuOptions ?? MENU_OPTIONS).length}`,
         ],
+      };
+    case "between_contract":
+      // ADR-0364 step 5: what carries into the next contract.
+      return {
+        grid: renderBetweenContract(
+          view.between ?? { gear: [], factions: [], contractsCompleted: 0 },
+          cols,
+          rows,
+          view.language,
+        ),
+        hud: ["BETWEEN CONTRACTS", "", ""],
       };
     case "mission_select":
       return {

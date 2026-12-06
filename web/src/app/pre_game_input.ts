@@ -73,6 +73,14 @@ export function handlePreGameInput(host: PreGameInputHost, action: GameAction): 
     }
     return;
   }
+  if (host.screen === "between_contract") {
+    // ADR-0364 step 5: the between-contract screen is one key to the title.
+    if (action.type === "confirm" || action.type === "jack_out") {
+      host.screen = "menu";
+      host.draw();
+    }
+    return;
+  }
   if (host.screen === "menu") {
     const options = host.visibleMenu();
     const count = Math.max(1, options.length);

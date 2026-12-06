@@ -149,6 +149,7 @@ export type ScreenKind =
   | "tutorial" // Tutorial overlay (Tier 5.5+ first-run onboarding)
   | "crafting" // CRAFT — recipe/material consumption screen
   | "equipment" // EQUIPMENT — equip/unequip gear screen
+  | "between_contract" // ADR-0364 step 5: what carries into the next contract
   | "pause" // PAUSED screen
   | "bypass_security" // Bypass corporate security — NEW
   | "black_market" // BLACK MARKET — hub vendor

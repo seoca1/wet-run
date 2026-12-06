@@ -1,6 +1,6 @@
 # Wet-Run 검증 보고
 
-**시간**: 2026-12-06T09:34:12Z  
+**시간**: 2026-12-06T09:43:46Z  
 **버전**: 3.3.0 (ADR-0335/0336)  
 **게이트**: 11/11 pass  
 
@@ -99,7 +99,7 @@
   "status": "pass",
   "exit": 0,
   "tail": [
-    "OK: 2136 user-facing strings, no 8-word run matches the quoted prose in Fiction/wiki."
+    "OK: 2137 user-facing strings, no 8-word run matches the quoted prose in Fiction/wiki."
   ]
 }
 
@@ -144,10 +144,10 @@
     "  ✓  114 [mobile-portrait-chromium] › e2e/touch_input.spec.ts:56:3 › mobile touch input › A button touch confirms NEW_RUN → jockey_select (1.5s)",
     "  ✓  115 [mobile-portrait-chromium] › e2e/touch_input.spec.ts:72:3 › mobile touch input › program row touch uses a program in combat (6.8s)",
     "  ✓  116 [mobile-portrait-chromium] › e2e/vault_dive.spec.ts:21:3 › Data Vault dive (ADR-0359) › standing on a vault and pressing ENTER dives, and exiting returns to the run (2.0s)",
-    "  ✓  117 [mobile-portrait-chromium] › e2e/veteran_speed.spec.ts:92:3 › Veteran speed › resume costs one key: the cursor is already on CONTINUE (8.9s)",
+    "  ✓  117 [mobile-portrait-chromium] › e2e/veteran_speed.spec.ts:92:3 › Veteran speed › resume costs one key: the cursor is already on CONTINUE (8.1s)",
     "  ✓  118 [mobile-portrait-chromium] › e2e/veteran_speed.spec.ts:123:3 › Veteran speed › the next contract is three keys from the menu (1.5s)",
     "  6 skipped",
-    "  112 passed (6.6m)"
+    "  112 passed (6.7m)"
   ]
 }
 
@@ -155,7 +155,7 @@
 {
   "status": "advisory",
   "answer": null,
-  "p": 0.2,
+  "p": 0.1,
   "calibration": "primary",
   "source": "jev-call.sh (real, calibrated)",
   "note": "ADVISORY ONLY — never gates this routine."

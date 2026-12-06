@@ -4853,3 +4853,12 @@ HP 만으로는 매끄러운 gradient 불가 (transition band ~117±1). gradient
 - 팩션 미션 maas **1→2**. 미션 **53→54**(34 Sprawl + 20 Far Grid).
 - 카운트 테스트 53→54·33→34, 팩션 규칙 테스트 케이스, 브리핑 원장 재생성(--check OK), **골든 재기록**(balance/gear) + `balance_sim` 기준선.
 - 검증: **러틴 11/11** · vitest 253/4574.
+
+## [2026-12-06] feat(meta) | 런 사이 화면 — 계약 종료 후 "이어지는 것/초기화되는 것" (ADR-0364 5단계)
+
+- **계기**: 코디네이터 확정 (C)→(B). 메타 5단계 선행.
+- **흐름**: 엔딩 화면 → (confirm) → **between_contract 화면** → (confirm) → 타이틀. `game_input` runCompleted가 `screen="between_contract"`로 전환.
+- **신규** `renderer/between_contract.ts` — KEPT(장비 슬롯 이름·팩션 점수) / RESET(덱·크레딧) / `[ENTER] 다음 계약`. i18n EN/KO.
+- **배선**: `ScreenKind += "between_contract"` · pre_game_render(장비+`readPersistentProgress` 요약) · pre_game_screen · pre_game_input · SCREENS_WITH_INPUT. e2e `run_end_save` 엔딩→런사이→타이틀 반영.
+- **검증**: 러틴 **11/11** · vitest 253/(+between_contract 3) · typecheck 0 · lint 0 error.
+- 이로써 메타 진행 오너 확정 5항목 **전부 완료**. 다음: 던전 인터미션(ADR-0366) + 장비 드롭.

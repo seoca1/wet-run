@@ -87,6 +87,15 @@ const EN_TRANSLATIONS: Readonly<Record<string, string>> = Object.freeze({
   "menu.cold_open.first_return.line2": "It never does.",
   "menu.cold_open.take": "[ENTER] take the line",
   "menu.cold_open.skip": "[ESC]   skip",
+  // ADR-0364 step 5: the between-contract screen.
+  "between.title": "CONTRACT COMPLETE",
+  "between.subtitle": "What carries into the next one",
+  "between.kept": "KEPT",
+  "between.gear_none": "no gear equipped",
+  "between.reset": "RESET",
+  "between.reset_body": "deck + credits start fresh next contract",
+  "between.contracts": "contracts finished:",
+  "between.footer": "[ENTER] next contract",
 
   // Far Grid hub surface (ADR-0213 renderer: far_grid_hub.ts)
   "far_grid.header": "FAR GRID HUB",
@@ -224,6 +233,15 @@ const KO_TRANSLATIONS: Readonly<Record<string, string>> = Object.freeze({
   "menu.cold_open.first_return.line2": "언제나 그렇다.",
   "menu.cold_open.take": "[ENTER] 라인을 받는다",
   "menu.cold_open.skip": "[ESC]   건너뛴다",
+  // ADR-0364 step 5: the between-contract screen.
+  "between.title": "계약 완료",
+  "between.subtitle": "다음 계약으로 이어지는 것",
+  "between.kept": "유지",
+  "between.gear_none": "장착 장비 없음",
+  "between.reset": "초기화",
+  "between.reset_body": "덱·크레딧은 다음 계약에서 새로 시작",
+  "between.contracts": "완료한 계약:",
+  "between.footer": "[ENTER] 다음 계약",
 
   // Far Grid hub surface (ADR-0213 renderer: far_grid_hub.ts)
   "far_grid.header": "FAR GRID 허브",

@@ -79,7 +79,7 @@ const keys = (profile: MenuProfile): MenuOption[] =>
 
 describe("ADR-0315 · the menu reveal", () => {
   it("shows only the always-available entries on a fresh menu", () => {
-    expect(keys(fixtures["fresh-menu"])).toEqual(["new_run", "tutorial", "settings"]);
+    expect(keys(fixtures["fresh-menu"])).toEqual(["new_run", "sprawl_map", "tutorial", "settings"]);
   });
 
   it("hides stubs: HELP and CREDITS are not in the registry's visible set", () => {
@@ -107,7 +107,7 @@ describe("ADR-0315 · the menu reveal", () => {
   });
 
   it("keeps the registry and the visible table in sync", () => {
-    expect(MENU_OPTIONS.length).toBe(12);
+    expect(MENU_OPTIONS.length).toBe(13);
   });
 });
 

@@ -8,15 +8,17 @@ import {
 import { t } from "../src/core/i18n";
 
 describe("main menu renderer", () => {
-  it("has 12 options including far_grid_hub, craft, and equipment", () => {
-    expect(MENU_OPTIONS.length).toBe(12);
+  it("has 13 options including far_grid_hub, sprawl_map, craft, and equipment", () => {
+    expect(MENU_OPTIONS.length).toBe(13);
     // ADR-0315: grouped order, CONTINUE first (the likely action).
     // ADR-0317: GRAPHIC NOVEL is gone — the story is the run's prologue now.
     // ADR-0359: DUNGEON CRAWL is gone — it is a Data Vault node inside the run.
+    // ADR-0368: SPRAWL MAP added as interactive city map hub.
     expect(MENU_OPTIONS.map((o) => o.key)).toEqual([
       "continue",
       "new_run",
       "far_grid_hub",
+      "sprawl_map",
       "tutorial",
       "craft",
       "equipment",

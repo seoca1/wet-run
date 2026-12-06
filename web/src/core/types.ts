@@ -160,6 +160,7 @@ export type ScreenKind =
   | "extract_data" // EXTRACT DATA — data extraction
   | "dungeon" // NetHack-style dungeon crawler mode
   | "far_grid_hub" // FAR GRID hub (ADR-0213)
+  | "sprawl_map" // SPRAWL MAP hub (ADR-0368)
   | "dungeon_debug"; // DEBUG: dungeon graph visualization
 
 /** Graphic novel live state (Tier 5+).

@@ -21,6 +21,7 @@ import { readPrepWallet, spendPrepWallet } from "../core/state/prep_wallet";
 import { missionGradeOf } from "../core/combat/ice_scaling";
 import { filterMissionsByUniverse } from "../core/missions_filter";
 import { FAR_GRID_LOCKED_MESSAGE } from "../core/dungeon/far_grid_gate";
+import { getNextDistrictIndex, SPRAWL_DISTRICTS } from "../renderer/sprawl_map";
 import { finnIntroBeat } from "../core/state/event_beats";
 import { hasHeardBeat, markBeatHeard } from "../core/state/story_flags";
 import { handleSettingsInput, type SettingsInputHost } from "./settings_input";
@@ -51,6 +52,8 @@ export interface PreGameInputHost extends SettingsInputHost {
   initGraphicNovel(mode: PlayMode): void;
   launchSelected(): void;
   showBeat(card: BeatCard): void;
+  /** ADR-0368: Sprawl Map hub state */
+  sprawlMapSelectedDistrict: number;
 }
 
 /** Route one key while no run is live. */
@@ -231,6 +234,37 @@ export function handlePreGameInput(host: PreGameInputHost, action: GameAction): 
   }
   if (host.screen === "settings") {
     handleSettingsInput(host, action);
+    return;
+  }
+  if (host.screen === "sprawl_map") {
+    // ADR-0368: Sprawl Map hub — navigate districts with cursor keys
+    if (action.type === "move_north" || action.type === "move_south" ||
+        action.type === "move_east" || action.type === "move_west") {
+      let direction: "north" | "south" | "east" | "west";
+      if (action.type === "move_north") direction = "north";
+      else if (action.type === "move_south") direction = "south";
+      else if (action.type === "move_east") direction = "east";
+      else direction = "west";
+
+      host.sprawlMapSelectedDistrict = getNextDistrictIndex(
+        host.sprawlMapSelectedDistrict,
+        direction,
+        SPRAWL_DISTRICTS
+      );
+      host.draw();
+    } else if (action.type === "confirm") {
+      // Enter selected district — for now go to mission select filtered by district
+      // TODO: Implement district-specific mission list
+      const district = SPRAWL_DISTRICTS[host.sprawlMapSelectedDistrict];
+      if (district && district.unlocked) {
+        host.screen = "mission_select";
+        host.selectedMission = 0;
+        host.draw();
+      }
+    } else if (action.type === "jack_out") {
+      host.screen = "menu";
+      host.draw();
+    }
     return;
   }
 }

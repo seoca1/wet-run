@@ -77,6 +77,7 @@ export const SCREENS_WITH_INPUT: ReadonlySet<ScreenKind> = new Set([
   "pause",
   "graphic_novel",
   "between_contract",
+  "sprawl_map",
 ]);
 
 /** What the input pipeline needs from the game controller.

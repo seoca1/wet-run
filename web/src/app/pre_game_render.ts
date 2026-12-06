@@ -37,6 +37,7 @@ import { contractFor } from "../core/state/campaign";
 import { missionIce } from "../core/state/mission_ice";
 import { FAR_GRID_LOCKED_MESSAGE } from "../core/dungeon/far_grid_gate";
 import { readPersistentProgress } from "../core/state/persistent_progress";
+import type { FactionScores } from "../core/state/faction_reputation";
 
 const FACTION_IDS = ["hosaka", "maas", "sense_net", "ta"] as const;
 import { formatNavIndex } from "../renderer/nav_index";
@@ -79,6 +80,11 @@ export interface PreGameRenderHost {
   menuColdOpen: import("../renderer/menu_cold_open.ts").ColdOpen | null;
   renderGraphicNovel(): void;
   fallbackSettings(): SettingsState;
+  /** ADR-0368: sprawl map state */
+  sprawlMapSelectedDistrict?: number;
+  sprawlMapFactionScores?: FactionScores | null;
+  sprawlMapActiveContracts?: ReadonlyArray<{ districtId: string; missionId: string; title: string }>;
+  sprawlMapRevealedDungeons?: ReadonlySet<string>;
 }
 
 function formatMissionOption(
@@ -265,6 +271,11 @@ export function drawPreGame(host: PreGameRenderHost): void {
           : undefined,
       equipmentSlots: EQUIP_SLOTS,
       dungeon: host.dungeonCrawler,
+      // ADR-0368: sprawl map state
+      sprawlMapSelectedDistrict: host.sprawlMapSelectedDistrict,
+      sprawlMapFactionScores: host.sprawlMapFactionScores ?? undefined,
+      sprawlMapActiveContracts: host.sprawlMapActiveContracts,
+      sprawlMapRevealedDungeons: host.sprawlMapRevealedDungeons,
     },
     host.layout.cols,
     host.layout.rows,

@@ -81,6 +81,38 @@ export function clipToInner(inner: PanelRect, x: number, text: string): string {
   return text.slice(0, Math.max(0, inner.x + inner.width - x));
 }
 
+/** Word-wrap a string to lines no longer than `width` columns. */
+export function wrapText(text: string, width: number): readonly string[] {
+  if (width <= 0) return [];
+  const words = text.split(/\s+/).filter((w) => w.length > 0);
+  const lines: string[] = [];
+  let current = "";
+  for (const word of words) {
+    if (word.length > width) {
+      // Word longer than width - split it
+      if (current.length > 0) {
+        lines.push(current);
+        current = "";
+      }
+      let remaining = word;
+      while (remaining.length > width) {
+        lines.push(remaining.slice(0, width));
+        remaining = remaining.slice(width);
+      }
+      current = remaining;
+    } else if (current.length === 0) {
+      current = word;
+    } else if (current.length + 1 + word.length <= width) {
+      current += " " + word;
+    } else {
+      lines.push(current);
+      current = word;
+    }
+  }
+  if (current.length > 0) lines.push(current);
+  return lines;
+}
+
 /** `setText` confined to a panel's inner rectangle: text is truncated at the
  * right edge and rows outside the rectangle are skipped, so content can never
  * reach a rail or the gutter beyond it. Returns a new grid (or the input).

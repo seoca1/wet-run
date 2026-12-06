@@ -112,8 +112,8 @@ describe("main menu frame", () => {
     const { optionsX, optionsY } = mainMenuLayout(grid);
     // ADR-0315: the widest row is a label padded to the 13-char column plus the
     // longest description, plus the 2-char right margin the column reserves.
-    // inner.x = 2, inner.width = 76, widest row = 32 -> 2 + floor(44 / 2).
-    expect(optionsX).toBe(2 + Math.floor((76 - 32) / 2));
+    // inner.x = 2, inner.width = 76, widest row = 33 (SPRAWL MAP added) -> 2 + floor(43 / 2).
+    expect(optionsX).toBe(2 + Math.floor((76 - 33) / 2));
     expect(rowText(grid, optionsY)).toContain("PLAY");
     expect(rowText(grid, optionsY + 1).slice(optionsX)).toMatch(
       /^▸ \[1\] CONTINUE/,

@@ -1,5 +1,6 @@
 import { makeGrid } from "../core/grid";
 import type { ScreenKind, Mission } from "../core/types";
+import type { FactionScores } from "../core/state/faction_reputation";
 import { t, type Language } from "../core/i18n";
 import type { DungeonCrawler } from "../core/dungeon/dungeon_crawler";
 import { MENU_OPTIONS, renderMainMenu, renderStubScreen, type MenuEntry } from "./menu";
@@ -8,6 +9,7 @@ import { renderColdOpen, type ColdOpen } from "./menu_cold_open";
 import { renderBetweenContract, type BetweenContractSummary } from "./between_contract";
 import { renderMissionList } from "./mission_select";
 import { renderFarGridHub } from "./far_grid_hub";
+import { renderSprawlMap, SPRAWL_DISTRICTS } from "./sprawl_map";
 import { renderSettingsScreen, type SettingsState } from "./settings";
 import { renderDungeonMap, renderDungeonUi } from "./dungeon";
 import { renderCraftingScreen, type CraftingView } from "./crafting_screen";
@@ -16,6 +18,7 @@ import type { EquipmentLoadout } from "../core/types";
 import type { EquipSlot } from "../core/state/equipment";
 import type { ScreenView } from "./screen_view";
 import { PALETTE } from "./palette";
+import { readPersistentProgress } from "../core/state/persistent_progress";
 
 export interface PreGameView {
   readonly screen: ScreenKind;
@@ -49,6 +52,11 @@ export interface PreGameView {
   readonly loadout: EquipmentLoadout;
   readonly equipmentSlots: readonly EquipSlot[];
   readonly dungeon: DungeonCrawler | null;
+  /** ADR-0368: sprawl map state */
+  readonly sprawlMapSelectedDistrict?: number;
+  readonly sprawlMapFactionScores?: FactionScores;
+  readonly sprawlMapActiveContracts?: ReadonlyArray<{ districtId: string; missionId: string; title: string }>;
+  readonly sprawlMapRevealedDungeons?: ReadonlySet<string>;
 }
 
 /** Pause intentionally has a blank grid; its instructions live only in the HUD. */
@@ -129,6 +137,26 @@ export function renderPreGameScreen(view: PreGameView, cols: number, rows: numbe
           `Selected: ${view.missionIndex + 1}/${view.farGridMissions.length}`,
         ],
       };
+    case "sprawl_map": {
+      const storage = typeof localStorage !== "undefined" ? localStorage : null;
+      const progress = readPersistentProgress(storage);
+      const factionScores = view.sprawlMapFactionScores ?? progress.factionScores;
+      const activeContracts = view.sprawlMapActiveContracts ?? [];
+      const revealedDungeons = view.sprawlMapRevealedDungeons ?? new Set<string>();
+      const selectedDistrict = view.sprawlMapSelectedDistrict ?? 0;
+      return {
+        grid: renderSprawlMap({
+          districts: SPRAWL_DISTRICTS,
+          selectedDistrictIndex: selectedDistrict,
+          factionScores,
+          activeContracts,
+          revealedDungeons,
+          language: view.language,
+          layout: { cols, rows, orientation: cols > rows ? "landscape" : "portrait" },
+        }),
+        hud: ["SPRAWL MAP", "", ""],
+      };
+    }
     case "settings":
       return {
         grid: renderSettingsScreen(view.settings, cols, rows),

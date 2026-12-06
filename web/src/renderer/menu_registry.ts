@@ -28,7 +28,8 @@ export type MenuOption =
   | "endings"
   | "stats"
   | "tutorial"
-  | "far_grid_hub";
+  | "far_grid_hub"
+  | "sprawl_map";
 
 /** One destination's presentation fields. */
 export interface MenuEntry {
@@ -82,6 +83,15 @@ export const MENU_DESTINATIONS: ReadonlyArray<MenuDestination> = [
     available: true,
     implemented: true,
     appears: (p) => p.farGridUnlocked,
+  },
+  {
+    id: "sprawl_map",
+    key: "sprawl_map",
+    label: "menu.spawn_map",
+    desc: "menu.desc.sprawl_map",
+    available: true,
+    implemented: true,
+    appears: () => true,
   },
   {
     id: "tutorial",

@@ -84,8 +84,9 @@ describe("renderMainMenu i18n — EN byte-identical", () => {
     expect(text).toContain("[2] NEW RUN");
     expect(text).toMatch(/\[1\] CONTINUE +\(no save\)/);
     expect(text).toMatch(/\[3\] FAR GRID +\(locked\)/);
-    expect(text).toContain("[5] CRAFT");
-    expect(text).toContain("[6] EQUIPMENT");
+    expect(text).toContain("[4] SPRAWL MAP");
+    expect(text).toContain("[6] CRAFT");
+    expect(text).toContain("[7] EQUIPMENT");
     expect(text).toContain(FOOTER_MENU_EN);
     expect(text).toContain("Tier 4 · v0.1.0 · ADR-0209 IDB");
   });
@@ -119,8 +120,9 @@ describe("renderMainMenu i18n — KO", () => {
     const text = gridText(
       renderMainMenu(0, 80, 50, false, null, "", true, "ko"),
     );
-    expect(text).toContain("[5] 제작");
-    expect(text).toContain("[6] 장비");
+    expect(text).toContain("[4] 스프롤 맵");
+    expect(text).toContain("[6] 제작");
+    expect(text).toContain("[7] 장비");
     expect(text).toContain("↑↓: 이동 | ENTER: 선택 | ESC: 뒤로");
   });
 });

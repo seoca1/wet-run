@@ -333,6 +333,11 @@ class Game {
   crawlInRun: boolean = false;
   _message: string = "";
   farGridUnlockedCache: boolean = false;
+  /** ADR-0368: Sprawl Map hub state */
+  sprawlMapSelectedDistrict: number = 0;
+  sprawlMapFactionScores: import("./core/state/faction_reputation").FactionScores | null = null;
+  sprawlMapActiveContracts: ReadonlyArray<{ districtId: string; missionId: string; title: string }> = [];
+  sprawlMapRevealedDungeons: Set<string> = new Set();
   private rafId: number | null = null;
   private loopRunning = false;
   private lastLoopMs = 0;
@@ -542,6 +547,12 @@ class Game {
         }
         this.screen = "far_grid_hub";
         this.selectedMission = 0;
+        this.draw();
+        break;
+      case "sprawl_map":
+        // ADR-0368: Sprawl Map hub — always accessible from menu
+        this.screen = "sprawl_map";
+        this.selectedMission = 0; // Reuse for district selection
         this.draw();
         break;
       default:
@@ -894,7 +905,7 @@ class Game {
       // launched from. PREP (ADR-0283 C''') was missing, and the idle alarm
       // stopped firing entirely -- the same "register the screen" footgun as
       // ADR-0275's input handlers.
-      ["menu", "mission_select", "prep", "far_grid_hub"].includes(this.screen) &&
+      ["menu", "mission_select", "prep", "far_grid_hub", "sprawl_map"].includes(this.screen) &&
       !this.tutorialActive &&
       !document.hidden
     ) {

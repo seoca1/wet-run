@@ -86,7 +86,7 @@ export function stepRecord(args: {
     seed: args.seed,
     step: args.step,
     viewport: VIEWPORT,
-    input: { keys: args.keys },
+    input: { keys: args.keys, kind: "key" },
     before: args.before,
     after: args.after,
     choice: { reason: "", source: "policy" },

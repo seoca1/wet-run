@@ -1,9 +1,13 @@
 /** The external gamer entry point (ADR-0371) — `npm run gamer`.
  *
- * Scenario "new run → first dungeon": for N seeds it boots a fresh profile,
- * plays it with real key input (the adaptive brain), logs every step as JSONL,
- * then analyzes the session. Everything lands under `web/test-results/gamer/`
- * (gitignored). Port 5197, always torn down.
+ * Scenario "new run → first dungeon → contract end": for N seeds it boots a
+ * fresh profile, plays it with real input (the adaptive brain), logs every step
+ * as JSONL, then analyzes the session. Everything lands under
+ * `web/test-results/gamer/` (gitignored). Port 5197, always torn down.
+ *
+ * `--input touch` drives the on-screen controls on a portrait viewport
+ * (ADR-0373); `--equivalence` runs the desktop/keyboard and portrait/touch
+ * sessions and reports where the two input paths disagree.
  *
  * Not a gate: it never runs inside `wet_run_verify.py`. It is a measuring stick.
  */
@@ -11,13 +15,19 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
 import { GAMER_BASE_URL, GamerBridge, startPreview, stopPreview } from "./bridge";
-import { parseArgs } from "./args";
+import { DESKTOP, PORTRAIT, parseArgs, type GamerArgs } from "./args";
 import { Brain, STALL_THRESHOLD, type PolicyState } from "./brain";
-import { createFileLogger, type RunResult } from "./log";
+import { createFileLogger, type InputKind, type RunResult } from "./log";
 import { changed } from "./stall";
-import { contextKey, type Observation } from "./projection";
+import { contextKey, type Observation, type ViewportSpec } from "./projection";
 import { viewerText } from "./viewer";
-import { analyzeFile, renderCsvs, renderMarkdown } from "./analyze";
+import {
+  analyzeFile,
+  compareSessions,
+  renderCsvs,
+  renderEquivalence,
+  renderMarkdown,
+} from "./analyze";
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
@@ -43,40 +53,31 @@ function loadPolicyState(file: string): PolicyState | undefined {
   }
 }
 
-async function main(): Promise<void> {
-  const args = parseArgs(process.argv.slice(2));
-  const webRoot = process.cwd();
-  const outDir = resolve(webRoot, args.outDir);
-  mkdirSync(outDir, { recursive: true });
+interface SessionOptions {
+  readonly viewport: ViewportSpec;
+  readonly kind: InputKind;
+  readonly logPath: string;
+  readonly policyPath: string;
+}
 
-  if (args.build) {
-    process.stdout.write("gamer: building…\n");
-    const build = spawnSync("npm", ["run", "build"], { cwd: webRoot, stdio: "inherit" });
-    if (build.status !== 0) throw new Error(`gamer: build failed (status ${build.status})`);
-  }
-
-  const policyPath = resolve(outDir, "policy_state.json");
-  const logPath = resolve(outDir, "session.jsonl");
-  const logger = createFileLogger(logPath);
-  process.stdout.write(`gamer: preview on ${GAMER_BASE_URL} → ${logPath}\n`);
-
-  const preview = await startPreview(webRoot);
-  const bridge = await GamerBridge.open(args.viewport, args.headless, {
-    viewer: !args.headless,
-  });
-  let fatal: unknown = null;
+/** One session: N seeds on a given viewport + input path. */
+async function runSession(
+  bridge: GamerBridge,
+  args: GamerArgs,
+  opts: SessionOptions,
+): Promise<void> {
+  const logger = createFileLogger(opts.logPath);
   try {
     for (let i = 0; i < args.runs; i += 1) {
       const seed = args.seedBase + i;
       const runId = `run-${i}`;
-      const brain = new Brain(loadPolicyState(policyPath));
-      const startedAt = new Date().toISOString();
+      const brain = new Brain(loadPolicyState(opts.policyPath));
       logger.start({
         run_id: runId,
         seed,
-        viewport: args.viewport,
+        viewport: opts.viewport,
         scenario: "new_run_to_first_dungeon",
-        started_at: startedAt,
+        started_at: new Date().toISOString(),
       });
       const t0 = Date.now();
 
@@ -88,8 +89,7 @@ async function main(): Promise<void> {
       };
       note(obs, 0);
 
-      // `--headed` observer overlay (ADR-0371): a DOM layer on top of the
-      // canvas. It shows screen/key/step only — the crawler is not projected.
+      // `--headed` observer overlay (ADR-0371): a DOM layer on top of the canvas.
       const showViewer = async (
         o: Observation,
         shownStep: number,
@@ -119,7 +119,7 @@ async function main(): Promise<void> {
       let step = 0;
       for (; step < args.maxSteps; step += 1) {
         const decision = brain.choose(obs, stallStreak);
-        const { after, latencyMs } = await bridge.step(decision.keys);
+        const { after, latencyMs } = await bridge.step(decision.keys, opts.kind);
         const didChange = changed(obs, after);
         const anomalies: string[] = [];
         if (!didChange) anomalies.push("no_change");
@@ -128,8 +128,8 @@ async function main(): Promise<void> {
           run_id: runId,
           seed,
           step,
-          viewport: args.viewport,
-          input: { keys: decision.keys },
+          viewport: opts.viewport,
+          input: { keys: decision.keys, kind: opts.kind },
           before: obs,
           after,
           choice: { reason: decision.reason, source: decision.source },
@@ -159,7 +159,7 @@ async function main(): Promise<void> {
       logger.summary({
         run_id: runId,
         seed,
-        viewport: args.viewport,
+        viewport: opts.viewport,
         result,
         steps: step + 1,
         duration_ms: Date.now() - t0,
@@ -167,27 +167,100 @@ async function main(): Promise<void> {
         final_context: contextKey(obs),
         milestones,
       });
-      writeFileSync(policyPath, JSON.stringify(brain.toState(), null, 2), "utf8");
+      writeFileSync(opts.policyPath, JSON.stringify(brain.toState(), null, 2), "utf8");
       process.stdout.write(
-        `gamer: ${runId} seed=${seed} ${result} steps=${step + 1} final=${contextKey(obs)}\n`,
+        `gamer: ${opts.viewport.name}/${opts.kind} ${runId} seed=${seed} ${result} steps=${step + 1} final=${contextKey(obs)}\n`,
+      );
+    }
+  } finally {
+    logger.close();
+  }
+}
+
+async function withBridge(
+  viewport: ViewportSpec,
+  args: GamerArgs,
+  fn: (bridge: GamerBridge) => Promise<void>,
+): Promise<void> {
+  const bridge = await GamerBridge.open(viewport, args.headless, { viewer: !args.headless });
+  try {
+    await fn(bridge);
+  } finally {
+    await bridge.close();
+  }
+}
+
+async function main(): Promise<void> {
+  const args = parseArgs(process.argv.slice(2));
+  const webRoot = process.cwd();
+  const outDir = resolve(webRoot, args.outDir);
+  mkdirSync(outDir, { recursive: true });
+
+  if (args.build) {
+    process.stdout.write("gamer: building…\n");
+    const build = spawnSync("npm", ["run", "build"], { cwd: webRoot, stdio: "inherit" });
+    if (build.status !== 0) throw new Error(`gamer: build failed (status ${build.status})`);
+  }
+
+  process.stdout.write(`gamer: preview on ${GAMER_BASE_URL}\n`);
+  const preview = await startPreview(webRoot);
+  let fatal: unknown = null;
+  try {
+    if (args.equivalence) {
+      // Same scenario, same seeds, two input paths.
+      const keyLog = resolve(outDir, "session-key.jsonl");
+      const touchLog = resolve(outDir, "session-touch.jsonl");
+      await withBridge(DESKTOP, args, (b) =>
+        runSession(b, args, {
+          viewport: DESKTOP,
+          kind: "key",
+          logPath: keyLog,
+          policyPath: resolve(outDir, "policy-key.json"),
+        }),
+      );
+      await withBridge(PORTRAIT, args, (b) =>
+        runSession(b, args, {
+          viewport: PORTRAIT,
+          kind: "touch",
+          logPath: touchLog,
+          policyPath: resolve(outDir, "policy-touch.json"),
+        }),
+      );
+      const keyAnalysis = analyzeFile(keyLog);
+      const touchAnalysis = analyzeFile(touchLog);
+      const report =
+        renderMarkdown(keyAnalysis) +
+        "\n---\n\n# Touch session (portrait)\n\n" +
+        renderMarkdown(touchAnalysis) +
+        renderEquivalence(compareSessions(keyAnalysis, touchAnalysis));
+      writeFileSync(resolve(outDir, "report.md"), report, "utf8");
+      process.stdout.write(
+        `gamer: equivalence report → ${resolve(outDir, "report.md")}\n`,
+      );
+    } else {
+      const logPath = resolve(outDir, "session.jsonl");
+      await withBridge(args.viewport, args, (b) =>
+        runSession(b, args, {
+          viewport: args.viewport,
+          kind: args.inputKind,
+          logPath,
+          policyPath: resolve(outDir, "policy_state.json"),
+        }),
+      );
+      const analysis = analyzeFile(logPath);
+      writeFileSync(resolve(outDir, "report.md"), renderMarkdown(analysis), "utf8");
+      for (const [name, text] of Object.entries(renderCsvs(analysis))) {
+        writeFileSync(resolve(outDir, name), text, "utf8");
+      }
+      process.stdout.write(
+        `gamer: report → ${resolve(outDir, "report.md")} (runs: ${analysis.runs.length})\n`,
       );
     }
   } catch (err) {
     fatal = err;
   } finally {
-    logger.close();
-    await bridge.close();
     await stopPreview(preview);
   }
-
-  const analysis = analyzeFile(logPath);
-  writeFileSync(resolve(outDir, "report.md"), renderMarkdown(analysis), "utf8");
-  for (const [name, text] of Object.entries(renderCsvs(analysis))) {
-    writeFileSync(resolve(outDir, name), text, "utf8");
-  }
-  process.stdout.write(
-    `gamer: report → ${resolve(outDir, "report.md")} (runs: ${analysis.runs.length})\n`,
-  );
   if (fatal) throw fatal;
 }
 

@@ -155,11 +155,20 @@ export function renderLootScreen(
 ): Grid {
   let grid = makeGrid(cols, rows);
 
+  // ADR-0367: the block used to hang off the vertical middle and grow downwards,
+  // which loses its last line as soon as the offers outgrow the lower half — the
+  // compact phone's 35-row scene layer lost "ENTER: take nothing" entirely.
+  // The anchor is now pulled up just far enough to keep the block, and the
+  // footer under it, inside the grid.
+  const reserved =
+    commitFrame !== null ? LOOT_COMMIT_MAX_LINES + 1 : offers.length > 0 ? offers.length + 3 : 0;
+  const mid = Math.max(4, Math.min(Math.floor(rows / 2), rows - 8 - reserved));
+
   // Title
   grid = setText(
     grid,
     Math.max(2, Math.floor((cols - 12) / 2)),
-    Math.floor(rows / 2) - 4,
+    mid - 4,
     mode === "unique" ? "UNIQUE PROGRAM" : "DATA SALVAGE",
     PALETTE.GREEN_NEON,
   );
@@ -169,7 +178,7 @@ export function renderLootScreen(
   grid = setText(
     grid,
     Math.max(2, Math.floor((cols - hpLine.length) / 2)),
-    Math.floor(rows / 2) - 1,
+    mid - 1,
     hpLine,
     hp > maxHp / 2 ? PALETTE.GREEN_NEON : PALETTE.RED_BRIGHT,
   );
@@ -180,7 +189,7 @@ export function renderLootScreen(
     grid = setText(
       grid,
       Math.max(2, Math.floor((cols - creditsLine.length) / 2)),
-      Math.floor(rows / 2) + 1,
+      mid + 1,
       creditsLine,
       PALETTE.CYAN_LIGHT,
     );
@@ -191,7 +200,7 @@ export function renderLootScreen(
     grid = setText(
       grid,
       Math.max(2, Math.floor((cols - lootMessage.length) / 2)),
-      Math.floor(rows / 2) + 3,
+      mid + 3,
       lootMessage,
       // ADR-0311: a unique joining the deck is growth, not salvage — say it in
       // the acquisition colour so the pick does not read as another drop.
@@ -211,14 +220,14 @@ export function renderLootScreen(
       { x: 0, y: 0, width: cols, height: rows },
       commitFrame.commit,
       commitFrame.stage,
-      Math.floor(rows / 2) + 5,
+      mid + 5,
       cols >= 60,
     );
   } else if (offers.length > 0) {
     grid = setText(
       grid,
       Math.max(2, Math.floor((cols - 12) / 2)),
-      Math.floor(rows / 2) + 5,
+      mid + 5,
       mode === "unique" ? "CHOOSE ONE" : "NEW PROGRAM",
       PALETTE.YELLOW_AMBER,
     );
@@ -236,7 +245,7 @@ export function renderLootScreen(
           : isTaken
             ? PALETTE.GREEN_NEON
             : PALETTE.GRAY_DARK;
-      grid = setText(grid, offerX, Math.floor(rows / 2) + 6 + i, line, color);
+      grid = setText(grid, offerX, mid + 6 + i, line, color);
     });
   }
 
@@ -244,9 +253,7 @@ export function renderLootScreen(
   // ENTER takes nothing. The old line promised a heal on confirm, which would
   // now be a lie (ADR-0251 rule 5).
   const healed = hp;
-  const reserved =
-    commitFrame !== null ? LOOT_COMMIT_MAX_LINES + 1 : offers.length > 0 ? offers.length + 3 : 0;
-  const healRow = Math.floor(rows / 2) + 5 + reserved;
+  const healRow = mid + 5 + reserved;
   grid = setText(
     grid,
     Math.max(2, Math.floor((cols - 22) / 2)),

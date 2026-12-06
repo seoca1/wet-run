@@ -277,9 +277,10 @@ describe("Matrix affordance — one-time entry hint (reuses the ADR-0235 onboard
     expect(mainSource).toContain("matrixEntryHintShown=false;");
     // ADR-0262 appended display-only args (the travel frame and the growth
     // reveal) after the entry hint, so the call is matched for containing it
-    // rather than for ending on it.
+    // rather than for ending on it. ADR-0367: the run screens are handed the
+    // scene layer's rows, not the whole canvas's.
     expect(mainSource).toMatch(
-      /renderRunScreen\(this\.state,this\.layout\.cols,this\.layout\.rows,shouldShowMatrixEntryHint\(this\.matrixEntryHintShown,this\.state\),[^)]*\)/,
+      /renderRunScreen\(this\.state,this\.layout\.cols,this\.layout\.sceneRows,shouldShowMatrixEntryHint\(this\.matrixEntryHintShown,this\.state\),[^)]*\)/,
     );
     expect(mainSource).toMatch(
       /if\(shouldShowMatrixEntryHint\(host\.matrixEntryHintShown,host\.state\)\)host\.matrixEntryHintShown=true;[\s\S]{0,200}host\.state=applyAction\(host\.state,resolved\)/,

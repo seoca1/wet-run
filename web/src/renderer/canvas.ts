@@ -28,6 +28,10 @@ export class AsciiRenderer {
   private dpr: number;
   private textScale: number;
   private hudCols = 28;
+  /** ADR-0367: where the HUD sits, and how the rows are split between layers. */
+  private view: Layout["view"] = "side";
+  private sceneRows = 0;
+  private hudRows = 0;
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -67,8 +71,9 @@ export class AsciiRenderer {
     hudCols = 28,
     orientation: Layout["orientation"] = "landscape",
     breakpoint: Layout["breakpoint"] = "large",
+    view: Layout["view"] = "side",
   ): Layout {
-    const baseLayout = { cols, rows, hudCols, orientation, breakpoint };
+    const baseLayout = { cols, rows, hudCols, orientation, breakpoint, view };
     const padding = getComputedStyle(document.body);
     const horizontalInset =
       (parseFloat(padding.paddingLeft) || 0) + (parseFloat(padding.paddingRight) || 0);
@@ -87,6 +92,9 @@ export class AsciiRenderer {
     this.cellWidth = geometry.cellWidth;
     this.cellHeight = geometry.cellHeight;
     this.hudCols = geometry.layout.hudCols;
+    this.view = geometry.layout.view;
+    this.sceneRows = geometry.layout.sceneRows;
+    this.hudRows = geometry.layout.hudRows;
     this.fontSize = this.cellHeight;
     this.canvas.width = geometry.backingWidth;
     this.canvas.height = geometry.backingHeight;
@@ -166,6 +174,10 @@ export class AsciiRenderer {
     lines: ReadonlyArray<string>,
     colorFor?: (line: string, index: number) => string | undefined,
   ): void {
+    if (this.view === "layered") {
+      this.drawLayeredHud(grid, lines, colorFor);
+      return;
+    }
     const hudX = (grid.width + 1) * this.cellWidth;
     let hudY = this.cellHeight;
     for (let i = 0; i < lines.length; i++) {
@@ -174,6 +186,32 @@ export class AsciiRenderer {
       this.ctx.fillStyle = override ?? PALETTE.GREEN_NEON;
       this.ctx.fillText(line, hudX, hudY, Math.max(1, this.hudCols - 1) * this.cellWidth);
       hudY += this.cellHeight;
+    }
+  }
+
+  /** ADR-0367: the HUD layer sits beneath the scene layer, full width.
+   *
+   * A rule marks the seam between the two layers, then the HUD lines run down
+   * the band's own rows. Lines past the band are dropped rather than drawn over
+   * the canvas edge, so a HUD can never spill outside the surface.
+   */
+  private drawLayeredHud(
+    grid: Grid,
+    lines: ReadonlyArray<string>,
+    colorFor?: (line: string, index: number) => string | undefined,
+  ): void {
+    const seamY = this.sceneRows * this.cellHeight;
+    const width = Math.max(1, grid.width) * this.cellWidth;
+    this.ctx.fillStyle = PALETTE.GREEN_NEON;
+    this.ctx.fillText("═".repeat(Math.max(1, grid.width)), 0, seamY, width);
+    // One row of the band is the seam, so the lines own what is left of it.
+    const available = Math.max(0, this.hudRows - 1);
+    const maxWidth = Math.max(1, grid.width - 2) * this.cellWidth;
+    for (let i = 0; i < lines.length && i < available; i++) {
+      const line = lines[i] ?? "";
+      const override = colorFor?.(line, i);
+      this.ctx.fillStyle = override ?? PALETTE.GREEN_NEON;
+      this.ctx.fillText(line, this.cellWidth, seamY + (i + 1) * this.cellHeight, maxWidth);
     }
   }
 

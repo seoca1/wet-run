@@ -13,14 +13,50 @@ describe("viewport-first canvas geometry", () => {
 
       const geometry = canvasGeometry(base, { width, height, dpr: 1 });
 
-      expect(geometry.layout).toEqual(base);
       expect([geometry.cssWidth, geometry.cssHeight]).toEqual([width, height]);
       expect(geometry.cellWidth * (base.cols + base.hudCols)).toBeCloseTo(
         width,
       );
       expect(geometry.cellHeight * base.rows).toBeCloseTo(height);
+      // The breakpoint, orientation and total rows are the preset's; only the
+      // split between the scene and the HUD is the geometry's to decide.
+      expect(geometry.layout.breakpoint).toBe(base.breakpoint);
+      expect(geometry.layout.orientation).toBe(base.orientation);
+      expect(geometry.layout.rows).toBe(base.rows);
+      expect(geometry.layout.view).toBe(base.view);
+      expect(geometry.layout.sceneRows + geometry.layout.hudRows).toBe(
+        geometry.layout.rows,
+      );
     },
   );
+
+  // ADR-0367: the side view keeps the HUD's columns beside the scene; the
+  // layered view stacks it underneath, so those columns go to the scene.
+  it("keeps the side HUD's columns beside the scene on a desktop viewport", () => {
+    const base = layoutForViewport(1440, false);
+
+    const geometry = canvasGeometry(base, { width: 1440, height: 900, dpr: 1 });
+
+    expect(geometry.layout).toEqual(base);
+    expect(geometry.layout.hudCols).toBe(base.hudCols);
+    expect(geometry.layout.hudRows).toBe(0);
+    expect(geometry.layout.sceneRows).toBe(geometry.layout.rows);
+  });
+
+  it("gives every column to the scene and stacks the HUD on a phone viewport", () => {
+    const base = layoutForViewport(390, true);
+
+    const geometry = canvasGeometry(base, { width: 390, height: 844, dpr: 1 });
+
+    expect(geometry.layout.view).toBe("layered");
+    expect(geometry.layout.hudCols).toBe(0);
+    expect(geometry.layout.cols).toBe(base.cols + base.hudCols);
+    // The scene owns the top 70% of the rows; the HUD layer owns the rest.
+    expect(geometry.layout.sceneRows).toBe(Math.round(geometry.layout.rows * 0.7));
+    expect(geometry.layout.hudRows).toBe(
+      geometry.layout.rows - geometry.layout.sceneRows,
+    );
+  });
 
   it.each([
     [1440, 900],

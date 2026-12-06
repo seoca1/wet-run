@@ -21,12 +21,39 @@ export function dungeonFrame(cols: number, rows: number): PanelRect {
   return screenFrameRect({ width: cols, height: rows });
 }
 
+/** How the map is placed inside the frame. */
+export interface DungeonRenderOptions {
+  /** ADR-0367: the layered view's scene layer is a tall, narrow window, so a map
+   * larger than the window scrolls to keep the player on screen instead of
+   * anchoring the map's top-left corner and letting `@` walk out of view. */
+  readonly follow?: boolean;
+}
+
+/** Where the map's first column/row lands inside the frame on one axis.
+ *
+ * A map that fits is centred, exactly as before. A map larger than the window
+ * scrolls: the offset is the (non-positive) map origin, chosen so the player
+ * sits as close to the middle of the window as the map's edges allow — which
+ * keeps `@` on screen wherever they walk.
+ */
+function cameraAxis(viewSize: number, mapSize: number, playerAt: number, follow: boolean): number {
+  if (mapSize <= viewSize) return Math.max(0, Math.floor((viewSize - mapSize) / 2));
+  if (!follow) return 0;
+  const centred = Math.floor(viewSize / 2) - playerAt;
+  return Math.max(viewSize - mapSize, Math.min(0, centred));
+}
+
 /** Render the dungeon map to a grid.
  *
  * The map is centred inside the frame's inner rectangle and clipped to it;
  * the frame is drawn last so no tile or entity can land on a rail.
  */
-export function renderDungeonMap(crawler: DungeonCrawler, cols: number, rows: number): Grid {
+export function renderDungeonMap(
+  crawler: DungeonCrawler,
+  cols: number,
+  rows: number,
+  options: DungeonRenderOptions = {},
+): Grid {
   // Create empty grid using makeGrid
   let grid = makeGrid(cols, rows);
   const frame = dungeonFrame(cols, rows);
@@ -35,10 +62,14 @@ export function renderDungeonMap(crawler: DungeonCrawler, cols: number, rows: nu
   // Calculate offset to center the dungeon in the framed viewport
   const dungeonWidth = crawler.state.width;
   const dungeonHeight = crawler.state.height;
+  const player = crawler.getPlayerPosition();
 
-  // A dungeon larger than the inner area is anchored at its top-left corner.
-  const offsetX = inner.x + Math.max(0, Math.floor((inner.width - dungeonWidth) / 2));
-  const offsetY = inner.y + Math.max(0, Math.floor((inner.height - dungeonHeight) / 2));
+  // A dungeon larger than the inner area is anchored at its top-left corner,
+  // unless the caller asked for a camera that follows the player (ADR-0367).
+  const offsetX =
+    inner.x + cameraAxis(inner.width, dungeonWidth, player.x, options.follow === true);
+  const offsetY =
+    inner.y + cameraAxis(inner.height, dungeonHeight, player.y, options.follow === true);
 
   // Render each tile
   for (let y = 0; y < dungeonHeight; y++) {
@@ -321,10 +352,27 @@ export function renderDungeonUi(
   crawler: DungeonCrawler,
   _cols: number,
   _rows: number,
+  options: DungeonRenderOptions = {},
 ): ReadonlyArray<string> {
   const stats = crawler.getPlayerStats();
 
   const lines: string[] = [];
+
+  if (options.follow === true) {
+    // ADR-0367: the layered view's HUD layer is a wide band under the map, so
+    // the stats stack there instead of in a side column. The crawler's own
+    // numbers only — it has no armor and no card hand to show.
+    lines.push("PLAY LAYER");
+    lines.push(`HP: ${stats.hp}/${stats.maxHp}`);
+    lines.push(`ALM: ${stats.alarm}%`);
+    lines.push(
+      `LVL: ${String(stats.level).padStart(2, "0")}  TRN: ${String(stats.turnCount).padStart(4, "0")}`,
+    );
+    const stairs = stairsLine(crawler);
+    if (stairs !== null) lines.push(stairs);
+    lines.push("←↑↓→: move | ENTER: confirm | ESC: back");
+    return lines;
+  }
 
   // WET header
   lines.push("WET");
@@ -354,4 +402,14 @@ export function renderDungeonUi(
   }
 
   return lines;
+}
+
+/** The stairs on this level, on one line, or null when there are none. */
+function stairsLine(crawler: DungeonCrawler): string | null {
+  const parts: string[] = [];
+  const stairsUp = crawler.getStairsUp();
+  const stairsDown = crawler.getStairsDown();
+  if (stairsUp.x !== null && stairsUp.y !== null) parts.push("< UP");
+  if (stairsDown.x !== null && stairsDown.y !== null) parts.push("> DN");
+  return parts.length > 0 ? parts.join("  ") : null;
 }

@@ -1,5 +1,5 @@
 /** Viewport-first presentation geometry (ADR-0237 §3–4). No DOM or game state. */
-import type { Layout } from "../core/layout";
+import { layeredRows, type Layout, type LayoutBase } from "../core/layout";
 
 export interface CanvasViewport {
   readonly width: number;
@@ -27,9 +27,14 @@ export function sanitizeTextScale(scale: number): number {
  * columns between the grid and HUD in the original proportion; the HUD includes
  * its existing one-column gutter. Only a viewport smaller than one minimum cell
  * overflows (never shrink the font through CSS).
+ *
+ * ADR-0367: in the layered view there is no side HUD to reserve columns for —
+ * the HUD stacks beneath the scene instead — so every column goes to the scene
+ * and the rows are split between the two layers. The cell size is unchanged:
+ * the same total columns and rows still fill the same viewport.
  */
 export function canvasGeometry(
-  base: Layout,
+  base: LayoutBase,
   viewport: CanvasViewport,
   textScale = 1,
 ): CanvasGeometry {
@@ -41,13 +46,18 @@ export function canvasGeometry(
     2,
     Math.min(Math.floor(baseColumns / scale), Math.floor(cssWidth / 6)),
   );
-  const hudCols = Math.max(1, Math.round((totalColumns * base.hudCols) / baseColumns));
   const rows = Math.max(1, Math.min(Math.floor(base.rows / scale), Math.floor(cssHeight / 12)));
+  const layered = base.view === "layered";
+  const hudCols = layered
+    ? 0
+    : Math.max(1, Math.round((totalColumns * base.hudCols) / baseColumns));
+  const split = layered ? layeredRows(rows) : { sceneRows: rows, hudRows: 0 };
   const layout: Layout = {
     ...base,
     cols: totalColumns - hudCols,
     hudCols,
     rows,
+    ...split,
   };
   const dpr = Number.isFinite(viewport.dpr) && viewport.dpr > 0 ? viewport.dpr : 1;
   return {

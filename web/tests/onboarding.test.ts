@@ -239,8 +239,10 @@ describe("P11 — main.ts wiring", () => {
   });
 
   it("shows the combat-entry hint only once", () => {
+    // ADR-0367: the hint is laid out inside the scene layer, so it is sized
+    // against that layer's rows rather than the whole canvas.
     expect(mainSource).toMatch(
-      /constshowHint=!this\.combatEntryHintShown&&[\s\S]*?combatEntryHintFits\(this\.layout\.rows\)/,
+      /constshowHint=!this\.combatEntryHintShown&&[\s\S]*?combatEntryHintFits\(this\.layout\.sceneRows\)/,
     );
     expect(mainSource).toMatch(
       /renderCombatHints\(grid,\{showHint,pressLabel(?:,costCapped)?\}\);if\(showHint\)this\.combatEntryHintShown=true/,

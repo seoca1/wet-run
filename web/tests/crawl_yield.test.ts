@@ -47,8 +47,7 @@ function host(crawler: DungeonCrawler, materials: Readonly<Record<string, number
   return state as unknown as ScreenInputHost & { screen: string; _message: string };
 }
 
-describe("crawlYield", () => {
-  it("pays two data fragments per floor below the entry", () => {
+describe("crawlYield", () => {  it("pays two data fragments per floor below the entry", () => {
     expect(crawlYield(1)).toEqual({ [CRAWL_YIELD_MATERIAL]: 2 });
     expect(crawlYield(3)).toEqual({ [CRAWL_YIELD_MATERIAL]: 6 });
   });

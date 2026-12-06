@@ -14,6 +14,7 @@
  */
 import type { Inventory } from "../types";
 import { addStacks } from "../state/wallet";
+import { DEFAULT_EQUIPMENT } from "../state/equipment_catalog";
 
 /** The material a crawl pulls. `data_fragment` is an existing mission material,
  *  so the crawl's yield feeds the same crafting recipes as a run's drops. */
@@ -34,6 +35,29 @@ export function crawlYield(level: number): Readonly<Record<string, number>> {
   const floors = Math.floor(Number(level));
   if (!Number.isFinite(floors) || floors < 1) return {};
   return { [CRAWL_YIELD_MATERIAL]: floors * CRAWL_YIELD_PER_FLOOR };
+}
+
+/** Chance a qualifying dive also drops one piece of gear (ADR-0366). */
+export const CRAWL_DROP_CHANCE = 0.25;
+
+/** A gear id a dive at `level` drops, or null. Pure — the caller supplies the
+ *  roll — so the reward stays deterministic under a seeded RNG.
+ *
+ *  Floors 1-2 pay materials only; floors 3-4 can drop T1-T2 gear; floors 5+ can
+ *  drop T2-T3. One `roll` decides both whether and which: under
+ *  `CRAWL_DROP_CHANCE` it drops, and the fraction picks from the tier band. */
+export function crawlEquipmentDrop(level: number, roll: number): string | null {
+  const floors = Math.floor(Number(level));
+  if (!Number.isFinite(floors) || floors < 3) return null;
+  const r = Number(roll);
+  if (!Number.isFinite(r) || r < 0 || r >= CRAWL_DROP_CHANCE) return null;
+  const tiers: ReadonlyArray<string> = floors >= 5 ? ["T2", "T3"] : ["T1", "T2"];
+  const pool = DEFAULT_EQUIPMENT.filter((e) => tiers.includes(e.tier))
+    .map((e) => e.id)
+    .sort();
+  if (pool.length === 0) return null;
+  const idx = Math.min(pool.length - 1, Math.floor((r / CRAWL_DROP_CHANCE) * pool.length));
+  return pool[idx] ?? null;
 }
 
 /** The hoard after a crawl: what it held, plus what the crawl pulled. Returns

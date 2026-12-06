@@ -135,7 +135,7 @@ export function handleEquipmentInput(host: ScreenInputHost, action: GameAction):
 function bankAndLeaveCrawl(host: ScreenInputHost, message: string): void {
   const level = host.dungeonCrawler?.getPlayerStats().level ?? 0;
   if (host.crawlInRun && host.state !== null) {
-    host.state = applyDiveReward(host.state, level);
+    host.state = applyDiveReward(host.state, level, Math.random());
     host.crawlInRun = false;
   } else {
     const banked = bankCrawlYield(host.inventory, level);

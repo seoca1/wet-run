@@ -11,7 +11,7 @@
 | 디렉토리 | 에이전트의 역할 | 절대 규칙 |
 | --- | --- | --- |
 | `web/` | **활성 코드베이스** | TypeScript + Vite + Vitest. 모든 변경은 `web/` 에서. 명령은 `cd web && npm ...`. |
-| `docs/` | 자유롭게 편집, 사용자 검토 영역 | 디자인 / ADR / 세션 요약 보관. 하위: `docs/wiki/`(ADR·lore·world) · `docs/design/`(활성 스펙·증거) · `docs/testcases/` · `docs/sessions/`(세션 요약) · `docs/dashboard/` · `docs/playtest/`(수동 플레이 기록) · `docs/architecture/`(redirect-only) · `docs/diagnostics/`(도구 진단 기록). **`docs/wiki/decisions/` 가 web/ ADR 단일 canonical 위치** (282 ADRs, 0001–0365). `docs/architecture/` 는 redirect-only (README.md만 존재). `docs/design/` 가 활성 스펙, `docs/wiki/` 가 LLM Wiki 계층, `docs/dashboard/` 가 파생 소설·콘텐츠 HTML 단일 진실 공급원. |
+| `docs/` | 자유롭게 편집, 사용자 검토 영역 | 디자인 / ADR / 세션 요약 보관. 하위: `docs/wiki/`(ADR·lore·world) · `docs/design/`(활성 스펙·증거) · `docs/testcases/` · `docs/sessions/`(세션 요약) · `docs/dashboard/` · `docs/playtest/`(수동 플레이 기록) · `docs/architecture/`(redirect-only) · `docs/diagnostics/`(도구 진단 기록). **`docs/wiki/decisions/` 가 web/ ADR 단일 canonical 위치** (283 ADRs, 0001–0366). `docs/architecture/` 는 redirect-only (README.md만 존재). `docs/design/` 가 활성 스펙, `docs/wiki/` 가 LLM Wiki 계층, `docs/dashboard/` 가 파생 소설·콘텐츠 HTML 단일 진실 공급원. |
 | `data/` | **삭제됨 (2026-10-20)** | 이전 prototype/ 잔재 (sounds_test WAVs, jockeys/deceased.json). 모든 게임 데이터는 `web/src/data/*.json` 과 `web/public/sounds/` 에 존재. |
 | `scripts/` | 자유롭게 편집 | 보조 도구 (`scripts/tools/` — find_broken_links.py, import_briefings.py, README.md). |
 | 루트 메타 파일 | 신중히 수정 | README, AGENTS, log, ROADMAP, CHANGELOG, MIGRATION, VALIDATION_SCENARIO, mkdocs.yml |
@@ -509,8 +509,16 @@ tests/unit/test_menu_extended.py        # 31 tests
 - 시안 발산 → **max**
 - 리뷰·랭킹 → **lite** (무료 계정은 standard 요청해도 lite로 다운그레이드됨 — 프롬프트에 기록)
 
+### 위임 경로 — 작업 성격에 따라 선택
+
+| 경로 | 방법 | 적합 |
+|------|------|------|
+| **Aside 웹 UI** | `aside exec "ego-browser ..."` → Slack 비동기 보고 | ASCII 목업·UI 시안·복잡한 산출물 파일 |
+| **Manus API 직접** | `MANUS_API_KEY` + `curl api.manus.ai/v2` | 수치 분석·ADR 독립 리뷰·랭킹 (레퍼런스: `../../scripts/manus_heal_compare.sh`) |
+
 ### 권장 파이프라인
 ```
-방향 불명확  →  Manus(시안 발산)  →  오너 선택  →  OpenCode(구현 + 수치)
-ADR 작성    →  OpenCode          →  Manus(독립 리뷰)  →  보완 후 확정
+방향 불명확  →  Manus(Aside 웹, 시안 발산)  →  오너 선택  →  OpenCode(구현 + 수치)
+ADR 작성    →  OpenCode                    →  Manus(API 직접, 독립 리뷰)  →  보완 후 확정
+수치 판단    →  Manus(API 직접, 랭킹)       →  OpenCode(구현)
 ```

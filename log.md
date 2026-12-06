@@ -4862,3 +4862,12 @@ HP 만으로는 매끄러운 gradient 불가 (transition band ~117±1). gradient
 - **배선**: `ScreenKind += "between_contract"` · pre_game_render(장비+`readPersistentProgress` 요약) · pre_game_screen · pre_game_input · SCREENS_WITH_INPUT. e2e `run_end_save` 엔딩→런사이→타이틀 반영.
 - **검증**: 러틴 **11/11** · vitest 253/(+between_contract 3) · typecheck 0 · lint 0 error.
 - 이로써 메타 진행 오너 확정 5항목 **전부 완료**. 다음: 던전 인터미션(ADR-0366) + 장비 드롭.
+
+## [2026-12-06] feat(crawl) | 던전 깊이 장비 드롭 (ADR-0366, 배치 B 일부)
+
+- **계기**: 디스패치 "던전 배치 B". 코디네이터 순서 (C)→(B), 장비 드롭 병행. Manus 시안은 FYI.
+- **드롭**: 3–4층 → T1–T2 장비 25%, 5층+ → T2–T3 25% (`CRAWL_DROP_CHANCE`). `crawlEquipmentDrop(level, roll)` 순수 함수(roll이 확률·밴드 선택 함께).
+- **반영**: `applyDiveReward(state, depth, roll=1)`이 `state.droppedEquipment`에 넣음 → 런 종료 시 owned 귀속(ADR-0329). 기본 roll=1은 드롭 없음(순수 테스트 안정). 실제 롤은 `bankAndLeaveCrawl`의 `Math.random()`.
+- **인터미션 화면은 보류**(후속, `between_contract` 화면 언어).
+- **AGENTS.md §11(Manus, 코디네이터 추가분)** 의 dead path `opencodework/scripts/...` → `../../scripts/...` 수정.
+- **검증**: 러틴 11/11 · vitest 253/(+4) · typecheck 0 · lint 0 error · 골든 무영향.

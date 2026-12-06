@@ -188,3 +188,31 @@ portrait(393×851)은 `view="layered"` → `cols=56`, `rows=60`, `sceneRows=42`,
 - 게이트 미충족(계약 2, 팩션 최고점 0): ENTER 두 번 후 화면은 `prep`, `prep` — 인터미션이
   뜨지 않는다(ADR-0369).
 - 회전 자체는 안전하다. 다만 회전 **직후 상태 보존/입력 연속성**을 단언하는 자동 스펙은 없다(§e-6).
+
+---
+
+## 부록 — 수정 반영 (F1~F3) + D-pad 오버레이 판정 (2026-12-06, 브랜치 `wetrun/portrait-fixes`)
+
+이 보고서의 F1~F3을 최소 수정했다. 게임 밸런스/규칙은 불변(골든 그대로).
+
+| # | 수정 | 파일 |
+|---|---|---|
+| F1 | 인터미션이 `layout.sceneRows`를 받도록(다른 화면과 동일) | `web/src/main.ts` (`renderMissionIntermission` 호출) |
+| F2 | 스프롤 맵 방향을 **뷰포트**에서 받도록(`cols>rows` 폐기) | `web/src/renderer/pre_game_screen.ts`(`PreGameRenderOptions.orientation`) · `web/src/app/pre_game_render.ts` |
+| F3 | 저작 좌표를 실제 그리드에 맞게 클램프(넓은 화면 불변) | `web/src/renderer/sprawl_map.ts`(`placeDistricts`) |
+
+- **회귀 테스트**: `web/tests/portrait_integration_fixes.test.ts`(9) — 보고서의 결정적 프로브를 단위 테스트로:
+  인터미션 푸터가 42행 안, 좌/우에 따른 수직(`│`)·대각(`·`) 연결선, F2 컨트롤러 배선(`orientation:
+  host.layout.orientation`), F1 컨트롤러 배선(`this.layout.sceneRows`), `placeDistricts` 클램프·데스크톱 불변,
+  MAAS BIOZONE 라벨·FREESIDE `█` 표시.
+- **(e) 테스트 공백 보강**: `web/tests/adr0300_no_text_is_cut_off.test.ts`의 레이어드 잘림 가드에
+  **허브(스프롤 맵)** 와 **인터미션**을 추가(44×35·56×42·70×56). 이 두 화면이 빠져 있어 F1~F3이
+  스위트를 통과했다.
+
+### D-pad 오버레이 겹침 — 판정: **의도된 오버레이(수정 안 함)**
+- `#wetrun-gamepad-root`(`web/index.html` CSS + `web/src/input/touch.ts:242`)는
+  `position: fixed; inset: 0; pointer-events: none; z-index: 5`, 버튼만 `pointer-events: auto`.
+- `main.ts:443`이 `isTouchDevice()`일 때만 마운트한다 → **터치 전용 온스크린 컨트롤**이지 렌더 결함이 아니다.
+- 다만 D-pad가 캔버스 **좌하단**을 덮으므로, 터치 세로에서 스프롤 맵 하단 패널의 좌측 텍스트와
+  시각적으로 겹친다. 이는 "컨트롤 vs 정보"의 설계 긴장이며, 이번 범위(게임 코드 수정 금지)에서는
+  **수정하지 않고 보고만** 한다.

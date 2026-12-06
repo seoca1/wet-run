@@ -295,7 +295,7 @@ export function drawPreGame(host: PreGameRenderHost): void {
     },
     host.layout.cols,
     host.layout.sceneRows,
-    { layered: host.layout.view === "layered" },
+    { layered: host.layout.view === "layered", orientation: host.layout.orientation },
   );
   host.renderer.render(view.grid, view.hud, view.colorFor);
   if (host.screen === "dungeon") return;

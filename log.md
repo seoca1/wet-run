@@ -4907,3 +4907,5 @@ HP 만으로는 매끄러운 gradient 불가 (transition band ~117±1). gradient
 
 [2026-12-06] verify | 병합 화면 통합 점검 (ADR-0366~0370) — F1 인터미션 초과, F2 스프롤 orientation, F3 패널 겹침; 가설 확인, 렌더 레벨 테스트 공백
 [2026-12-06] feat | 외부 게이머 1단계 — bridge/log/brain/analyze + npm run gamer (ADR-0371). 실제 키 입력 JSONL 로그, 던전 5/5 도달, 게이트 아님.
+
+[2026-12-06] fix | 세로 화면 F1~F3 수정(인터미션 sceneRows · 스프롤 방향=뷰포트 · 구역 클램프) + 회귀 테스트. 보고서 부록에 반영. D-pad는 의도된 오버레이로 판정.

@@ -15,6 +15,7 @@ import { chromium, type Browser, type Page } from "@playwright/test";
 import { spawn, type ChildProcess } from "node:child_process";
 import { createServer } from "node:net";
 import { projectObservation, type Observation, type ViewportSpec } from "./projection";
+import { viewerInitSource } from "./viewer";
 
 export const GAMER_PORT = 5197;
 export const GAMER_BASE_URL = `http://127.0.0.1:${GAMER_PORT}`;
@@ -69,23 +70,26 @@ export async function stopPreview(child: ChildProcess | null): Promise<void> {
   if (child.exitCode === null && child.signalCode === null) child.kill("SIGKILL");
 }
 
-/** Installed in the page before any game script: a seeded `Math.random` plus a
- *  reseed hook, so each run gets its own dice stream. Self-contained on purpose
- *  (it is serialized into the browser). */
-function seedMathRandom(seed: number): void {
-  const w = window as unknown as { __seedMathRandom?: (n: number) => void };
-  const install = (s: number): void => {
-    let a = s >>> 0;
-    Math.random = () => {
-      a = (a + 0x6d2b79f5) >>> 0;
-      let t = a;
-      t = Math.imul(t ^ (t >>> 15), t | 1);
-      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+/** The seeded `Math.random` init source, as a string (inlines the seed).
+ *
+ *  A string, not a function: the runner is transpiled with `keepNames`, and a
+ *  serialized function carries esbuild's `__name(...)` wrapper, which is not
+ *  defined in the page. Same reason as `viewerInitSource`. */
+function seedInitSource(seed: number): string {
+  return `(() => {
+    const install = (s) => {
+      let a = s >>> 0;
+      Math.random = () => {
+        a = (a + 0x6d2b79f5) >>> 0;
+        let t = a;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
     };
-  };
-  install(seed);
-  w.__seedMathRandom = install;
+    install(${seed});
+    window.__seedMathRandom = install;
+  })();`;
 }
 
 /** A running mouth on the build. One page, sequential steps. */
@@ -96,7 +100,11 @@ export class GamerBridge {
     readonly viewport: ViewportSpec,
   ) {}
 
-  static async open(viewport: ViewportSpec, headless = true): Promise<GamerBridge> {
+  static async open(
+    viewport: ViewportSpec,
+    headless = true,
+    options: { viewer?: boolean } = {},
+  ): Promise<GamerBridge> {
     const browser = await chromium.launch({ headless });
     const context = await browser.newContext({
       viewport: { width: viewport.width, height: viewport.height },
@@ -104,13 +112,23 @@ export class GamerBridge {
       hasTouch: viewport.name === "portrait-touch",
     });
     const page = await context.newPage();
+    // The observer overlay is a DOM layer on top of the canvas only; it never
+    // touches game state or input. Injected per navigation, so a reload keeps it.
+    if (options.viewer) await page.addInitScript({ content: viewerInitSource() });
     return new GamerBridge(browser, page, viewport);
+  }
+
+  /** Update the `--headed` observer overlay. No-op if it was not injected. */
+  async setViewer(text: string): Promise<void> {
+    await this.page.evaluate((t: string) => {
+      (window as unknown as { __gamerViewer?: { set(s: string): void } }).__gamerViewer?.set(t);
+    }, text);
   }
 
   /** Boot a fresh profile with this seed's dice, and return the first frame.
    *  A fresh profile with the tutorial pre-marked boots to the title menu. */
   async reset(seed: number): Promise<Observation> {
-    await this.page.addInitScript(seedMathRandom, seed);
+    await this.page.addInitScript({ content: seedInitSource(seed) });
     await this.page.goto(GAMER_BASE_URL);
     await this.page.evaluate(() => {
       // A fresh profile: drop EVERY wetrun key, including the run save slot

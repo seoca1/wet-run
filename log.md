@@ -4904,3 +4904,5 @@ HP 만으로는 매끄러운 gradient 불가 (transition band ~117±1). gradient
 - **결정(ADR-0370)**: ⑴ `DungeonRunStats { defense, hand }` leaf 타입 ⑵ `dungeonRunStats(state)` 유도(`null`→`null`) ⑶ 생성 시 불변 읽기 전용 스냅샷 주입 + `getRunStats()` ⑷ 레이어드 `PLAY LAYER`에 `DEF: <n>  HAND: <n>` 한 줄(계단 줄 앞), `null`이면 예전 그대로 ⑸ **표시 전용** — 크롤러 피해 경로는 defense 미사용. 캐릭터 ASCII 아트는 ADR-0367 소관으로 계속 보류.
 - **파일**: `dungeon_crawler_types.ts` · 신규 `dungeon_run_stats.ts` · `dungeon_crawler_core.ts`(생성자/팩토리/`getRunStats`) · `dungeon_crawler.ts` 재노출 · `renderer/dungeon.ts` · `app/run_lifecycle.ts` · 신규 테스트 8.
 - **검증**: vitest **259 files / 4713 tests, 0 fail** · typecheck 0 · lint 0 error(기존 warning 1) · format:check · balance:check/gear:check 골든 일치. `check_doc_claims.py`는 이 워크트리에서 형제 `Fiction/`·`../../scripts/` 부재로 **경로 21건**이 기준선(HEAD)과 동일하게 실패 — 수치 드리프트 0 · ADR 네임스페이스 실패 0.
+
+[2026-12-06] feat | 외부 게이머 1단계 — bridge/log/brain/analyze + npm run gamer (ADR-0371). 실제 키 입력 JSONL 로그, 던전 5/5 도달, 게이트 아님.

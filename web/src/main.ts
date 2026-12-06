@@ -347,7 +347,11 @@ class Game {
   /** ADR-0368: Sprawl Map hub state */
   sprawlMapSelectedDistrict: number = 0;
   sprawlMapFactionScores: import("./core/state/faction_reputation").FactionScores | null = null;
-  sprawlMapActiveContracts: ReadonlyArray<{ districtId: string; missionId: string; title: string }> = [];
+  sprawlMapActiveContracts: ReadonlyArray<{
+    districtId: string;
+    missionId: string;
+    title: string;
+  }> = [];
   sprawlMapRevealedDungeons: Set<string> = new Set();
   private rafId: number | null = null;
   private loopRunning = false;

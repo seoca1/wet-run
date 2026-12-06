@@ -124,11 +124,16 @@ const EN_TRANSLATIONS: Readonly<Record<string, string>> = Object.freeze({
   "sprawl_map.freeside": "FREESIDE",
   "sprawl_map.night_market": "NIGHT MARKET",
   "sprawl_map.maas_biozone": "MAAS BIOZONE",
-  "sprawl_map.desc_chiba": "The sprawl's neon artery. Street docs, black clinics, and the oldest decks in the trade. Finn's bar sits in the shadow of the Ono-Sendai towers.",
-  "sprawl_map.desc_sprawl_core": "The beating heart. Corporate towers pierce the smog. Hosaka and Tessier-Ashpool wage shadow war through fixers and constructs. High-risk, high-reward contracts.",
-  "sprawl_map.desc_freeside": "L5 orbital colony. The wealthy float above the sprawl. 3Jane's villa, Straylight, and the Tessier-Ashpool ice. Access requires orbital jack-in.",
-  "sprawl_map.desc_night_market": "Underground bazaar beneath Chiba. Stolen wetware, viral programs, and info brokers. The Vendor and Dixie Flatline operate here. Everything has a price.",
-  "sprawl_map.desc_maas_biozone": "Maas Biotech's sovereign enclave. Biochip fabrication, combat stims, and the heist that started a war. Kumiko's yakuza contacts run deep.",
+  "sprawl_map.desc_chiba":
+    "The sprawl's neon artery. Street docs, black clinics, and the oldest decks in the trade. Finn's bar sits in the shadow of the Ono-Sendai towers.",
+  "sprawl_map.desc_sprawl_core":
+    "The beating heart. Corporate towers pierce the smog. Hosaka and Tessier-Ashpool wage shadow war through fixers and constructs. High-risk, high-reward contracts.",
+  "sprawl_map.desc_freeside":
+    "L5 orbital colony. The wealthy float above the sprawl. 3Jane's villa, Straylight, and the Tessier-Ashpool ice. Access requires orbital jack-in.",
+  "sprawl_map.desc_night_market":
+    "Underground bazaar beneath Chiba. Stolen wetware, viral programs, and info brokers. The Vendor and Dixie Flatline operate here. Everything has a price.",
+  "sprawl_map.desc_maas_biozone":
+    "Maas Biotech's sovereign enclave. Biochip fabrication, combat stims, and the heist that started a war. Kumiko's yakuza contacts run deep.",
   "sprawl_map.locked": "(locked)",
   "sprawl_map.dungeon_hidden": "Dungeon coordinates encrypted. Conditions unmet.",
   "sprawl_map.contract_active": "ACTIVE CONTRACT: ",
@@ -301,11 +306,16 @@ const KO_TRANSLATIONS: Readonly<Record<string, string>> = Object.freeze({
   "sprawl_map.freeside": "프리스타운",
   "sprawl_map.night_market": "나이트 마켓",
   "sprawl_map.maas_biozone": "마스 바이오존",
-  "sprawl_map.desc_chiba": "스프롤의 네온 동맥. 스트리트 닥터, 블랙 클리닉, 그리고 거래에서 가장 오래된 덱들. 핀의 바는 오노-센다이 타워의 그림자 아래 있다.",
-  "sprawl_map.desc_sprawl_core": "심장부. 기업 타워들이 스모그를 찔러올린다. 호사카와 테시에-애시풀은 픽서와 컨스트럭트를 통해 그림자 전쟁을 벌인다. 고위험, 고보상 계약.",
-  "sprawl_map.desc_freeside": "L5 궤도 식민지. 부유층이 스프롤 위에 떠 있다. 3제인의 빌라, 스트레이라이트, 그리고 테시에-애시풀의 아이스. 궤도 잭인이 필요.",
-  "sprawl_map.desc_night_market": "치바 아래의 지하 시장. 훔친 웻웨어, 바이럴 프로그램, 정보 브로커. 벤더와 딕시 플랫라인이 여기서 활동한다. 모든 것엔 가격이 있다.",
-  "sprawl_map.desc_maas_biozone": "마스 바이오텍의 주권 엔클레이브. 바이오칩 제작, 전투 스팀, 전쟁을 시작한 하이스트. 쿠미코의 야쿠자 인맥이 깊다.",
+  "sprawl_map.desc_chiba":
+    "스프롤의 네온 동맥. 스트리트 닥터, 블랙 클리닉, 그리고 거래에서 가장 오래된 덱들. 핀의 바는 오노-센다이 타워의 그림자 아래 있다.",
+  "sprawl_map.desc_sprawl_core":
+    "심장부. 기업 타워들이 스모그를 찔러올린다. 호사카와 테시에-애시풀은 픽서와 컨스트럭트를 통해 그림자 전쟁을 벌인다. 고위험, 고보상 계약.",
+  "sprawl_map.desc_freeside":
+    "L5 궤도 식민지. 부유층이 스프롤 위에 떠 있다. 3제인의 빌라, 스트레이라이트, 그리고 테시에-애시풀의 아이스. 궤도 잭인이 필요.",
+  "sprawl_map.desc_night_market":
+    "치바 아래의 지하 시장. 훔친 웻웨어, 바이럴 프로그램, 정보 브로커. 벤더와 딕시 플랫라인이 여기서 활동한다. 모든 것엔 가격이 있다.",
+  "sprawl_map.desc_maas_biozone":
+    "마스 바이오텍의 주권 엔클레이브. 바이오칩 제작, 전투 스팀, 전쟁을 시작한 하이스트. 쿠미코의 야쿠자 인맥이 깊다.",
   "sprawl_map.locked": "(잠김)",
   "sprawl_map.dungeon_hidden": "던전 좌표 암호화됨. 조건 미충족.",
   "sprawl_map.contract_active": "진행 중 계약: ",

@@ -240,8 +240,12 @@ export function handlePreGameInput(host: PreGameInputHost, action: GameAction): 
   }
   if (host.screen === "sprawl_map") {
     // ADR-0368: Sprawl Map hub — navigate districts with cursor keys
-    if (action.type === "move_north" || action.type === "move_south" ||
-        action.type === "move_east" || action.type === "move_west") {
+    if (
+      action.type === "move_north" ||
+      action.type === "move_south" ||
+      action.type === "move_east" ||
+      action.type === "move_west"
+    ) {
       let direction: "north" | "south" | "east" | "west";
       if (action.type === "move_north") direction = "north";
       else if (action.type === "move_south") direction = "south";
@@ -251,7 +255,7 @@ export function handlePreGameInput(host: PreGameInputHost, action: GameAction): 
       host.sprawlMapSelectedDistrict = getNextDistrictIndex(
         host.sprawlMapSelectedDistrict,
         direction,
-        SPRAWL_DISTRICTS
+        SPRAWL_DISTRICTS,
       );
       host.draw();
     } else if (action.type === "confirm") {

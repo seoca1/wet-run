@@ -55,7 +55,11 @@ export interface PreGameView {
   /** ADR-0368: sprawl map state */
   readonly sprawlMapSelectedDistrict?: number;
   readonly sprawlMapFactionScores?: FactionScores;
-  readonly sprawlMapActiveContracts?: ReadonlyArray<{ districtId: string; missionId: string; title: string }>;
+  readonly sprawlMapActiveContracts?: ReadonlyArray<{
+    districtId: string;
+    missionId: string;
+    title: string;
+  }>;
   readonly sprawlMapRevealedDungeons?: ReadonlySet<string>;
 }
 

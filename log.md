@@ -4881,3 +4881,11 @@ HP 만으로는 매끄러운 gradient 불가 (transition band ~117±1). gradient
 - **배선** `game_input.handleContractPrepInput` 이 advance 종료 시 게이트를 계산 → 충족이면 인터미션, 아니면 **화면 없이** 보드로(선택지 하나는 선택이 아니다). ↑↓ 이동 · ENTER 선택 · ESC = 기본값(다음 미션). 던전 선택은 기존 crawl 플로우(`startInRunCrawl` → `applyDiveReward`)라 **장비 드롭이 그대로 작동**한다.
 - **e2e 드라이버** `menu-nav` · `soak_playthrough` · `story_trace` · `run_end_save` 가 인터미션을 advance 처럼 넘긴다(ENTER = 기본값, 실수로 던전에 들어가지 않게).
 - **검증** vitest **256 files / 4599 tests**(+18) · typecheck 0 · lint 0 error · e2e `mission_intermission`(2) · `run_end_save`(3) · `vault_dive`(1) 통과 · balance/gear 골든 무영향.
+
+## [2026-12-06] fix(verify) | 인터미션/세로/스프롤 머지 후 게이트 복구 (format + ADR-0367 인덱스)
+
+- **계기**: 병렬 워커 머지(`b5128254` 인터미션 · `14953474` 세로 · `ad68a855` 스프롤) 후 러틴이 **9/11**로 실패.
+  - `1c_format`: `web/src/app/pre_game_input.ts` · `pre_game_render.ts` · `core/i18n.ts` · `main.ts` · `renderer/pre_game_screen.ts` · `renderer/sprawl_map.ts` 6개 미포맷(prettier 긴 문자열 줄바꿈) → `npm run format`으로 복구.
+  - `4_doc_claims`: **ADR 0367 파일은 있는데 인덱스 행이 없음** → `docs/wiki/decisions/README.md`에 0367 행 추가(0368은 워커가 이미 추가).
+- **검증**: 러틴 **11/11 pass** (재실행 18:02Z). format:check 전부 통과 · doc_claims "OK: 3 guide(s), 116 paths".
+- **범위**: 게이트 복구만 — 설계/결정 변경 없음.

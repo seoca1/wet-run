@@ -87,7 +87,11 @@ export interface PreGameRenderHost {
   /** ADR-0368: sprawl map state */
   sprawlMapSelectedDistrict?: number;
   sprawlMapFactionScores?: FactionScores | null;
-  sprawlMapActiveContracts?: ReadonlyArray<{ districtId: string; missionId: string; title: string }>;
+  sprawlMapActiveContracts?: ReadonlyArray<{
+    districtId: string;
+    missionId: string;
+    title: string;
+  }>;
   sprawlMapRevealedDungeons?: ReadonlySet<string>;
 }
 

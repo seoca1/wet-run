@@ -50,6 +50,9 @@ export interface StateProjection {
   readonly visited: readonly number[];
   readonly cleared: readonly number[];
   readonly bypassed: readonly number[];
+  /** ADR-0359: Data Vaults already dived this run. A spent vault is an ordinary
+   *  node — confirming on it does nothing, so the brain must not keep Entering. */
+  readonly divedVaults: readonly number[];
   /** The status line, with the idle alarm's self-rewriting TRACE normalized. */
   readonly msg: string;
   readonly taken: string | null;
@@ -114,6 +117,7 @@ export function projectObservation(): Observation {
     visitedNodes?: number[];
     clearedEncounterNodes?: number[];
     bypassedEncounterNodes?: number[];
+    divedVaults?: number[];
     mission?: { id?: string; grade_max?: number; grade?: number };
     endingChoice?: string | null;
   };
@@ -145,6 +149,7 @@ export function projectObservation(): Observation {
       visited: st.visitedNodes ?? [],
       cleared: st.clearedEncounterNodes ?? [],
       bypassed: st.bypassedEncounterNodes ?? [],
+      divedVaults: st.divedVaults ?? [],
       // The idle alarm rewrites this line on a wall clock with no key pressed.
       msg: /^TRACE \d+\/\d+$/.test(st.message) ? "(trace)" : st.message,
       taken: st.cardRewardTaken ?? null,

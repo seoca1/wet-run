@@ -105,3 +105,6 @@
 
 - 2026-12-06: Accepted (디스패치 "외부 게이머 1단계"). bridge/log/brain/analyze + `npm run gamer` 구현.
   던전·터치·헤드리스·LLM 은 2단계로 보류.
+- 2026-12-06: §확인하지 못한 것의 "소프트락" 항목 **판정 완료 — 게이머 아티팩트**(게임 결함 아님).
+  근거·재현: `docs/design/softlock-verdict-2026-12-06.md`. 수정: 투영에 `divedVaults` 추가 + 두뇌가
+  이미 다이브한 vault 에서 Enter 를 반복하지 않도록 게이팅(회귀 테스트 포함). 게임 코드 불변.

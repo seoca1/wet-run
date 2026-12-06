@@ -774,7 +774,7 @@ class Game {
             })),
           },
           this.layout.cols,
-          this.layout.rows,
+          this.layout.sceneRows,
           this.settingsState?.language ?? "en",
         ),
         ["INTERMISSION", "", "ENTER: pick"],

@@ -23,6 +23,8 @@ import { renderBeatCard } from "../src/renderer/beat_card";
 import { renderGraphicNovelScreen } from "../src/renderer/graphic_novel_screen";
 import { renderPrep } from "../src/renderer/prep";
 import { renderEndingScreen } from "../src/renderer/ending";
+import { renderSprawlMap, SPRAWL_DISTRICTS } from "../src/renderer/sprawl_map";
+import { renderMissionIntermission } from "../src/renderer/between_contract";
 import {
   dialogueBeat,
   endingSignoffBeat,
@@ -535,5 +537,32 @@ describe("ADR-0300 · the layered scene layer", () => {
       renderJockeyFocus(selected, w, h);
       expect(takeClippedText(), `jockey ${selected} clips at ${w}x${h}`).toEqual([]);
     }
+  });
+
+  // Integration-check gap (e): the hub and the intermission were never in this
+  // guard, which is why their portrait clipping shipped (2026-12-06).
+  it.each(LAYERED_SCENE_LAYOUTS)("sprawl map draws nothing past the edge at %ix%i", (w, h) => {
+    takeClippedText();
+    renderSprawlMap({
+      districts: SPRAWL_DISTRICTS,
+      selectedDistrictIndex: 0,
+      factionScores: { hosaka: 0, maas: 0, sense_net: 0, ta: 0 },
+      activeContracts: [],
+      revealedDungeons: new Set<string>(),
+      language: "en",
+      layout: { cols: w, rows: h, orientation: "portrait" },
+    });
+    expect(takeClippedText()).toEqual([]);
+  });
+
+  it.each(LAYERED_SCENE_LAYOUTS)("intermission draws nothing past the edge at %ix%i", (w, h) => {
+    takeClippedText();
+    renderMissionIntermission(
+      { dungeonAvailable: true, cursor: 0, factions: [{ label: "TA", score: 10 }] },
+      w,
+      h,
+      "en",
+    );
+    expect(takeClippedText()).toEqual([]);
   });
 });

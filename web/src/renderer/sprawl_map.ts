@@ -136,6 +136,33 @@ const FACTION_COLORS: Readonly<Record<string, string>> = Object.freeze({
   none: PALETTE.GRAY_LIGHT,
 });
 
+/** Detail-panel height in rows: the map must leave this many for the panel at
+ *  the bottom of the scene. */
+const PANEL_HEIGHT = 8;
+
+/** Clamp the authored district coordinates into the grid the screen actually
+ *  has, so every district fits (F3). The layered portrait scene is 56×42 — it
+ *  is narrower than the 80-column design and shorter than the panel allows,
+ *  which pushed FREESIDE off the right edge (x=70 > 56) and put MAAS BIOZONE
+ *  (y=32) under the detail panel. Coordinates that already fit (the wide
+ *  desktop grid) are returned unchanged. */
+export function placeDistricts(
+  districts: ReadonlyArray<SprawlDistrict>,
+  cols: number,
+  rows: number,
+): ReadonlyArray<SprawlDistrict> {
+  const panelTop = rows - PANEL_HEIGHT - 1;
+  const xMin = 7;
+  const xMax = Math.max(xMin + 1, cols - 8);
+  const yMin = 2;
+  const yMax = Math.max(yMin + 1, panelTop - 2);
+  const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
+  return districts.map((d) => ({
+    ...d,
+    position: { x: clamp(d.position.x, xMin, xMax), y: clamp(d.position.y, yMin, yMax) },
+  }));
+}
+
 /** Get district display color based on faction and reputation. */
 function getDistrictColor(district: SprawlDistrict, scores: FactionScores): string {
   if (district.faction === "none") return PALETTE.GRAY_LIGHT;
@@ -338,7 +365,7 @@ function renderDetailPanel(
   language: Language,
   layout: { cols: number; rows: number },
 ): Grid {
-  const panelHeight = 8;
+  const panelHeight = PANEL_HEIGHT;
   const panelY = layout.rows - panelHeight - 1;
   const panelX = 2;
   const panelWidth = layout.cols - 4;
@@ -455,22 +482,24 @@ function renderControls(
 export function renderSprawlMap(view: SprawlMapView): Grid {
   const { cols, rows, orientation } = view.layout;
   let grid = makeGrid(cols, rows);
+  // F3: fit the authored coordinates into this grid before drawing anything.
+  const districts = placeDistricts(view.districts, cols, rows);
 
   // Title
   const title = view.language === "ko" ? "스프롤 맵" : "SPRAWL MAP";
   grid = setText(grid, Math.floor((cols - title.length) / 2), 0, title, PALETTE.GREEN_NEON);
 
   // Draw connections first (behind nodes)
-  grid = renderConnections(grid, view.districts, view.revealedDungeons, view.factionScores, {
+  grid = renderConnections(grid, districts, view.revealedDungeons, view.factionScores, {
     orientation,
   });
 
   // Draw mission signals
-  grid = renderMissionSignals(grid, view.districts, view.activeContracts, view.language);
+  grid = renderMissionSignals(grid, districts, view.activeContracts, view.language);
 
   // Draw district nodes
-  for (let i = 0; i < view.districts.length; i++) {
-    const district = view.districts[i];
+  for (let i = 0; i < districts.length; i++) {
+    const district = districts[i];
     const isSelected = i === view.selectedDistrictIndex;
     const isRevealed = view.revealedDungeons.has(district.id);
     grid = renderDistrictNode(
@@ -484,8 +513,8 @@ export function renderSprawlMap(view: SprawlMapView): Grid {
   }
 
   // Draw detail panel for selected district
-  if (view.selectedDistrictIndex >= 0 && view.selectedDistrictIndex < view.districts.length) {
-    const selectedDistrict = view.districts[view.selectedDistrictIndex];
+  if (view.selectedDistrictIndex >= 0 && view.selectedDistrictIndex < districts.length) {
+    const selectedDistrict = districts[view.selectedDistrictIndex];
     grid = renderDetailPanel(
       grid,
       selectedDistrict,

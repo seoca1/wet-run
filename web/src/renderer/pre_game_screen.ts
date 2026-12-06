@@ -73,6 +73,10 @@ export interface PreGameRenderOptions {
   /** The layered view stacks the HUD under the scene, so a screen may lay its
    * map and its HUD band out differently. Defaults to the side view. */
   readonly layered?: boolean;
+  /** ADR-0367/F2: the viewport's orientation. The layered scene is not the
+   * viewport — a 56×42 scene is wider than tall while the screen is portrait —
+   * so screens that adapt to portrait must read this, not `cols > rows`. */
+  readonly orientation?: "portrait" | "landscape";
 }
 
 /** Compose a pre-game screen from a read-only presentation snapshot. */
@@ -168,7 +172,15 @@ export function renderPreGameScreen(
           activeContracts,
           revealedDungeons,
           language: view.language,
-          layout: { cols, rows, orientation: cols > rows ? "landscape" : "portrait" },
+          layout: {
+            cols,
+            rows,
+            // F2: the real viewport orientation, not the scene's aspect. In the
+            // layered portrait view the scene (56×42) is wider than tall, so
+            // `cols > rows` wrongly reported "landscape" and the map's portrait
+            // path (vertical stack) never ran.
+            orientation: options.orientation ?? (cols > rows ? "landscape" : "portrait"),
+          },
         }),
         hud: ["SPRAWL MAP", "", ""],
       };

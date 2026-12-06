@@ -44,7 +44,7 @@ export function makeObservation(overrides: Partial<Observation> = {}): Observati
   return {
     screen: "prep",
     state: makeState(),
-    ui: { beat: false, runIntro: false, coldOpen: null },
+    ui: { beat: false, runIntro: false, coldOpen: null, lootRowButtons: 0 },
     dungeon: null,
     missionSelect: null,
     ...overrides,
@@ -56,7 +56,7 @@ export function preRun(screen: string): Observation {
   return {
     screen,
     state: null,
-    ui: { beat: false, runIntro: false, coldOpen: null },
+    ui: { beat: false, runIntro: false, coldOpen: null, lootRowButtons: 0 },
     dungeon: null,
     missionSelect: null,
   };

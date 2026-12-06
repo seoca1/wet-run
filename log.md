@@ -4916,3 +4916,5 @@ HP 만으로는 매끄러운 gradient 불가 (transition band ~117±1). gradient
 [2026-12-07] feat | 외부 게이머 2a — 던전 투영(공개 API, 새 getter 0) + 두뇌 확장(계단 BFS·최저등급 미션·loot 규칙·엔딩→between_contract). 실측 between_contract 5/5, 던전 거짓 죽은 키 제거. 게임 코드 불변.
 
 [2026-12-07] feat | 외부 게이머 2b — 터치 입력(실제 tap·동일버튼 간격)·로그 input.kind·동등성 보고. 발견(수정 안 함): 터치 loot 선택 불가(handleProgramButton→resolveProgramSelection combat 전용) → 터치 softlock. D-pad 겹침은 입력 미차단.
+
+[2026-12-07] fix | 터치 loot 판정 — 게임 경로 있음(handleRewardButton), 게이머 한계. 수정: 투영 lootRowButtons + lootKey(행 0이면 확인). portrait between_contract 0/3 → 3/3. ADR-0373 발견 정정.

@@ -21,8 +21,14 @@ describe("policy keys", () => {
   });
 
   it("dismisses a card that owns the screen", () => {
-    const beat = { ...preRun("prep"), ui: { beat: true, runIntro: false, coldOpen: null } };
-    const intro = { ...preRun("prep"), ui: { beat: false, runIntro: true, coldOpen: null } };
+    const beat = {
+      ...preRun("prep"),
+      ui: { beat: true, runIntro: false, coldOpen: null, lootRowButtons: 0 },
+    };
+    const intro = {
+      ...preRun("prep"),
+      ui: { beat: false, runIntro: true, coldOpen: null, lootRowButtons: 0 },
+    };
     expect(policyKey(beat)).toBe("Enter");
     expect(policyKey(intro)).toBe("Enter");
   });
@@ -195,18 +201,25 @@ describe("mission select", () => {
 });
 
 describe("loot", () => {
-  it("takes a reward, then confirms instead of re-pressing the slot", () => {
-    expect(policyKey(obsWith({ runPhase: "loot", taken: null }))).toBe("1");
-    expect(policyKey(obsWith({ runPhase: "loot", taken: "scan" }))).toBe("Enter");
+  const lootObs = (state: Parameters<typeof obsWith>[0], rowButtons: number) => {
+    const o = obsWith(state);
+    return { ...o, ui: { ...o.ui, lootRowButtons: rowButtons } };
+  };
+
+  it("takes the first reward when the row has a touch target", () => {
+    expect(policyKey(lootObs({ runPhase: "loot", taken: null }, 3))).toBe("1");
+  });
+
+  it("confirms once a card is taken, or when the row is empty (nothing to tap)", () => {
+    expect(policyKey(lootObs({ runPhase: "loot", taken: "scan" }, 3))).toBe("Enter");
+    // The touch reward row is empty -> no button to tap -> confirm to proceed.
+    expect(policyKey(lootObs({ runPhase: "loot", taken: null }, 0))).toBe("Enter");
   });
 
   it("confirms when the game says press ENTER (an empty offer)", () => {
     expect(
-      policyKey(obsWith({ runPhase: "loot", taken: null, msg: "Hand empty — press ENTER to finish" })),
-    ).toBe("Enter");
-    expect(
       policyKey(
-        obsWith({ runPhase: "loot", taken: null, msg: "No new programs left — press ENTER to continue" }),
+        lootObs({ runPhase: "loot", taken: null, msg: "Hand empty — press ENTER to finish" }, 3),
       ),
     ).toBe("Enter");
   });

@@ -87,3 +87,13 @@ ADR-0371/0372(1단계·2a)는 **키보드 + desktop** 경로만 측정했다. 2b
 
 - 2026-12-07: Accepted (디스패치 "외부 게이머 2단계" 2b). 터치 입력·동등성 보고 구현.
   터치 loot 결함은 게임측으로 **보고만**.
+- 2026-12-07: **§발견 정정 — 게임 결함이 아니라 게이머 한계.** 브라우저 프로브(393×851·hasTouch·
+  시드 20261206)에서 loot 보상 행 버튼을 실제 탭해 **카드를 얻었다**(`taken=ward`) — loot 행은
+  `main.ts` 의 `updateProgramRow(rewardAffordances, (i) => this.handleRewardButton(i))` 로 배선되며,
+  `handleRewardButton` 이 `select_program` 을 디스패치한다(터치에도 ADR-0259 의 loot 규칙이 구현돼 있음).
+  §발견의 "handleProgramButton → resolveProgramSelection(combat 전용)" 은 **전투용 경로**를 본 것이었다.
+  게이머가 멈춘 진짜 이유: **오퍼가 빈 loot 에서는 보상 행 버튼이 0개**라 터치 `1` 이 탭할 대상이 없어
+  no-op → (키보드였다면 뜨는) "press ENTER" 메시지가 안 생겨 두뇌가 `1` 을 반복. 수정은 **게이머 측**:
+  `UiProjection.lootRowButtons`(보상 행 버튼 수) + `lootKey`(행이 0이면 확인). 근거·프로브 표:
+  `docs/design/touch-loot-verdict-2026-12-07.md`. 실측 portrait-touch `between_contract` **0/3 → 3/3**.
+  게임 코드는 여전히 불변(이 정정에서도 바뀌지 않음).

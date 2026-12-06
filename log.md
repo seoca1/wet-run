@@ -4871,3 +4871,13 @@ HP 만으로는 매끄러운 gradient 불가 (transition band ~117±1). gradient
 - **인터미션 화면은 보류**(후속, `between_contract` 화면 언어).
 - **AGENTS.md §11(Manus, 코디네이터 추가분)** 의 dead path `opencodework/scripts/...` → `../../scripts/...` 수정.
 - **검증**: 러틴 11/11 · vitest 253/(+4) · typecheck 0 · lint 0 error · 골든 무영향.
+
+## [2026-12-06] feat(crawl) | 던전 인터미션 화면 — 다리 사이 "다음 미션으로 / 던전 탐색" (ADR-0366 배치 B part 1)
+
+- **계기**: ADR-0366 이 보류한 B part 1. 디스패치 접근법(advance 단계에서 팩션 조건 계산 → 선택지 표시)을 따랐다.
+- **신규** `core/dungeon/intermission_gate.ts` — `dungeonGateMet`(순수) · `dungeonGateScore` · `intermissionChoices`. 게이트 = **아무 팩션이나 TRUSTED(≥20)**, 숫자는 `TIER_THRESHOLDS`에서 읽는다.
+- **근거** `scripts/faction_reach_probe.ts` — 한 계약 안에서 한 팩션이 닿는 최고 점수는 **20**, FRIENDLY(50)는 한 계약으로는 도달 불가(런 간 누적 필요).
+- **신규 화면** `mission_intermission` — `renderer/between_contract.ts` 의 `renderMissionIntermission` 이 **같은 화면 언어**(프레임 · 제목 · 평판 행 · 푸터)를 쓴다. KEPT/RESET 은 런 종료 화면에만 남는다 — 다리 사이에서는 런이 아직 살아 있어 초기화되는 것이 없다.
+- **배선** `game_input.handleContractPrepInput` 이 advance 종료 시 게이트를 계산 → 충족이면 인터미션, 아니면 **화면 없이** 보드로(선택지 하나는 선택이 아니다). ↑↓ 이동 · ENTER 선택 · ESC = 기본값(다음 미션). 던전 선택은 기존 crawl 플로우(`startInRunCrawl` → `applyDiveReward`)라 **장비 드롭이 그대로 작동**한다.
+- **e2e 드라이버** `menu-nav` · `soak_playthrough` · `story_trace` · `run_end_save` 가 인터미션을 advance 처럼 넘긴다(ENTER = 기본값, 실수로 던전에 들어가지 않게).
+- **검증** vitest **256 files / 4599 tests**(+18) · typecheck 0 · lint 0 error · e2e `mission_intermission`(2) · `run_end_save`(3) · `vault_dive`(1) 통과 · balance/gear 골든 무영향.

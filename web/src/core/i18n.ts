@@ -96,6 +96,16 @@ const EN_TRANSLATIONS: Readonly<Record<string, string>> = Object.freeze({
   "between.reset_body": "deck + credits start fresh next contract",
   "between.contracts": "contracts finished:",
   "between.footer": "[ENTER] next contract",
+  // ADR-0366: the intermission between a contract's legs. Same screen language
+  // as `between.*`, but the run is still live — nothing resets here.
+  "intermission.title": "MISSION COMPLETE",
+  "intermission.subtitle": "The job's done — what's next?",
+  "intermission.standing": "STANDING",
+  "intermission.next_mission": "next mission",
+  "intermission.next_mission.note": "straight to the next leg",
+  "intermission.dungeon": "dungeon crawl",
+  "intermission.dungeon.note": "the old server — depth pays",
+  "intermission.footer": "[ENTER] pick · ↑↓ move",
 
   // Far Grid hub surface (ADR-0213 renderer: far_grid_hub.ts)
   "far_grid.header": "FAR GRID HUB",
@@ -242,6 +252,16 @@ const KO_TRANSLATIONS: Readonly<Record<string, string>> = Object.freeze({
   "between.reset_body": "덱·크레딧은 다음 계약에서 새로 시작",
   "between.contracts": "완료한 계약:",
   "between.footer": "[ENTER] 다음 계약",
+  // ADR-0366: 다리 사이의 인터미션. 화면 언어는 `between.*` 와 같지만 런은 아직
+  // 살아 있다 — 여기서 초기화되는 것은 없다.
+  "intermission.title": "미션 완료",
+  "intermission.subtitle": "일은 끝났다 — 다음은 무엇인가",
+  "intermission.standing": "평판",
+  "intermission.next_mission": "다음 미션으로",
+  "intermission.next_mission.note": "다음 다리로 곧장",
+  "intermission.dungeon": "던전 탐색",
+  "intermission.dungeon.note": "오래된 서버 — 깊을수록 보상이 크다",
+  "intermission.footer": "[ENTER] 선택 · ↑↓ 이동",
 
   // Far Grid hub surface (ADR-0213 renderer: far_grid_hub.ts)
   "far_grid.header": "FAR GRID 허브",

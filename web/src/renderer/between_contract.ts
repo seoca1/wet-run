@@ -5,11 +5,15 @@
  * run itself is over — the state is already cleared — so the screen reads the
  * profile's persistent gear and standing, not the run.
  *
+ * `renderMissionIntermission` below is the same screen language used mid-run,
+ * where the run is still live and nothing resets (ADR-0366).
+ *
  * Static, like the rest of the title surfaces: no typing, one key to continue.
  */
 import type { Grid } from "../core/types";
 import { makeGrid } from "../core/grid";
 import { t, type Language } from "../core/i18n";
+import { intermissionChoices } from "../core/dungeon/intermission_gate";
 import { PALETTE } from "./palette";
 import { drawPanel, panelInnerRect, screenFrameRect, setInnerText } from "./panel";
 
@@ -22,11 +26,25 @@ export interface BetweenContractSummary {
   readonly contractsCompleted: number;
 }
 
+/** The intermission between a contract's legs (ADR-0366). */
+export interface MissionIntermissionView {
+  /** Does a faction's standing open the dungeon row? */
+  readonly dungeonAvailable: boolean;
+  /** The row under the cursor, into `intermissionChoices(dungeonAvailable)`. */
+  readonly cursor: number;
+  /** The run's standing, so the screen says why the door is open. */
+  readonly factions: ReadonlyArray<{ readonly label: string; readonly score: number }>;
+}
+
 function fitText(text: string, width: number): string {
   if (width <= 0) return "";
   if (text.length <= width) return text;
   if (width === 1) return "…";
   return `${text.slice(0, width - 1)}…`;
+}
+
+function centered(text: string, width: number): string {
+  return `${" ".repeat(Math.max(0, Math.floor((width - text.length) / 2)))}${text}`;
 }
 
 export function renderBetweenContract(
@@ -43,17 +61,9 @@ export function renderBetweenContract(
     setInnerText(grid, inner, inner.x + 1, row, fitText(text, maxW), fg);
 
   const title = t("between.title", language);
-  grid = put(
-    inner.y + 1,
-    `${" ".repeat(Math.max(0, Math.floor((maxW - title.length) / 2)))}${title}`,
-    PALETTE.GREEN_NEON,
-  );
+  grid = put(inner.y + 1, centered(title, maxW), PALETTE.GREEN_NEON);
   const sub = t("between.subtitle", language);
-  grid = put(
-    inner.y + 2,
-    `${" ".repeat(Math.max(0, Math.floor((maxW - sub.length) / 2)))}${sub}`,
-    PALETTE.GRAY_MID,
-  );
+  grid = put(inner.y + 2, centered(sub, maxW), PALETTE.GRAY_MID);
 
   let row = inner.y + 4;
   grid = put(row, t("between.kept", language), PALETTE.YELLOW_AMBER);
@@ -85,11 +95,64 @@ export function renderBetweenContract(
   );
 
   const footer = t("between.footer", language);
-  grid = put(
-    inner.y + inner.height - 1,
-    `${" ".repeat(Math.max(0, Math.floor((maxW - footer.length) / 2)))}${footer}`,
-    PALETTE.GREEN_NEON,
-  );
+  grid = put(inner.y + inner.height - 1, centered(footer, maxW), PALETTE.GREEN_NEON);
+
+  return drawPanel(grid, frame).grid;
+}
+
+/** The intermission between a contract's legs (ADR-0366): next mission, or the
+ * dungeon when a faction's standing opens it.
+ *
+ * Same frame, same title/subtitle/footer rhythm and the same standing rows as
+ * `renderBetweenContract` — but the run is live behind it, so there is no
+ * KEPT/RESET block: nothing resets between legs. The standing is printed
+ * because it is the reason the dungeon row is there at all.
+ */
+export function renderMissionIntermission(
+  view: MissionIntermissionView,
+  cols: number,
+  rows: number,
+  language: Language = "en",
+): Grid {
+  let grid = makeGrid(cols, rows);
+  const frame = screenFrameRect(grid);
+  const inner = panelInnerRect(grid, frame);
+  const maxW = Math.max(1, inner.width - 2);
+  const footerRow = inner.y + inner.height - 1;
+  const put = (row: number, text: string, fg: string): Grid =>
+    setInnerText(grid, inner, inner.x + 1, row, fitText(text, maxW), fg);
+
+  grid = put(inner.y + 1, centered(t("intermission.title", language), maxW), PALETTE.GREEN_NEON);
+  grid = put(inner.y + 2, centered(t("intermission.subtitle", language), maxW), PALETTE.GRAY_MID);
+
+  let row = inner.y + 4;
+  grid = put(row, t("intermission.standing", language), PALETTE.YELLOW_AMBER);
+  row += 1;
+  for (const f of view.factions) {
+    if (row >= footerRow) break;
+    grid = put(row, `  ${f.label} ${f.score >= 0 ? "+" : ""}${f.score}`, PALETTE.CYAN_LIGHT);
+    row += 1;
+  }
+  row += 1;
+
+  const choices = intermissionChoices(view.dungeonAvailable);
+  for (let i = 0; i < choices.length; i += 1) {
+    if (row >= footerRow) break;
+    const choice = choices[i] ?? "next_mission";
+    const selected = i === view.cursor;
+    const mark = selected ? ">" : " ";
+    grid = put(
+      row,
+      `  ${mark} ${t(`intermission.${choice}`, language)}`,
+      selected ? PALETTE.CYAN_LIGHT : PALETTE.GRAY_LIGHT,
+    );
+    row += 1;
+    if (row >= footerRow) break;
+    grid = put(row, `      ${t(`intermission.${choice}.note`, language)}`, PALETTE.GRAY_DARK);
+    row += 1;
+  }
+
+  grid = put(footerRow, centered(t("intermission.footer", language), maxW), PALETTE.GREEN_NEON);
 
   return drawPanel(grid, frame).grid;
 }

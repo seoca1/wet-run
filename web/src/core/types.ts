@@ -150,6 +150,7 @@ export type ScreenKind =
   | "crafting" // CRAFT — recipe/material consumption screen
   | "equipment" // EQUIPMENT — equip/unequip gear screen
   | "between_contract" // ADR-0364 step 5: what carries into the next contract
+  | "mission_intermission" // ADR-0366: mission complete — next leg, or the dungeon
   | "pause" // PAUSED screen
   | "bypass_security" // Bypass corporate security — NEW
   | "black_market" // BLACK MARKET — hub vendor

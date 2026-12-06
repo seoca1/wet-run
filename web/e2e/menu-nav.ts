@@ -222,15 +222,17 @@ export async function openMissionSelect(page: Page): Promise<void> {
 }
 
 /** Take the fixer's advance while a between-leg prep owns the screen
- *  (ADR-0318 (a)). Legs 2 and 3 of a contract open with it, and it eats the
- *  keys a driver would otherwise spend on the board. */
+ *  (ADR-0318 (a)), then the intermission behind it (ADR-0366). Legs 2 and 3 of
+ *  a contract open with them, and they eat the keys a driver would otherwise
+ *  spend on the board. ENTER takes the default row on both — the advance, then
+ *  the next leg — so a driver never wanders into a dungeon dive by accident. */
 export async function clearContractPrep(page: Page): Promise<void> {
-  for (let i = 0; i < 3; i += 1) {
-    const onPrep = await page.evaluate(() => {
+  for (let i = 0; i < 4; i += 1) {
+    const screen = await page.evaluate(() => {
       const w = window as unknown as { wetrun?: { getScreen?(): string } };
-      return w.wetrun?.getScreen?.() === "contract_prep";
+      return w.wetrun?.getScreen?.();
     });
-    if (!onPrep) return;
+    if (screen !== "contract_prep" && screen !== "mission_intermission") return;
     await page.keyboard.press("Enter");
     await page.waitForTimeout(60);
   }

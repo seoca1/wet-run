@@ -56,6 +56,7 @@ import {
 } from "../core/state/wallet";
 import { mergeDroppedEquipment, writeOwnedIds } from "../core/state/owned_equipment";
 import { createDungeonCrawlerFromMission } from "../core/dungeon/dungeon_crawler";
+import { dungeonRunStats } from "../core/dungeon/dungeon_run_stats";
 import {
   clear as clearSlot,
   getSaveMeta,
@@ -246,7 +247,13 @@ export function startInRunCrawl(host: RunLifecycleHost): void {
   const mission = host.state?.mission ?? null;
   // A shallow copy: the crawler's confirm/cancel write `mission.runPhase`, and
   // the run's mission object is the catalog singleton shared by the contract.
-  host.dungeonCrawler = createDungeonCrawlerFromMission(mission ? { ...mission } : null);
+  // ADR-0370: hand the crawl a read-only snapshot of the run's defense + hand
+  // so the portrait HUD can show them. The crawler never mutates them.
+  host.dungeonCrawler = createDungeonCrawlerFromMission(
+    mission ? { ...mission } : null,
+    undefined,
+    dungeonRunStats(host.state),
+  );
   host.crawlInRun = true;
   host.screen = "dungeon";
   host.draw();

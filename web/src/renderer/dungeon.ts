@@ -360,14 +360,17 @@ export function renderDungeonUi(
 
   if (options.follow === true) {
     // ADR-0367: the layered view's HUD layer is a wide band under the map, so
-    // the stats stack there instead of in a side column. The crawler's own
-    // numbers only — it has no armor and no card hand to show.
+    // the stats stack there instead of in a side column. ADR-0370 adds the
+    // run's own defense + hand here, but only when a live run was injected —
+    // a standalone crawl shows exactly the lines it did before.
     lines.push("PLAY LAYER");
     lines.push(`HP: ${stats.hp}/${stats.maxHp}`);
     lines.push(`ALM: ${stats.alarm}%`);
     lines.push(
       `LVL: ${String(stats.level).padStart(2, "0")}  TRN: ${String(stats.turnCount).padStart(4, "0")}`,
     );
+    const run = crawler.getRunStats();
+    if (run !== null) lines.push(`DEF: ${run.defense}  HAND: ${run.hand}`);
     const stairs = stairsLine(crawler);
     if (stairs !== null) lines.push(stairs);
     lines.push("←↑↓→: move | ENTER: confirm | ESC: back");

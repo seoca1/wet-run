@@ -15,8 +15,17 @@ import type { Observation } from "./projection";
  * overlays are excluded. JSON.stringify of a fixed-order array is the
  * comparison key, so two projections with the same meaning always agree. */
 export function semanticSignature(obs: Observation): string {
+  // The crawl moves the signature through its own position/depth/HP — without
+  // this, every dungeon key looked dead (ADR-0371 stage 2a).
+  const d = obs.dungeon;
+  const dungeon =
+    d === null
+      ? null
+      : [obs.screen, d.pos.x, d.pos.y, d.level, d.hp, d.maxHp, d.alarm, d.turn, d.over];
+  // The mission list's cursor is a real move on the mission-select screen.
+  const ms = obs.missionSelect ? [obs.missionSelect.selected] : null;
+  if (obs.state === null) return JSON.stringify([obs.screen, null, dungeon, ms]);
   const st = obs.state;
-  if (st === null) return JSON.stringify([obs.screen, null]);
   return JSON.stringify([
     obs.screen,
     st.runPhase,
@@ -40,6 +49,8 @@ export function semanticSignature(obs: Observation): string {
     st.grade,
     st.missionId,
     st.ending,
+    dungeon,
+    ms,
   ]);
 }
 

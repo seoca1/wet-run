@@ -2,12 +2,16 @@
 import { describe, it, expect } from "vitest";
 import {
   Brain,
+  dungeonKey,
+  lowestGradeIndex,
+  missionSelectKey,
   firstHop,
   nearestEncounter,
   policyKey,
+  stepToward,
   STALL_THRESHOLD,
 } from "../scripts/gamer/brain";
-import { contextKey } from "../scripts/gamer/projection";
+import { contextKey, type DungeonProjection } from "../scripts/gamer/projection";
 import { makeState, obsWith, preRun } from "./gamer_fixtures";
 
 describe("policy keys", () => {
@@ -81,8 +85,7 @@ describe("board helpers", () => {
   });
 });
 
-describe("the brain", () => {
-  it("learns which keys move state in a context", () => {
+describe("the brain", () => {  it("learns which keys move state in a context", () => {
     const brain = new Brain();
     const before = preRun("menu");
     brain.record(before, ["Enter"], true);
@@ -117,5 +120,94 @@ describe("the brain", () => {
     brain.record(before, ["Escape"], false);
     // "ArrowUp" has never been tried, so explore lands on it.
     expect(brain.choose(before, STALL_THRESHOLD).keys).toEqual(["ArrowUp"]);
+  });
+});
+
+describe("the dungeon crawl", () => {
+  const OPEN = ["#####", "#...#", "#...#", "#...#", "#####"];
+  // Blocks only (1,2): the path detours right, down, down, left.
+  const WALL = ["#####", "#...#", "##..#", "#...#", "#####"];
+  const snap = (over: Partial<DungeonProjection> = {}): DungeonProjection => ({
+    pos: { x: 1, y: 1 },
+    level: 0,
+    hp: 30,
+    maxHp: 30,
+    alarm: 0,
+    turn: 0,
+    over: false,
+    stairsDown: { x: 1, y: 3 },
+    walkable: OPEN,
+    ...over,
+  });
+
+  it("walks straight toward the down-stairs", () => {
+    expect(dungeonKey(snap())).toBe("ArrowDown");
+  });
+
+  it("routes around a wall to reach the stairs", () => {
+    const d = snap({ walkable: WALL });
+    // (1,2) is a wall, so the first step is right, not down.
+    expect(stepToward(d, d.stairsDown!)).toBe("ArrowRight");
+  });
+
+  it("leaves once it has descended enough, or the body is low, or the budget is spent", () => {
+    expect(dungeonKey(snap({ level: 2 }))).toBe("Escape");
+    expect(dungeonKey(snap({ hp: 10 }))).toBe("Escape");
+    expect(dungeonKey(snap({ turn: 999 }))).toBe("Escape");
+    expect(dungeonKey(snap({ over: true }))).toBe("Escape");
+  });
+
+  it("leaves when the level has no down-stairs", () => {
+    expect(dungeonKey(snap({ stairsDown: null }))).toBe("Escape");
+  });
+
+  it("the policy hands the crawl to the dungeon key", () => {
+    const obs = { ...obsWith({}, "dungeon"), dungeon: snap() };
+    expect(policyKey(obs)).toBe("ArrowDown");
+  });
+});
+
+describe("between-leg screens", () => {
+  it("takes the advance and the next leg", () => {
+    expect(policyKey(obsWith({}, "contract_prep"))).toBe("Enter");
+    expect(policyKey(obsWith({}, "mission_intermission"))).toBe("Enter");
+  });
+});
+
+describe("mission select", () => {
+  it("picks the lowest-grade row, not row 0", () => {
+    expect(lowestGradeIndex([5, 4, 5, 2, 2, 5])).toBe(3);
+    expect(lowestGradeIndex([1, 2])).toBe(0);
+    expect(lowestGradeIndex([])).toBe(0);
+  });
+
+  it("walks the cursor to it, then confirms", () => {
+    const ms = { selected: 0, grades: [5, 4, 2, 3] };
+    expect(missionSelectKey(ms)).toBe("ArrowDown"); // 0 -> 2
+    expect(missionSelectKey({ selected: 2, grades: ms.grades })).toBe("Enter");
+    expect(missionSelectKey({ selected: 3, grades: ms.grades })).toBe("ArrowUp");
+  });
+
+  it("the policy uses the projection on the mission list", () => {
+    const obs = { ...preRun("mission_select"), missionSelect: { selected: 0, grades: [5, 2] } };
+    expect(policyKey(obs)).toBe("ArrowDown");
+  });
+});
+
+describe("loot", () => {
+  it("takes a reward, then confirms instead of re-pressing the slot", () => {
+    expect(policyKey(obsWith({ runPhase: "loot", taken: null }))).toBe("1");
+    expect(policyKey(obsWith({ runPhase: "loot", taken: "scan" }))).toBe("Enter");
+  });
+
+  it("confirms when the game says press ENTER (an empty offer)", () => {
+    expect(
+      policyKey(obsWith({ runPhase: "loot", taken: null, msg: "Hand empty — press ENTER to finish" })),
+    ).toBe("Enter");
+    expect(
+      policyKey(
+        obsWith({ runPhase: "loot", taken: null, msg: "No new programs left — press ENTER to continue" }),
+      ),
+    ).toBe("Enter");
   });
 });

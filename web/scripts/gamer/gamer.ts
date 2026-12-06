@@ -22,19 +22,16 @@ import { analyzeFile, renderCsvs, renderMarkdown } from "./analyze";
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
 /** Where a run ended, from the last frame it produced. */
-function runResult(
-  obs: Observation,
-  steps: number,
-  maxSteps: number,
-  finalStallStreak: number,
-): RunResult {
+function runResult(obs: Observation, finalStallStreak: number): RunResult {
   const st = obs.state;
   if (st?.runPhase === "dead") return "death";
+  // The ending screen hands off to `between_contract` on the next key; the run
+  // is over once that screen is shown (a full contract finished).
+  if (obs.screen === "between_contract") return "clear";
   if (st?.runPhase === "ending") return "clear";
   // A live run whose keys stopped moving anything is a soft-lock (e.g. the
   // title showing while a run is still loaded and ignoring input).
   if (finalStallStreak >= STALL_THRESHOLD) return st !== null ? "softlock" : "stall";
-  if (steps >= maxSteps) return "timeout";
   return "timeout";
 }
 
@@ -147,7 +144,10 @@ async function main(): Promise<void> {
         await showViewer(obs, step + 1, decision.keys, stallStreak, decision.reason);
         if (args.delayMs > 0) await sleep(args.delayMs);
         const st = obs.state;
-        if (st?.runPhase === "ending" || st?.runPhase === "dead") break;
+        if (st?.runPhase === "dead") break;
+        // The ending screen does not end the run by itself: one more key shows
+        // `between_contract`. Walk it, then stop — the run really is over.
+        if (obs.screen === "between_contract") break;
         // Back at the title mid-loop means the run is over (death → menu, etc.).
         if (obs.state === null && obs.screen === "menu" && step > 2) break;
         // Do not burn the whole budget on a frozen screen: the brain tried to
@@ -155,7 +155,7 @@ async function main(): Promise<void> {
         if (stallStreak >= STALL_THRESHOLD * 2) break;
       }
 
-      const result = runResult(obs, step + 1, args.maxSteps, stallStreak);
+      const result = runResult(obs, stallStreak);
       logger.summary({
         run_id: runId,
         seed,

@@ -17,7 +17,13 @@
  * When the last `STALL_THRESHOLD` steps changed nothing the brain stops trusting
  * the policy and explores — a frozen fight or a dead key is escaped, not endured.
  */
-import { contextKey, type Observation, type StateProjection } from "./projection";
+import {
+  contextKey,
+  type DungeonProjection,
+  type MissionSelectProjection,
+  type Observation,
+  type StateProjection,
+} from "./projection";
 
 /** Every key the game's `KEYBOARD_MAPPING` accepts that the gamer may press. */
 export const GAMER_KEYS = [
@@ -38,6 +44,78 @@ export type GamerKey = (typeof GAMER_KEYS)[number];
 
 /** Consecutive no-change steps before the brain abandons the policy. */
 export const STALL_THRESHOLD = 12;
+
+/** The crawl is an optional dive (ADR-0359): descend this many levels for the
+ *  per-floor yield (ADR-0358/0360), then leave and get on with the mission. */
+export const CRAWL_DEPTH_TARGET = 2;
+/** Do not linger in the crawl past this many turns. */
+export const CRAWL_TURN_BUDGET = 90;
+
+/** The four movement keys, in the order the gamer tries them. */
+const MOVE_KEYS: ReadonlyArray<{ key: GamerKey; dx: number; dy: number }> = [
+  { key: "ArrowUp", dx: 0, dy: -1 },
+  { key: "ArrowDown", dx: 0, dy: 1 },
+  { key: "ArrowLeft", dx: -1, dy: 0 },
+  { key: "ArrowRight", dx: 1, dy: 0 },
+];
+
+function walkableAt(d: DungeonProjection, x: number, y: number): boolean {
+  const row = d.walkable[y];
+  return row !== undefined && row[x] === ".";
+}
+
+/** The key for the first step of a shortest path from the player to `to`, or
+ *  null when no path exists. Pure BFS over the projected walkable grid. */
+export function stepToward(d: DungeonProjection, to: { x: number; y: number }): GamerKey | null {
+  const { x: sx, y: sy } = d.pos;
+  if (sx === to.x && sy === to.y) return null;
+  const start = `${sx},${sy}`;
+  const goal = `${to.x},${to.y}`;
+  const prev = new Map<string, string>();
+  const seen = new Set<string>([start]);
+  const queue: Array<{ x: number; y: number }> = [{ x: sx, y: sy }];
+  while (queue.length > 0) {
+    const at = queue.shift() as { x: number; y: number };
+    for (const dir of MOVE_KEYS) {
+      const nx = at.x + dir.dx;
+      const ny = at.y + dir.dy;
+      const k = `${nx},${ny}`;
+      if (seen.has(k) || !walkableAt(d, nx, ny)) continue;
+      seen.add(k);
+      prev.set(k, `${at.x},${at.y}`);
+      if (k === goal) {
+        let cur = k;
+        while (prev.get(cur) !== start) {
+          const p = prev.get(cur);
+          if (p === undefined) return null;
+          cur = p;
+        }
+        const [fx, fy] = cur.split(",").map(Number) as [number, number];
+        const hit = MOVE_KEYS.find((m) => m.dx === fx - sx && m.dy === fy - sy);
+        return hit?.key ?? null;
+      }
+      queue.push({ x: nx, y: ny });
+    }
+  }
+  return null;
+}
+
+/** One step in the crawl: walk to the down-stairs (stepping on them descends),
+ *  or leave with ESC once the dive has paid enough or the body is low. */
+export function dungeonKey(d: DungeonProjection | null): GamerKey {
+  if (d === null) return "Enter";
+  if (d.over) return "Escape";
+  if (
+    d.level >= CRAWL_DEPTH_TARGET ||
+    d.hp <= d.maxHp * 0.5 ||
+    d.turn >= CRAWL_TURN_BUDGET
+  ) {
+    return "Escape";
+  }
+  const stairs = d.stairsDown;
+  if (stairs === null) return "Escape";
+  return stepToward(d, stairs) ?? "Escape";
+}
 
 export interface EffectRow {
   tried: number;
@@ -121,15 +199,40 @@ export function firstHop(st: StateProjection, from: number, to: number): number 
   return null;
 }
 
+/** The row a plausible player launches: the lowest grade on offer (ties go to
+ *  the first), so the opening deck fights something it can beat. Row 0 is the
+ *  hardest mission in the catalog (a T5), which a novice deck loses to. */
+export function lowestGradeIndex(grades: readonly number[]): number {
+  let best = 0;
+  for (let i = 1; i < grades.length; i += 1) {
+    if ((grades[i] ?? 0) < (grades[best] ?? 0)) best = i;
+  }
+  return best;
+}
+
+/** One step toward the lowest-grade mission row. */
+export function missionSelectKey(ms: MissionSelectProjection): GamerKey {
+  const target = lowestGradeIndex(ms.grades);
+  if (ms.selected === target) return "Enter";
+  return target > ms.selected ? "ArrowDown" : "ArrowUp";
+}
+
 /** The strongest affordable hand slot (1-based), or null. COST cap mirrors the
- *  real limit (`COST_LIMIT` in `play_policy.ts`). */
-function strongestSlot(st: StateProjection): string | null {
+ *  real limit (`COST_LIMIT` in `play_policy.ts`). */function strongestSlot(st: StateProjection): string | null {
   const affordable = st.deck
     .map((p, i) => ({ p, slot: i + 1 }))
     .filter(({ p }) => st.alarm + p.cost <= 100)
     .sort((a, b) => b.p.tier - a.p.tier || a.p.cost - b.p.cost);
   const best = affordable[0];
   return best && best.slot <= 9 ? String(best.slot) : null;
+}
+
+/** One step on the loot screen. The game itself says "press ENTER" whenever
+ *  proceeding is the only move left (a card was taken, the offer is empty, or
+ *  one was already taken); take the offered card only while it does not. Before
+ *  this the brain pressed "1" forever on an empty offer and stalled. */
+export function lootKey(st: StateProjection): GamerKey {
+  return st.taken !== null || /press ENTER/i.test(st.msg) ? "Enter" : "1";
 }
 
 /** The plausible-player key for this context, or null when the policy has no
@@ -140,6 +243,10 @@ export function policyKey(obs: Observation): GamerKey | null {
   if (obs.ui.beat || obs.ui.runIntro || obs.ui.coldOpen !== null) return "Enter";
   const st = obs.state;
   if (st === null) {
+    // Pick a beatable mission rather than row 0 (the catalog's hardest).
+    if (obs.screen === "mission_select" && obs.missionSelect) {
+      return missionSelectKey(obs.missionSelect);
+    }
     switch (obs.screen) {
       case "menu":
       case "jockey_select":
@@ -157,12 +264,13 @@ export function policyKey(obs: Observation): GamerKey | null {
         return null;
     }
   }
-  // The crawler's own state is not projected (stage 1: the run state is frozen
-  // behind the dive), so the dungeon is explored blind — the stall escape sweeps
-  // the movement keys. Returning null hands it to novelty/explore.
-  if (obs.screen === "dungeon") return null;
+  // The crawl now has a projection: walk its stairs, and leave to get on with
+  // the mission (stage 2a). Before this it fell through to blind exploration.
+  if (obs.screen === "dungeon") return dungeonKey(obs.dungeon);
+  // The between-leg screens own the run's input — take the advance / next leg.
+  if (obs.screen === "contract_prep" || obs.screen === "mission_intermission") return "Enter";
   if (st.runPhase === "ending" || st.runPhase === "dead") return "Enter";
-  if (st.runPhase === "loot") return "1";
+  if (st.runPhase === "loot") return lootKey(st);
   // The board is `runPhase "matrix"` (with `phase "approach"` until a node is
   // entered). Move on the board; do not just Enter — the opening node usually
   // has no ICE, so Enter alone refuses ("No ICE here — move to a node with ICE")

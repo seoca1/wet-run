@@ -13,12 +13,15 @@
  *
  * RESOLVER-LEVEL IS NOT PLAYER-VISIBLE. `resolveEnding` is called from one
  * place — `applyTerminalLoot`, on contract completion — so in play only
- * `liberation` and `control` reach the screen; death goes to the flatline
- * screen instead (ADR-0263). 21 of the 32 endings are therefore unreachable,
- * and each one carries an `UNREACHABLE (...)` comment naming why. See
- * `docs/design/ending-reachability-2026-11-26.md` before wiring any of them.
- * `tests/design_conformance.test.ts` keeps the faction gap as an `it.fails`
- * tripwire: it flips the day someone declares a faction.
+ * `liberation` and `control` reach the screen; death resolves through the same
+ * gate 3 (hpPct <= 0) but until 2026-12-06 was shown as the flatline screen
+ * instead (ADR-0263). Since the ADR-0263 amendment, a death RESOLVES AND SHOWS
+ * the arc's sacrifice ending, so the sacrifice category is reachable; the
+ * remaining 17 endings are unreachable, each carrying an `UNREACHABLE (...)`
+ * comment naming why. See `docs/design/ending-reachability-2026-11-26.md`
+ * before wiring any of them. `tests/design_conformance.test.ts` keeps the
+ * faction gap as an `it.fails` tripwire: it flips the day someone declares a
+ * faction.
  *
  * ADR-0314: the control branch used to require hp > 75% as well. Measured on
  * 2330 endings, credits > 5000 and hp > 75% never co-occurred (260 and 419
@@ -85,7 +88,7 @@ const ENDING_DATA = [
     descriptionEn: "The Finn noticed you. That's not always good.",
     descriptionKo: "핀이 눈여겨보았다. 그게 항상 좋은 것만은 아니다.",
   },
-  // UNREACHABLE (sacrifice): death shows the flatline screen and returns to the title — no ending screen (ADR-0263)
+  // REACHABLE (sacrifice, ADR-0263 amendment 2026-12-06): a death now shows this ending
   {
     id: "arc1_cheap_death",
     arc: 1,
@@ -114,7 +117,7 @@ const ENDING_DATA = [
     descriptionEn: "The first wall fell. More await.",
     descriptionKo: "첫 번째 벽이 무너졌다. 더 많은 벽이 기다린다.",
   },
-  // UNREACHABLE (sacrifice): death shows the flatline screen and returns to the title — no ending screen (ADR-0263)
+  // REACHABLE (sacrifice, ADR-0263 amendment 2026-12-06): a death now shows this ending
   {
     id: "arc1_flatlined",
     arc: 1,
@@ -172,7 +175,7 @@ const ENDING_DATA = [
     descriptionEn: "Dixie trusts you. That means something.",
     descriptionKo: "딕시가 신뢰한다. 그것은 무언가를 의미한다.",
   },
-  // UNREACHABLE (sacrifice): death shows the flatline screen and returns to the title — no ending screen (ADR-0263)
+  // REACHABLE (sacrifice, ADR-0263 amendment 2026-12-06): a death now shows this ending
   {
     id: "arc2_flatlined_deep",
     arc: 2,
@@ -241,7 +244,7 @@ const ENDING_DATA = [
     descriptionEn: "Freedom is worth any price. You're proving it.",
     descriptionKo: "자유는 어떤 대가라도 치를 가치가 있다. 증명하고 있다.",
   },
-  // UNREACHABLE (sacrifice): death shows the flatline screen and returns to the title — no ending screen (ADR-0263)
+  // REACHABLE (sacrifice, ADR-0263 amendment 2026-12-06): a death now shows this ending
   {
     id: "arc3_sacrifice_play",
     arc: 3,
@@ -341,7 +344,7 @@ const ENDING_DATA = [
     descriptionEn: "The Sprawl is different now. You made it so.",
     descriptionKo: "스프롤이 달라졌다. 네가 그렇게 만들었다.",
   },
-  // UNREACHABLE (sacrifice): death shows the flatline screen and returns to the title — no ending screen (ADR-0263)
+  // REACHABLE (sacrifice, ADR-0263 amendment 2026-12-06): a death now shows this ending
   {
     id: "arc5_last_jockey",
     arc: 5,

@@ -715,7 +715,7 @@ class Game {
     }
     // Tier 5: matrix / loot / ending screens render with a real GameState
     // but their UI is non-combat. Route by runPhase.
-    if (this.state !== null && ["matrix", "ending", "loot"].includes(this.state.runPhase)) {
+    if (this.state !== null && ["matrix", "ending", "loot", "dead"].includes(this.state.runPhase)) {
       // ADR-0252: a committed move, a won fight and the ending are saved
       // (or retire the slot) like combat frames are.
       if (persist) autosaveRun(this);

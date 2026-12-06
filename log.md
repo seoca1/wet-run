@@ -4818,3 +4818,12 @@ HP 만으로는 매끄러운 gradient 불가 (transition band ~117±1). gradient
 - **역할**: 덱 = 33 프로그램·손패 5 고정 → **교체 축**(질, 유한). 장비 = 18 아이템 T0–6·6 슬롯·직접 스탯(defense/hp/shield/저항/AP) → **누적 축**.
 - **성장 여지**: 덱은 파이트 보상으로 교체(확장 불가). 장비는 크래프팅/드랍으로 T0→T6 누적 → 위 스윙이 장비 쪽.
 - 러틴 생략(디스패치 지시). typecheck 0 · lint 0 error.
+
+## [2026-12-06] feat(ui) | sacrifice 엔딩 — 사망이 엔딩 화면을 만난다 (ADR-0263 amendment)
+
+- **계기**: 오케스트레이션 디스패치(오너 확정). 기존: 사망 → FLATLINE 화면 → 타이틀(엔딩 resolver 미호출). 변경: **사망이 arc의 sacrifice 엔딩을 resolve해 엔딩 화면으로 표시**.
+- **구현**:
+  - `state_actions_combat.ts` 사망 2경로(전투 jack_out, FLATLINE)에서 `endingChoice = sacrificeEndingId(state)` — resolver gate 3(hp≤0)를 그대로 호출. arc에 sacrifice 엔딩이 없으면(arc 4) 카탈로그의 sacrifice로 폴백(사망이 "liberation"으로 읽히지 않게).
+  - `run_screen.ts` `case "dead"` → `renderEndingScreen(endingChoice)` 재사용. `main.ts` 런 렌더 분기에 `"dead"` 추가.
+  - resolver의 게이트 순서·폴백은 **불변**. 이제-부정확한 `UNREACHABLE (sacrifice)` 주석 5건 + 헤더 노트 갱신.
+- **검증**: 신규 `tests/sacrifice_ending.test.ts`(4) — 사망 state가 sacrifice를 세팅, 렌더가 그 이름을 표시, gate 순서 불변(hp0이 완주·부를 이김), liberation/control 경로 유지. vitest **250 files / 4566 tests** · typecheck 0 · lint 0 error.

@@ -33,6 +33,7 @@ import { endedStatuses, statusEventLines } from "../status";
 import { iceDmgBonusPctForGrade, missionGradeOf } from "./ice_scaling";
 import { isMutatorActive, type MutableRunState } from "../state/run_mutators";
 import { createDeceasedJockey, generateDeathSummary } from "../state/death_cycle";
+import { ENDINGS, resolveEnding, type ArcId } from "./ending_resolver";
 import {
   COMBAT_LOG_CAP,
   import_vfx_deterministic,
@@ -111,6 +112,7 @@ export function applyCombatAction(state: GameState, action: GameAction): GameSta
       ...state,
       runPhase: "dead",
       phase: "defeat",
+      endingChoice: sacrificeEndingId(state),
       message: "Jacked out — mission failed",
     };
   }
@@ -419,6 +421,7 @@ function resolvePlayerDeath(
     ...state,
     runPhase: "dead",
     phase: "defeat",
+    endingChoice: sacrificeEndingId(state),
     message: "FLATLINE",
     player: { ...state.player, hp: 0 },
     lastDeathSummary: summary,
@@ -677,4 +680,29 @@ function processEnemyTurns(state: GameState): GameState {
         ? [...state.vfxInstances, ...enemyTurnVfx, ...bossPhaseVfx]
         : state.vfxInstances,
   };
+}
+
+/** ADR-0263 amendment (2026-12-06): a death is shown as the arc's SACRIFICE
+ *  ending rather than a bare FLATLINE.
+ *
+ *  This is gate 3 of `resolveEnding` (`hpPct <= 0`) called with hp 0, so it
+ *  returns the arc's sacrifice ending. The gate ORDER in the resolver is
+ *  unchanged — only the death screen now renders an ending. Weaponless of the
+ *  run's other context: every death resolves to the sacrifice branch. */
+function sacrificeEndingId(state: GameState): GameState["endingChoice"] {
+  const inArc = resolveEnding({
+    arc: ((state.mission.arc as ArcId) || 1) as ArcId,
+    hp: 0,
+    maxHp: state.player.maxHp,
+    credits: state.player.credits,
+    missionsCompleted: state.campaign ? state.campaign.completed : 0,
+    totalDeaths: state.totalDeaths + 1,
+    factionScores: state.factionScores,
+    choices: [],
+  });
+  if (inArc.category === "sacrifice") return inArc.id;
+  // Arc 4 declares no sacrifice ending, so gate 3 falls back to the arc's first
+  // ending (liberation). A death must still read as a sacrifice, so pick one
+  // from the catalog rather than showing "you freed the AIs" on a flatline.
+  return ENDINGS.find((e) => e.category === "sacrifice")?.id ?? inArc.id;
 }

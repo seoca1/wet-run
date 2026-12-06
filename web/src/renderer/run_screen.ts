@@ -143,6 +143,27 @@ export function renderRunScreen(
         // and must say what it means).
         hud: ["ENDING", "", endingArcLabel(state.endingChoice)],
       };
+    case "dead":
+      // ADR-0263 amendment (2026-12-06): a death shows the arc's SACRIFICE
+      // ending (gate 3, hpPct <= 0), not a bare FLATLINE. Same screen as the
+      // ending; ENTER/ESC returns to the title via `applyDeathAction`.
+      return {
+        grid: renderEndingScreen(
+          state.endingChoice,
+          layout.cols,
+          layout.rows,
+          {
+            mission: state.mission.title,
+            jockey: jockeyHandle(state.jockeyId),
+            hp: state.player.hp,
+            maxHp: state.player.maxHp,
+            credits: state.player.credits,
+            turns: state.turnCount,
+          },
+          narrative?.signoff ?? null,
+        ),
+        hud: ["SACRIFICE", "", endingArcLabel(state.endingChoice)],
+      };
     case "loot": {
       const creditsMatch = state.message.match(/\+(\d[\d,]*)\s+credits/);
       const lootMatch = state.message.match(/Loot:\s*(.+)$/);

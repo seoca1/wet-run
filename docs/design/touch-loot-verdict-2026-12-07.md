@@ -53,3 +53,56 @@ loot 행은 `main.ts` 에서 `updateProgramRow(rewardAffordances(state), (i) => 
 - 프로브 loot#1 에서 `TAP A` 가 한 번 변화를 못 냈다(같은 조건의 loot#2·#4 에서는 작동). 터치 탭의
   단발성 실패로 보이며, 재현·원인 규명은 하지 않았다. 게임 경로 판정에는 영향이 없다(Enter/A 경로 존재).
 - 실제 **모바일 브라우저**(iOS/Android)가 아니라 Playwright 의 `hasTouch` 컨텍스트다.
+
+---
+
+## 부록 — A 버튼 단발 탭 실패 판정 (2026-12-07, 브랜치 `wetrun/touch-a-tap-probe`)
+
+위 "확인하지 못한 것"의 첫 항목(loot#1 의 `TAP A` 단발 실패)을 닫는다.
+
+**판정: (A) — 게임 결함이 아니다. ADR-0317 3b 의 첫 승리 비트 카드가 첫 입력을 소비한 것이며,
+키보드와 터치에 **동일**하다.**
+
+### 증거 (393×851 · hasTouch, 시드 20261206·20261207)
+
+키보드로 loot 에 도달한 뒤, loot 마다 상태(`getBeatCard()` 포함)를 기록하고 A 를 순서대로 탭했다.
+
+| loot | BEFORE `beat` | 첫 입력 | 결과 |
+|---|---|---|---|
+| #1 (런의 첫 loot, 승리 직후) | **true** | `KEY Enter` | `beat` true→false, `runPhase` loot 유지 → **소비됨** |
+| #1 (이어서) | false | `TAP A` | **`runPhase` loot → matrix (진행)** |
+| #1 (다른 시드) | **true** | `TAP A` | `beat` true→false, loot 유지 → **소비됨** |
+| #1 (이어서) | false | `TAP A` | 진행 |
+| #2·#3 (beat 없음) | false | `TAP A` | 진행 |
+| (대조군) | false | `KEY Enter` | 진행 |
+
+- **첫 입력만** 소비되고 **두 번째 입력은 진행**한다 — 키(`Enter`)든 탭(`A`)이든 동일.
+- 소비 여부는 `beat` 플래그와 정확히 일치한다(소비 시 `beat` true→false).
+- 탭 지점은 `elementFromPoint` 로 **A 버튼 위**임을 확인했다(가림 아님).
+
+### 원인 (코드)
+
+`web/src/app/game_input.ts` 의 `handleGameAction` **최상단**이 비트 카드를 먼저 소비한다:
+
+```ts
+if (host.beatCard !== null) { host.beatCard = host.beatQueue.shift() ?? null; host.draw(); return; }
+```
+
+첫 승리에서 ADR-0317 3b 의 "first_victory" 비트 카드가 큐에 들어가고, 그 카드가 화면을 소유하며
+**첫 키/탭을 삼킨다**(설계: "a beat card owns the screen until a key"). 이는 의도된 가드다.
+
+### 실패율 표 (A 탭, 지연별)
+
+| 조건 | A 성공 |
+|---|---|
+| 첫 loot + 비트 카드 대기 중 (지연 0/100/300/600ms) | **0/1** (설계상 첫 입력 소비) |
+| 비트 카드 없는 loot (지연 0/100/300/600ms) | 전부 성공 |
+| **키보드 `Enter` 대조군** | 첫 loot 에서도 **동일하게 0/1** |
+
+→ **터치 특이 실패는 없다. 두 입력 경로가 동일하다.**
+
+### 결론
+
+- 게임 수정 없음(의도된 동작). 게이머도 이미 `ui.beat` 를 보고 Enter 를 누른다(`policyKey`) → 정체하지 않는다.
+- 이 "실패"는 조사 프로브가 비트 카드를 고려하지 않고 **한 번만** 눌렀기 때문에 생긴 관측이었다.
+- 게이머·ADR 기록: 이 문서 + ADR-0373 변경 이력.

@@ -4918,3 +4918,5 @@ HP 만으로는 매끄러운 gradient 불가 (transition band ~117±1). gradient
 [2026-12-07] feat | 외부 게이머 2b — 터치 입력(실제 tap·동일버튼 간격)·로그 input.kind·동등성 보고. 발견(수정 안 함): 터치 loot 선택 불가(handleProgramButton→resolveProgramSelection combat 전용) → 터치 softlock. D-pad 겹침은 입력 미차단.
 
 [2026-12-07] fix | 터치 loot 판정 — 게임 경로 있음(handleRewardButton), 게이머 한계. 수정: 투영 lootRowButtons + lootKey(행 0이면 확인). portrait between_contract 0/3 → 3/3. ADR-0373 발견 정정.
+
+[2026-12-07] docs | 터치 A 단발 탭 실패 판정 — (A) ADR-0317 첫 승리 비트 카드가 첫 입력 소비(키보드 Enter도 동일). 결함 아님, 게임 수정 없음. 근거 부록 추가.

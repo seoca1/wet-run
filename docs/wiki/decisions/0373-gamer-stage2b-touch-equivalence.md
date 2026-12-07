@@ -97,3 +97,8 @@ ADR-0371/0372(1단계·2a)는 **키보드 + desktop** 경로만 측정했다. 2b
   `UiProjection.lootRowButtons`(보상 행 버튼 수) + `lootKey`(행이 0이면 확인). 근거·프로브 표:
   `docs/design/touch-loot-verdict-2026-12-07.md`. 실측 portrait-touch `between_contract` **0/3 → 3/3**.
   게임 코드는 여전히 불변(이 정정에서도 바뀌지 않음).
+- 2026-12-07: **A 단발 탭 실패 항목 종료(결함 아님).** 프로브(393×851·hasTouch)에서 첫 loot 의 A 탭이
+  무효였던 것은 **ADR-0317 3b 의 첫 승리 비트 카드**가 첫 입력을 소비한 것이었다 —
+  `getBeatCard()` 가 `true` 인 프레임에서 **키보드 `Enter` 도 동일하게 소비**되고, 두 번째 입력부터
+  진행한다(터치 특이 아님). 의도된 가드이므로 수정 없음. 근거·실패율 표:
+  `docs/design/touch-loot-verdict-2026-12-07.md` §부록.

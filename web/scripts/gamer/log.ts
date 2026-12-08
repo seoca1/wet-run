@@ -20,7 +20,7 @@ export type InputKind = "key" | "touch";
 /** Where a decision came from. `policy` is the plausible-player base policy;
  * `novelty` is an untried key chosen for an unseen (screen, phase); `explore`
  * is the stall escape; `sweep` is the diagnostic all-keys pass. */
-export type DecisionSource = "policy" | "novelty" | "explore" | "sweep";
+export type DecisionSource = "policy" | "novelty" | "explore" | "sweep" | "llm";
 
 export const ANOMALY = Object.freeze({
   noChange: "no_change",

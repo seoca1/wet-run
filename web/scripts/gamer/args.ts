@@ -13,6 +13,15 @@ export const PORTRAIT: ViewportSpec = { name: "portrait-touch", width: 393, heig
  *  a run unfold instead of a 5-second blur. */
 export const DEFAULT_HEADED_DELAY_MS = 300;
 
+/** A requested mission grade: a named band or an absolute number (ADR-0374). */
+export type GradeSpec = number | "low" | "mid" | "high";
+
+export function parseGradeSpec(s: string): GradeSpec | null {
+  if (s === "low" || s === "mid" || s === "high") return s;
+  const n = Number(s);
+  return Number.isFinite(n) && n >= 1 ? n : null;
+}
+
 export interface GamerArgs {
   runs: number;
   seedBase: number;
@@ -28,6 +37,15 @@ export interface GamerArgs {
   /** Run the scenario on desktop with keys AND on portrait with touch, then
    *  report input equivalence (ADR-0373). */
   equivalence: boolean;
+  /** Fix the mission grade the brain launches (ADR-0374). Absent = lowest grade
+   *  (the 2a/2b behaviour). */
+  gradeSpec?: GradeSpec;
+  /** Run the grade x seed matrix and write `grade_matrix.md/csv` (ADR-0374). */
+  gradeMatrix: boolean;
+  /** Also write the measured baseline JSON here (matrix mode). */
+  writeBaseline?: string;
+  /** Compare the current matrix run against this baseline JSON. */
+  compare?: string;
 }
 
 export function parseArgs(argv: readonly string[]): GamerArgs {
@@ -35,6 +53,10 @@ export function parseArgs(argv: readonly string[]): GamerArgs {
   let delay: number | null = null;
   let inputKind: InputKind | null = null;
   let equivalence = false;
+  let gradeSpec: GradeSpec | undefined;
+  let gradeMatrix = false;
+  let writeBaseline: string | undefined;
+  let compare: string | undefined;
   const out: GamerArgs = {
     runs: 5,
     seedBase: 20_261_206,
@@ -46,6 +68,7 @@ export function parseArgs(argv: readonly string[]): GamerArgs {
     delayMs: 0,
     inputKind: "key",
     equivalence: false,
+    gradeMatrix: false,
   };
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
@@ -60,6 +83,10 @@ export function parseArgs(argv: readonly string[]): GamerArgs {
     else if (a === "--delay") delay = Number(next());
     else if (a === "--input") inputKind = next() === "touch" ? "touch" : "key";
     else if (a === "--equivalence") equivalence = true;
+    else if (a === "--grade") gradeSpec = parseGradeSpec(next()) ?? undefined;
+    else if (a === "--grade-matrix") gradeMatrix = true;
+    else if (a === "--write-baseline") writeBaseline = next();
+    else if (a === "--compare") compare = next();
   }
   if (!Number.isFinite(out.runs) || out.runs < 1) out.runs = 1;
   out.headless = headless;
@@ -70,5 +97,9 @@ export function parseArgs(argv: readonly string[]): GamerArgs {
   // A touch viewport drives the on-screen controls unless told otherwise.
   out.inputKind = inputKind ?? (out.viewport.name === "portrait-touch" ? "touch" : "key");
   out.equivalence = equivalence;
+  out.gradeSpec = gradeSpec;
+  out.gradeMatrix = gradeMatrix;
+  out.writeBaseline = writeBaseline;
+  out.compare = compare;
   return out;
 }

@@ -38,6 +38,8 @@ export interface RunAnalysis {
   readonly duration_ms: number;
   readonly final_screen: string;
   readonly final_context: string;
+  /** The mission grade the brain was pinned to (ADR-0374), or null. */
+  readonly grade: number | null;
   /** First step index at which each milestone was seen. */
   readonly milestones: Readonly<Record<string, number>>;
 }
@@ -91,7 +93,7 @@ function milestonesOf(obs: Observation): string[] {
 export function analyzeRecords(records: readonly LogRecord[]): Analysis {
   const stepsByRun = new Map<string, StepRecord[]>();
   const summaries = new Map<string, SummaryRecord>();
-  const starts = new Map<string, number>();
+  const starts = new Map<string, { seed: number; grade: number | null }>();
   for (const r of records) {
     if (r.kind === "step") {
       const list = stepsByRun.get(r.run_id) ?? [];
@@ -100,7 +102,7 @@ export function analyzeRecords(records: readonly LogRecord[]): Analysis {
     } else if (r.kind === "summary") {
       summaries.set(r.run_id, r);
     } else {
-      starts.set(r.run_id, r.seed);
+      starts.set(r.run_id, { seed: r.seed, grade: r.grade ?? null });
     }
   }
 
@@ -111,7 +113,8 @@ export function analyzeRecords(records: readonly LogRecord[]): Analysis {
   const stalls: StallRow[] = [];
 
   for (const [runId, steps] of stepsByRun) {
-    const seed = starts.get(runId) ?? -1;
+    const start = starts.get(runId);
+    const seed = start?.seed ?? -1;
     const milestoneFirst: Record<string, number> = {};
     const reached = new Set<string>();
     const changes: boolean[] = [];
@@ -167,6 +170,7 @@ export function analyzeRecords(records: readonly LogRecord[]): Analysis {
       duration_ms: summary?.duration_ms ?? 0,
       final_screen: summary?.final_screen ?? last?.after.screen ?? "?",
       final_context: last ? contextKey(last.after) : "?",
+      grade: start?.grade ?? null,
       milestones: milestoneFirst,
     });
   }
@@ -361,6 +365,170 @@ export function renderEquivalence(rows: readonly EquivalenceRow[]): string {
   for (const r of show) {
     out.push(
       `| ${r.context} | ${r.key} | ${r.keyChanged}/${r.keyTried} | ${r.touchChanged}/${r.touchTried} | ${r.agree ? "yes" : "NO"} |`,
+    );
+  }
+  out.push("");
+  return out.join("\n");
+}
+
+// ---- Grade matrix (ADR-0374) ----
+
+export interface GradeRow {
+  readonly grade: number | null;
+  readonly total: number;
+  readonly clear: number;
+  readonly death: number;
+  readonly timeout: number;
+  readonly softlock: number;
+  readonly stall: number;
+  readonly meanSteps: number;
+  /** Where each run ended (final context → count). */
+  readonly endContexts: Readonly<Record<string, number>>;
+  /** Stall intervals (>= 3 steps) summed over the grade's runs. */
+  readonly stalls: number;
+}
+
+/** Aggregate a session (run with `--grade-matrix`) by the pinned grade. */
+export function gradeMatrix(a: Analysis): GradeRow[] {
+  const byGrade = new Map<number | null, RunAnalysis[]>();
+  for (const r of a.runs) {
+    const list = byGrade.get(r.grade) ?? [];
+    list.push(r);
+    byGrade.set(r.grade, list);
+  }
+  const stallsPerRun = new Map<string, number>();
+  for (const s of a.stalls) stallsPerRun.set(s.run_id, (stallsPerRun.get(s.run_id) ?? 0) + 1);
+  const rows: GradeRow[] = [];
+  for (const [grade, list] of [...byGrade.entries()].sort((x, y) => (x[0] ?? -1) - (y[0] ?? -1))) {
+    const total = list.length;
+    const count = (result: string): number => list.filter((r) => r.result === result).length;
+    const ends: Record<string, number> = {};
+    for (const r of list) ends[r.final_context] = (ends[r.final_context] ?? 0) + 1;
+    rows.push({
+      grade,
+      total,
+      clear: count("clear"),
+      death: count("death"),
+      timeout: count("timeout"),
+      softlock: count("softlock"),
+      stall: count("stall"),
+      meanSteps: total === 0 ? 0 : Math.round(list.reduce((s, r) => s + r.steps, 0) / total),
+      endContexts: ends,
+      stalls: list.reduce((s, r) => s + (stallsPerRun.get(r.run_id) ?? 0), 0),
+    });
+  }
+  return rows;
+}
+
+export function renderGradeMatrix(rows: readonly GradeRow[], meta: string): string {
+  const out: string[] = ["# Gamer grade matrix (ADR-0374)", "", meta, ""];
+  out.push(
+    "| grade | runs | clear | death | timeout | softlock | stall | mean steps | stall intervals |",
+    "|---|---|---|---|---|---|---|---|---|",
+  );
+  for (const r of rows) {
+    out.push(
+      `| ${r.grade ?? "—"} | ${r.total} | ${r.clear} | ${r.death} | ${r.timeout} | ${r.softlock} | ${r.stall} | ${r.meanSteps} | ${r.stalls} |`,
+    );
+  }
+  out.push("", "## Where runs ended", "");
+  for (const r of rows) {
+    const ends = Object.entries(r.endContexts)
+      .sort((a, b) => b[1] - a[1])
+      .map(([c, n]) => `\`${c}\`×${n}`)
+      .join(", ");
+    out.push(`- **grade ${r.grade ?? "—"}**: ${ends || "—"}`);
+  }
+  out.push("");
+  return out.join("\n");
+}
+
+export function gradeMatrixCsv(rows: readonly GradeRow[]): string {
+  return csv(
+    ["grade", "runs", "clear", "death", "timeout", "softlock", "stall", "mean_steps", "stall_intervals"],
+    rows.map((r) => [r.grade ?? "", r.total, r.clear, r.death, r.timeout, r.softlock, r.stall, r.meanSteps, r.stalls]),
+  );
+}
+
+/** The committed baseline document (ADR-0374): the measured grade matrix. */
+export interface BaselineDoc {
+  readonly generated_at: string;
+  readonly note: string;
+  readonly seeds: readonly number[];
+  readonly grades: ReadonlyArray<{
+    grade: number | null;
+    total: number;
+    clear: number;
+    death: number;
+    timeout: number;
+    softlock: number;
+    stall: number;
+    mean_steps: number;
+    stall_intervals: number;
+  }>;
+}
+
+export function baselineDoc(rows: readonly GradeRow[], seeds: readonly number[]): BaselineDoc {
+  return {
+    generated_at: new Date().toISOString(),
+    note:
+      "Plausible-player policy (lowest grade by default) — NOT an optimal-play metric. " +
+      "Run with: npm run gamer -- --grade-matrix --runs 5. Not a gate. " +
+      "Outcomes (clear/death/…) are seed-deterministic — a repeat run matches; mean_steps " +
+      "can drift by ~10 because the run's COST rises on a wall clock (the idle alarm).",
+    seeds,
+    grades: rows.map((r) => ({
+      grade: r.grade,
+      total: r.total,
+      clear: r.clear,
+      death: r.death,
+      timeout: r.timeout,
+      softlock: r.softlock,
+      stall: r.stall,
+      mean_steps: r.meanSteps,
+      stall_intervals: r.stalls,
+    })),
+  };
+}
+
+export interface ComparisonRow {
+  readonly grade: number | null;
+  readonly baseClear: number;
+  readonly nowClear: number;
+  readonly clearDelta: number;
+  readonly baseSteps: number;
+  readonly nowSteps: number;
+  readonly stepsDelta: number;
+}
+
+export function compareBaseline(
+  current: readonly GradeRow[],
+  baseline: BaselineDoc,
+): ComparisonRow[] {
+  const byGrade = new Map<number | null, GradeRow>();
+  for (const r of current) byGrade.set(r.grade, r);
+  return baseline.grades.map((b) => {
+    const now = byGrade.get(b.grade);
+    return {
+      grade: b.grade,
+      baseClear: b.clear,
+      nowClear: now?.clear ?? 0,
+      clearDelta: (now?.clear ?? 0) - b.clear,
+      baseSteps: b.mean_steps,
+      nowSteps: now?.meanSteps ?? 0,
+      stepsDelta: (now?.meanSteps ?? 0) - b.mean_steps,
+    };
+  });
+}
+
+export function renderComparison(rows: readonly ComparisonRow[]): string {
+  const out: string[] = ["", "## Comparison vs baseline", ""];
+  out.push("| grade | clear (base → now) | Δ | mean steps (base → now) | Δ |", "|---|---|---|---|---|");
+  for (const r of rows) {
+    const cd = r.clearDelta === 0 ? "0" : `${r.clearDelta > 0 ? "+" : ""}${r.clearDelta}`;
+    const sd = r.stepsDelta === 0 ? "0" : `${r.stepsDelta > 0 ? "+" : ""}${r.stepsDelta}`;
+    out.push(
+      `| ${r.grade ?? "—"} | ${r.baseClear} → ${r.nowClear} | ${cd} | ${r.baseSteps} → ${r.nowSteps} | ${sd} |`,
     );
   }
   out.push("");

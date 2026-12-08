@@ -4922,3 +4922,4 @@ HP 만으로는 매끄러운 gradient 불가 (transition band ~117±1). gradient
 [2026-12-07] docs | 터치 A 단발 탭 실패 판정 — (A) ADR-0317 첫 승리 비트 카드가 첫 입력 소비(키보드 Enter도 동일). 결함 아님, 게임 수정 없음. 근거 부록 추가.
 
 [2026-12-08] feat | 외부 게이머 3a — 등급 매트릭스(--grade/--grade-matrix/--write-baseline/--compare). 실측 1–3 클리어·4–6 전멸·정체 0·결과 결정론. 기준선 커밋. 게이트 아님.
+[2026-12-08] chore | pre-commit 훅 버전 관리 + 포맷 검사 (scripts/githooks, 옵트인 install.sh, ADR-0375). 기존 빌드 산출물 차단 보존 + staged prettier. 테스트 4건.

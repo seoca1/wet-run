@@ -1,0 +1,88 @@
+#!/usr/bin/env bash
+# Version-controlled pre-commit hook (ADR-0375). This is the tracked copy; the
+# repository installs it **opt-in** with `scripts/githooks/install.sh`, which
+# points `core.hooksPath` here. Nothing sets that for you.
+#
+#   1. build-artifact guard  — preserved from the old `.git/hooks/pre-commit`
+#   2. prettier --check      — staged `web/src/**/*.{ts,tsx}` (CI 1c_format parity)
+#   3. tsc --noEmit          — only when WETRUN_HOOK_TSC=1
+#
+# Bypass once with: `git commit --no-verify`
+set -euo pipefail
+
+# --- 1. build artifacts --------------------------------------------------------
+# dist/, build/, site/ are gitignored, but this guards against `git add -A` or a
+# misconfigured .gitignore that lets them through.
+BLOCKED=("dist" "build" "site")
+BLOCKED_FILES=("*.map" "*.pyc" "__pycache__")
+
+staged=$(git diff --cached --name-only --diff-filter=ACM 2>/dev/null || true)
+
+if [[ -z "$staged" ]]; then
+  exit 0
+fi
+
+violations=()
+while IFS= read -r file; do
+  [[ -z "$file" ]] && continue
+  for dir in "${BLOCKED[@]}"; do
+    if [[ "$file" == "$dir"/* ]] || [[ "$file" == "$dir" ]]; then
+      violations+=("$file")
+    fi
+  done
+  for pat in "${BLOCKED_FILES[@]}"; do
+    if [[ "$file" == $pat ]]; then
+      violations+=("$file")
+    fi
+  done
+done <<< "$staged"
+
+if [[ ${#violations[@]} -gt 0 ]]; then
+  echo "❌ Pre-commit hook: build artifacts staged — refusing to commit:" >&2
+  for v in "${violations[@]}"; do
+    echo "   $v" >&2
+  done
+  echo "" >&2
+  echo "These are gitignored build outputs. Remove them from staging with:" >&2
+  echo "  git reset HEAD -- <file>..." >&2
+  exit 1
+fi
+
+# --- 2. prettier check on staged web/src TypeScript (CI parity) -----------------
+# `wet_run_verify.py` gate `1c_format` runs prettier over `src/**/*.{ts,tsx}`; a
+# merge once shipped unformatted files and turned it red. Check only what is
+# staged, with the project's own prettier.
+root="$(git rev-parse --show-toplevel)"
+ts_files=()
+while IFS= read -r file; do
+  if [[ -z "$file" ]]; then
+    continue
+  fi
+  case "$file" in
+    web/src/*.ts | web/src/*.tsx) ts_files+=("$file") ;;
+  esac
+done <<< "$staged"
+
+if [[ ${#ts_files[@]} -gt 0 ]]; then
+  prettier="$root/web/node_modules/.bin/prettier"
+  if [[ -x "$prettier" ]]; then
+    rel=()
+    for f in "${ts_files[@]}"; do rel+=("${f#web/}"); done
+    echo "pre-commit: prettier --check on ${#rel[@]} staged web/src file(s)…"
+    if ! ( cd "$root/web" && "$prettier" --check "${rel[@]}" ); then
+      echo "❌ Pre-commit hook: staged web/src files are not prettier-formatted." >&2
+      echo "   Fix with: cd web && npm run format   (or: git commit --no-verify)" >&2
+      exit 1
+    fi
+  else
+    echo "pre-commit: prettier not installed under web/node_modules — skipping format check" >&2
+  fi
+fi
+
+# --- 3. optional typecheck (slow) ---------------------------------------------
+if [[ "${WETRUN_HOOK_TSC:-0}" == "1" ]]; then
+  echo "pre-commit: tsc --noEmit (WETRUN_HOOK_TSC=1)…"
+  ( cd "$root/web" && npm run typecheck )
+fi
+
+exit 0

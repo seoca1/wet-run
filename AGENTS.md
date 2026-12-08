@@ -11,7 +11,7 @@
 | 디렉토리 | 에이전트의 역할 | 절대 규칙 |
 | --- | --- | --- |
 | `web/` | **활성 코드베이스** | TypeScript + Vite + Vitest. 모든 변경은 `web/` 에서. 명령은 `cd web && npm ...`. |
-| `docs/` | 자유롭게 편집, 사용자 검토 영역 | 디자인 / ADR / 세션 요약 보관. 하위: `docs/wiki/`(ADR·lore·world) · `docs/design/`(활성 스펙·증거) · `docs/testcases/` · `docs/sessions/`(세션 요약) · `docs/dashboard/` · `docs/playtest/`(수동 플레이 기록) · `docs/architecture/`(redirect-only) · `docs/diagnostics/`(도구 진단 기록). **`docs/wiki/decisions/` 가 web/ ADR 단일 canonical 위치** (291 ADRs, 0001–0374). `docs/architecture/` 는 redirect-only (README.md만 존재). `docs/design/` 가 활성 스펙, `docs/wiki/` 가 LLM Wiki 계층, `docs/dashboard/` 가 파생 소설·콘텐츠 HTML 단일 진실 공급원. |
+| `docs/` | 자유롭게 편집, 사용자 검토 영역 | 디자인 / ADR / 세션 요약 보관. 하위: `docs/wiki/`(ADR·lore·world) · `docs/design/`(활성 스펙·증거) · `docs/testcases/` · `docs/sessions/`(세션 요약) · `docs/dashboard/` · `docs/playtest/`(수동 플레이 기록) · `docs/architecture/`(redirect-only) · `docs/diagnostics/`(도구 진단 기록). **`docs/wiki/decisions/` 가 web/ ADR 단일 canonical 위치** (292 ADRs, 0001–0375). `docs/architecture/` 는 redirect-only (README.md만 존재). `docs/design/` 가 활성 스펙, `docs/wiki/` 가 LLM Wiki 계층, `docs/dashboard/` 가 파생 소설·콘텐츠 HTML 단일 진실 공급원. |
 | `data/` | **삭제됨 (2026-10-20)** | 이전 prototype/ 잔재 (sounds_test WAVs, jockeys/deceased.json). 모든 게임 데이터는 `web/src/data/*.json` 과 `web/public/sounds/` 에 존재. |
 | `scripts/` | 자유롭게 편집 | 보조 도구 (`scripts/tools/` — find_broken_links.py, import_briefings.py, README.md). |
 | 루트 메타 파일 | 신중히 수정 | README, AGENTS, log, ROADMAP, CHANGELOG, MIGRATION, VALIDATION_SCENARIO, mkdocs.yml |
@@ -188,6 +188,20 @@ python3 scripts/wet_run_verify.py --full   # (opencodework 루트에서) 게이�
 ```
 
 > **사전 알림 (2026-09-15 감사, 2026-09-19 해소)**: `tsc --noEmit`이 pristine HEAD에서 79개 strict-type 에러를 보고했음. 2026-09-19 세션에서 모두 해소 — 정확한 seed/grade 필드명 사용 (state.ts), 미커밋된 매트릭스 테스트 fallback 타입 좁히기 (matrix_ice_bug.test.ts), 그리고 데이터 경계의 런타임 검증 추가 (data_loaders.ts). 0개 에러.
+
+### Git 훅 (버전 관리 · 옵트인 — ADR-0375)
+
+포맷 안 된 파일이 커밋돼 검증기 `1c_format` 이 빨개진 적이 있다. 버전 관리되는 훅이
+`scripts/githooks/pre-commit` 에 있고 **옵트인**으로 설치한다 (설치 여부는 사용자 결정):
+
+```bash
+scripts/githooks/install.sh          # core.hooksPath → scripts/githooks
+scripts/githooks/install.sh --unset  # 되돌리기
+```
+
+훅은 ⑴ 빌드 산출물(`dist`/`build`/`site`, `*.map` 등) 차단 ⑵ staged 된
+`web/src/**/*.{ts,tsx}` 에 `prettier --check` (CI `1c_format` 범위와 동일) ⑶ `WETRUN_HOOK_TSC=1`
+일 때만 `tsc --noEmit` 을 한다. 한 번 우회는 `git commit --no-verify`.
 
 ### 디렉토리 구조 (현재 — `web/` 기반)
 

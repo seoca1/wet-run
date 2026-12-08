@@ -210,11 +210,32 @@ export function lowestGradeIndex(grades: readonly number[]): number {
   return best;
 }
 
-/** One step toward the lowest-grade mission row. */
-export function missionSelectKey(ms: MissionSelectProjection): GamerKey {
-  const target = lowestGradeIndex(ms.grades);
-  if (ms.selected === target) return "Enter";
-  return target > ms.selected ? "ArrowDown" : "ArrowUp";
+/** The row to launch for a target grade: the row whose grade is closest (ties
+ *  go to the first). Without a target this is the lowest grade (the default
+ *  plausible-player behaviour). ADR-0374 uses a target to hold the difficulty
+ *  steady so the matrix can compare grades. */
+export function pickGradeIndex(grades: readonly number[], target?: number): number {
+  if (target === undefined) return lowestGradeIndex(grades);
+  let best = 0;
+  let bestDist = Number.POSITIVE_INFINITY;
+  for (let i = 0; i < grades.length; i += 1) {
+    const d = Math.abs((grades[i] ?? 0) - target);
+    if (d < bestDist) {
+      bestDist = d;
+      best = i;
+    }
+  }
+  return best;
+}
+
+/** One step toward the mission row for the target grade (ADR-0374). */
+export function missionSelectKey(
+  ms: MissionSelectProjection,
+  target?: number,
+): GamerKey {
+  const idx = pickGradeIndex(ms.grades, target);
+  if (ms.selected === idx) return "Enter";
+  return idx > ms.selected ? "ArrowDown" : "ArrowUp";
 }
 
 /** The strongest affordable hand slot (1-based), or null. COST cap mirrors the
@@ -240,15 +261,16 @@ export function lootKey(st: StateProjection, rowButtons: number): GamerKey {
 
 /** The plausible-player key for this context, or null when the policy has no
  *  opinion (the caller then tries curiosity). */
-export function policyKey(obs: Observation): GamerKey | null {
+export function policyKey(obs: Observation, targetGrade?: number): GamerKey | null {
   // A card that owns the screen (a beat, the run intro, the cold-open) is
   // dismissed with any key; Enter is the neutral choice.
   if (obs.ui.beat || obs.ui.runIntro || obs.ui.coldOpen !== null) return "Enter";
   const st = obs.state;
   if (st === null) {
-    // Pick a beatable mission rather than row 0 (the catalog's hardest).
+    // Pick a beatable mission rather than row 0 (the catalog's hardest), or the
+    // row the caller fixed the difficulty to (ADR-0374).
     if (obs.screen === "mission_select" && obs.missionSelect) {
-      return missionSelectKey(obs.missionSelect);
+      return missionSelectKey(obs.missionSelect, targetGrade);
     }
     switch (obs.screen) {
       case "menu":
@@ -299,9 +321,12 @@ export function policyKey(obs: Observation): GamerKey | null {
 /** Input→effect table, learned live and persisted. */
 export class Brain {
   private effects: Record<string, Record<string, EffectRow>>;
+  /** The grade the mission pick is held to (ADR-0374), or undefined for lowest. */
+  private readonly targetGrade: number | undefined;
 
-  constructor(state?: PolicyState) {
+  constructor(state?: PolicyState, options: { targetGrade?: number } = {}) {
     this.effects = state?.effects ?? {};
+    this.targetGrade = options.targetGrade;
   }
 
   choose(obs: Observation, stallStreak: number): Decision {
@@ -313,7 +338,7 @@ export class Brain {
         source: "explore",
       };
     }
-    const policy = policyKey(obs);
+    const policy = policyKey(obs, this.targetGrade);
     if (policy !== null) {
       return { keys: [policy], reason: `policy ${ctx} → ${policy}`, source: "policy" };
     }

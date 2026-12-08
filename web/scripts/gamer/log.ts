@@ -37,6 +37,8 @@ export interface StartRecord {
   readonly viewport: ViewportSpec;
   readonly scenario: string;
   readonly started_at: string;
+  /** The mission grade the brain was pinned to (ADR-0374), or absent. */
+  readonly grade?: number;
 }
 
 export interface StepRecord {

@@ -15,7 +15,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
 import { GAMER_BASE_URL, GamerBridge, startPreview, stopPreview } from "./bridge";
-import { DESKTOP, PORTRAIT, parseArgs, type GamerArgs } from "./args";
+import { DESKTOP, PORTRAIT, parseArgs, type GamerArgs, type GradeSpec } from "./args";
 import { Brain, STALL_THRESHOLD, type PolicyState } from "./brain";
 import { createFileLogger, type InputKind, type RunResult } from "./log";
 import { changed } from "./stall";
@@ -23,10 +23,17 @@ import { contextKey, type Observation, type ViewportSpec } from "./projection";
 import { viewerText } from "./viewer";
 import {
   analyzeFile,
+  baselineDoc,
+  compareBaseline,
   compareSessions,
+  gradeMatrix,
+  gradeMatrixCsv,
+  renderComparison,
   renderCsvs,
   renderEquivalence,
+  renderGradeMatrix,
   renderMarkdown,
+  type BaselineDoc,
 } from "./analyze";
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
@@ -53,14 +60,55 @@ function loadPolicyState(file: string): PolicyState | undefined {
   }
 }
 
+/** One run in a session: a seed, and the grade the brain is pinned to (ADR-0374)
+ *  or null for the default (lowest). */
+interface SessionRun {
+  readonly id: string;
+  readonly seed: number;
+  readonly grade: number | null;
+}
+
 interface SessionOptions {
   readonly viewport: ViewportSpec;
   readonly kind: InputKind;
   readonly logPath: string;
   readonly policyPath: string;
+  readonly runs: readonly SessionRun[];
 }
 
-/** One session: N seeds on a given viewport + input path. */
+/** The distinct mission grades in the sprawl catalog (ADR-0374). */
+function sprawlGrades(webRoot: string): number[] {
+  try {
+    const raw = JSON.parse(readFileSync(resolve(webRoot, "src/data/missions.json"), "utf8")) as
+      | Array<Record<string, unknown>>
+      | Record<string, unknown>;
+    // The catalog is a `id -> mission` map; older fixtures used an array.
+    const list: Array<Record<string, unknown>> = Array.isArray(raw)
+      ? raw
+      : Object.values(raw).filter((v): v is Record<string, unknown> => typeof v === "object" && v !== null);
+    const set = new Set<number>();
+    for (const m of list) {
+      if ((m.source_universe ?? "sprawl") !== "sprawl") continue;
+      const g = (m.grade_max ?? m.grade) as unknown;
+      if (typeof g === "number" && Number.isFinite(g)) set.add(g);
+    }
+    return [...set].sort((a, b) => a - b);
+  } catch {
+    return [1, 2, 3, 4, 5];
+  }
+}
+
+/** Resolve `low|mid|high|N` against the available grades. The brain picks the
+ *  closest row, so an out-of-band N is fine. */
+function resolveGradeSpec(spec: GradeSpec, grades: readonly number[]): number {
+  if (typeof spec === "number") return spec;
+  if (grades.length === 0) return 1;
+  if (spec === "low") return grades[0] as number;
+  if (spec === "high") return grades[grades.length - 1] as number;
+  return grades[Math.floor((grades.length - 1) / 2)] as number;
+}
+
+/** One session: each run in `runs`, on a given viewport + input path. */
 async function runSession(
   bridge: GamerBridge,
   args: GamerArgs,
@@ -68,16 +116,19 @@ async function runSession(
 ): Promise<void> {
   const logger = createFileLogger(opts.logPath);
   try {
-    for (let i = 0; i < args.runs; i += 1) {
-      const seed = args.seedBase + i;
-      const runId = `run-${i}`;
-      const brain = new Brain(loadPolicyState(opts.policyPath));
+    for (const run of opts.runs) {
+      const { seed, id: runId } = run;
+      const brain = new Brain(
+        loadPolicyState(opts.policyPath),
+        run.grade === null ? undefined : { targetGrade: run.grade },
+      );
       logger.start({
         run_id: runId,
         seed,
         viewport: opts.viewport,
         scenario: "new_run_to_first_dungeon",
         started_at: new Date().toISOString(),
+        grade: run.grade ?? undefined,
       });
       const t0 = Date.now();
 
@@ -193,8 +244,18 @@ async function withBridge(
 async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
   const webRoot = process.cwd();
+  const repoRoot = resolve(webRoot, "..");
   const outDir = resolve(webRoot, args.outDir);
   mkdirSync(outDir, { recursive: true });
+
+  const grades = sprawlGrades(webRoot);
+  const resolvedGrade = args.gradeSpec === undefined ? null : resolveGradeSpec(args.gradeSpec, grades);
+  const seeds = Array.from({ length: args.runs }, (_, i) => args.seedBase + i);
+  const defaultRuns: SessionRun[] = seeds.map((seed, i) => ({
+    id: `run-${i}`,
+    seed,
+    grade: resolvedGrade,
+  }));
 
   if (args.build) {
     process.stdout.write("gamer: building…\n");
@@ -206,7 +267,51 @@ async function main(): Promise<void> {
   const preview = await startPreview(webRoot);
   let fatal: unknown = null;
   try {
-    if (args.equivalence) {
+    if (args.gradeMatrix) {
+      // Grade x seed. The brain is pinned to each grade in turn; the seeds are
+      // the same for every grade so a difference is the grade, not the dice.
+      const matrixRuns: SessionRun[] = grades.flatMap((g) =>
+        seeds.map((seed) => ({ id: `g${g}-s${seed}`, seed, grade: g })),
+      );
+      const logPath = resolve(outDir, "grade_matrix.jsonl");
+      await withBridge(args.viewport, args, (b) =>
+        runSession(b, args, {
+          viewport: args.viewport,
+          kind: args.inputKind,
+          logPath,
+          policyPath: resolve(outDir, "policy_state.json"),
+          runs: matrixRuns,
+        }),
+      );
+      const analysis = analyzeFile(logPath);
+      const rows = gradeMatrix(analysis);
+      const meta =
+        `viewport=${args.viewport.name} · input=${args.inputKind} · runs/grade=${args.runs} · ` +
+        `seeds=${seeds[0]}..${seeds[seeds.length - 1] ?? seeds[0]} · grades=[${grades.join(",")}] · ` +
+        `plausible-player policy, NOT an optimal-play metric`;
+      let md = renderGradeMatrix(rows, meta);
+      if (args.compare !== undefined) {
+        try {
+          const base = JSON.parse(
+            readFileSync(resolve(repoRoot, args.compare), "utf8"),
+          ) as BaselineDoc;
+          md += renderComparison(compareBaseline(rows, base));
+        } catch (err) {
+          process.stderr.write(`gamer: baseline ${args.compare} unreadable: ${String(err)}\n`);
+        }
+      }
+      writeFileSync(resolve(outDir, "grade_matrix.md"), md, "utf8");
+      writeFileSync(resolve(outDir, "grade_matrix.csv"), gradeMatrixCsv(rows), "utf8");
+      if (args.writeBaseline !== undefined) {
+        writeFileSync(
+          resolve(repoRoot, args.writeBaseline),
+          `${JSON.stringify(baselineDoc(rows, seeds), null, 2)}\n`,
+          "utf8",
+        );
+        process.stdout.write(`gamer: baseline → ${args.writeBaseline}\n`);
+      }
+      process.stdout.write(`gamer: grade matrix → ${resolve(outDir, "grade_matrix.md")}\n`);
+    } else if (args.equivalence) {
       // Same scenario, same seeds, two input paths.
       const keyLog = resolve(outDir, "session-key.jsonl");
       const touchLog = resolve(outDir, "session-touch.jsonl");
@@ -216,6 +321,7 @@ async function main(): Promise<void> {
           kind: "key",
           logPath: keyLog,
           policyPath: resolve(outDir, "policy-key.json"),
+          runs: defaultRuns,
         }),
       );
       await withBridge(PORTRAIT, args, (b) =>
@@ -224,6 +330,7 @@ async function main(): Promise<void> {
           kind: "touch",
           logPath: touchLog,
           policyPath: resolve(outDir, "policy-touch.json"),
+          runs: defaultRuns,
         }),
       );
       const keyAnalysis = analyzeFile(keyLog);
@@ -245,6 +352,7 @@ async function main(): Promise<void> {
           kind: args.inputKind,
           logPath,
           policyPath: resolve(outDir, "policy_state.json"),
+          runs: defaultRuns,
         }),
       );
       const analysis = analyzeFile(logPath);

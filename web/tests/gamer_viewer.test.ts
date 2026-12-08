@@ -1,6 +1,6 @@
 /** ADR-0371 — the gamer viewer: option parsing and overlay text. */
 import { describe, it, expect } from "vitest";
-import { parseArgs, DEFAULT_HEADED_DELAY_MS, DESKTOP, PORTRAIT } from "../scripts/gamer/args";
+import { parseArgs, parseGradeSpec, DEFAULT_HEADED_DELAY_MS, DESKTOP, PORTRAIT } from "../scripts/gamer/args";
 import { viewerText } from "../scripts/gamer/viewer";
 
 describe("parseArgs", () => {
@@ -99,5 +99,37 @@ describe("parseArgs — input path (ADR-0373)", () => {
   it("--equivalence is off by default and on when asked", () => {
     expect(parseArgs([]).equivalence).toBe(false);
     expect(parseArgs(["--equivalence"]).equivalence).toBe(true);
+  });
+});
+
+describe("parseArgs — grade (ADR-0374)", () => {
+  it("parses a grade spec", () => {
+    expect(parseGradeSpec("low")).toBe("low");
+    expect(parseGradeSpec("mid")).toBe("mid");
+    expect(parseGradeSpec("high")).toBe("high");
+    expect(parseGradeSpec("3")).toBe(3);
+    expect(parseGradeSpec("nope")).toBeNull();
+  });
+
+  it("carries the grade flags", () => {
+    const a = parseArgs([
+      "--grade",
+      "mid",
+      "--grade-matrix",
+      "--write-baseline",
+      "b.json",
+      "--compare",
+      "c.json",
+    ]);
+    expect(a.gradeSpec).toBe("mid");
+    expect(a.gradeMatrix).toBe(true);
+    expect(a.writeBaseline).toBe("b.json");
+    expect(a.compare).toBe("c.json");
+  });
+
+  it("defaults to no grade lock and no matrix", () => {
+    const a = parseArgs([]);
+    expect(a.gradeSpec).toBeUndefined();
+    expect(a.gradeMatrix).toBe(false);
   });
 });

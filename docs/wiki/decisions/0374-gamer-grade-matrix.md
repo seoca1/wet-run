@@ -86,3 +86,6 @@
 ## 변경 이력
 
 - 2026-12-08: Accepted (디스패치 "게이머 3a"). `--grade`·`--grade-matrix`·기준선 비교 구현.
+- 2026-12-09: **기준선 대체 표시** — `docs/design/gamer-baseline-2026-12-08.json`(card, 5시드)은
+  [ADR-0377](./0377-gamer-repair-policy.md)의 `docs/design/gamer-baseline-2026-12-09.json`(value, 20시드)이
+  **현행 기준선**이다. 옛 파일은 삭제하지 않고 유지한다(비교용). §결정·§구현 상태는 불변.

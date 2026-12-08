@@ -25,6 +25,8 @@ import {
   type StateProjection,
 } from "./projection";
 import type { DecisionSource } from "./log";
+import { worthRepairing } from "../play_policy";
+import { LOOT_REPAIR_SLOT } from "../../src/core/state/loot_choice";
 
 /** Every key the game's `KEYBOARD_MAPPING` accepts that the gamer may press. */
 export const GAMER_KEYS = [
@@ -45,6 +47,11 @@ export type GamerKey = (typeof GAMER_KEYS)[number];
 
 /** Consecutive no-change steps before the brain abandons the policy. */
 export const STALL_THRESHOLD = 12;
+
+/** How the loot stop is spent (ADR-0377). `card` = the old behaviour (always
+ *  take the offered card); `value` = reuse `play_policy.worthRepairing` and spend
+ *  the stop on HP when a repair is worth more than the card (the default). */
+export type GamerLootPolicy = "card" | "value";
 
 /** The crawl is an optional dive (ADR-0359): descend this many levels for the
  *  per-floor yield (ADR-0358/0360), then leave and get on with the mission. */
@@ -255,15 +262,38 @@ export function missionSelectKey(
  *  one was already taken). `rowButtons` is the number of on-screen touch targets
  *  in the reward row: 0 means a touch player has nothing to tap, so confirm —
  *  the keyboard digit would set the "press ENTER" message, but the touch row
- *  simply has no button and no key would ever arrive (ADR-0373 correction). */
-export function lootKey(st: StateProjection, rowButtons: number): GamerKey {
-  if (st.taken !== null || rowButtons === 0 || /press ENTER/i.test(st.msg)) return "Enter";
+ *  simply has no button and no key would ever arrive (ADR-0373 correction).
+ *
+ *  ADR-0377: under `value`, when HP is low enough that a repair beats the card
+ *  (`play_policy.worthRepairing`, ADR-0305) the stop is spent on the repair slot
+ *  instead of the first card.
+ *
+ *  `touch` matters: the reward row is a touch-overlay element, so on a keyboard
+ *  run it does not exist and `rowButtons` is 0 even when an offer is present —
+ *  the keyboard digits still work, so only a touch run needs a button to press. */
+export function lootKey(
+  st: StateProjection,
+  rowButtons: number,
+  lootPolicy: GamerLootPolicy = "value",
+  touch = false,
+): GamerKey {
+  if (st.taken !== null || /press ENTER/i.test(st.msg)) return "Enter";
+  if (touch && rowButtons === 0) return "Enter";
+  if (lootPolicy === "value" && worthRepairing(st.hp, st.maxHp, st.grade)) {
+    const slot = String(LOOT_REPAIR_SLOT);
+    if (/^[1-9]$/.test(slot)) return slot as GamerKey;
+  }
   return "1";
 }
 
 /** The plausible-player key for this context, or null when the policy has no
  *  opinion (the caller then tries curiosity). */
-export function policyKey(obs: Observation, targetGrade?: number): GamerKey | null {
+export function policyKey(
+  obs: Observation,
+  targetGrade?: number,
+  lootPolicy: GamerLootPolicy = "value",
+  touch = false,
+): GamerKey | null {
   // A card that owns the screen (a beat, the run intro, the cold-open) is
   // dismissed with any key; Enter is the neutral choice.
   if (obs.ui.beat || obs.ui.runIntro || obs.ui.coldOpen !== null) return "Enter";
@@ -297,7 +327,7 @@ export function policyKey(obs: Observation, targetGrade?: number): GamerKey | nu
   // The between-leg screens own the run's input — take the advance / next leg.
   if (obs.screen === "contract_prep" || obs.screen === "mission_intermission") return "Enter";
   if (st.runPhase === "ending" || st.runPhase === "dead") return "Enter";
-  if (st.runPhase === "loot") return lootKey(st, obs.ui.lootRowButtons);
+  if (st.runPhase === "loot") return lootKey(st, obs.ui.lootRowButtons, lootPolicy, touch);
   // The board is `runPhase "matrix"` (with `phase "approach"` until a node is
   // entered). Move on the board; do not just Enter — the opening node usually
   // has no ICE, so Enter alone refuses ("No ICE here — move to a node with ICE")
@@ -332,10 +362,19 @@ export class Brain implements PlayBrain {
   private effects: Record<string, Record<string, EffectRow>>;
   /** The grade the mission pick is held to (ADR-0374), or undefined for lowest. */
   private readonly targetGrade: number | undefined;
+  /** How the loot stop is spent (ADR-0377). */
+  private readonly lootPolicy: GamerLootPolicy;
+  /** True when the runner drives the on-screen touch controls (ADR-0377). */
+  private readonly touch: boolean;
 
-  constructor(state?: PolicyState, options: { targetGrade?: number } = {}) {
+  constructor(
+    state?: PolicyState,
+    options: { targetGrade?: number; lootPolicy?: GamerLootPolicy; touch?: boolean } = {},
+  ) {
     this.effects = state?.effects ?? {};
     this.targetGrade = options.targetGrade;
+    this.lootPolicy = options.lootPolicy ?? "value";
+    this.touch = options.touch ?? false;
   }
 
   choose(obs: Observation, stallStreak: number): Decision {
@@ -347,7 +386,7 @@ export class Brain implements PlayBrain {
         source: "explore",
       };
     }
-    const policy = policyKey(obs, this.targetGrade);
+    const policy = policyKey(obs, this.targetGrade, this.lootPolicy, this.touch);
     if (policy !== null) {
       return { keys: [policy], reason: `policy ${ctx} → ${policy}`, source: "policy" };
     }

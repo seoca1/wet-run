@@ -16,7 +16,13 @@ import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
 import { GAMER_BASE_URL, GamerBridge, startPreview, stopPreview } from "./bridge";
 import { DESKTOP, PORTRAIT, parseArgs, type GamerArgs, type GradeSpec } from "./args";
-import { Brain, STALL_THRESHOLD, type PolicyState } from "./brain";
+import { Brain, STALL_THRESHOLD, type PlayBrain, type PolicyState } from "./brain";
+import {
+  LlmBrain,
+  openRouterAsk,
+  replayFrom,
+  type LlmCallLogEntry,
+} from "./llm_brain";
 import { createFileLogger, type InputKind, type RunResult } from "./log";
 import { changed } from "./stall";
 import { contextKey, type Observation, type ViewportSpec } from "./projection";
@@ -60,6 +66,42 @@ function loadPolicyState(file: string): PolicyState | undefined {
   }
 }
 
+/** The recorded LLM call log as replay entries (`--llm-replay`). */
+function readLlmCallLog(file: string): LlmCallLogEntry[] {
+  try {
+    return readFileSync(file, "utf8")
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter((l) => l !== "")
+      .map((l) => JSON.parse(l) as LlmCallLogEntry);
+  } catch {
+    return [];
+  }
+}
+
+/** The brain for one run (ADR-0376). Defaults to the heuristic; `llm` needs a key
+ *  (checked once at startup) and may replay a recorded call log. */
+function makeBrain(
+  args: GamerArgs,
+  policyPath: string,
+  run: SessionRun,
+  repoRoot: string,
+): PlayBrain {
+  const gradeOpt = run.grade === null ? undefined : { targetGrade: run.grade };
+  if (args.brain !== "llm") return new Brain(loadPolicyState(policyPath), gradeOpt);
+  const key = process.env.OPENROUTER_API_KEY ?? "";
+  const replay =
+    args.llmReplay !== undefined
+      ? replayFrom(readLlmCallLog(resolve(repoRoot, args.llmReplay)))
+      : undefined;
+  return new LlmBrain({
+    model: args.llmModel,
+    maxCalls: args.llmMaxCalls,
+    ask: (prompt) => openRouterAsk(args.llmModel, key, prompt),
+    replay,
+  });
+}
+
 /** One run in a session: a seed, and the grade the brain is pinned to (ADR-0374)
  *  or null for the default (lowest). */
 interface SessionRun {
@@ -74,6 +116,14 @@ interface SessionOptions {
   readonly logPath: string;
   readonly policyPath: string;
   readonly runs: readonly SessionRun[];
+  readonly repoRoot: string;
+}
+
+/** Totals an `--brain llm` session produced, for the report + the replay log. */
+interface LlmTotals {
+  calls: number;
+  fallbacks: number;
+  transcript: LlmCallLogEntry[];
 }
 
 /** The distinct mission grades in the sprawl catalog (ADR-0374). */
@@ -113,15 +163,13 @@ async function runSession(
   bridge: GamerBridge,
   args: GamerArgs,
   opts: SessionOptions,
-): Promise<void> {
+): Promise<LlmTotals> {
+  const llm: LlmTotals = { calls: 0, fallbacks: 0, transcript: [] };
   const logger = createFileLogger(opts.logPath);
   try {
     for (const run of opts.runs) {
       const { seed, id: runId } = run;
-      const brain = new Brain(
-        loadPolicyState(opts.policyPath),
-        run.grade === null ? undefined : { targetGrade: run.grade },
-      );
+      const brain = makeBrain(args, opts.policyPath, run, opts.repoRoot);
       logger.start({
         run_id: runId,
         seed,
@@ -169,7 +217,7 @@ async function runSession(
       let stallStreak = 0;
       let step = 0;
       for (; step < args.maxSteps; step += 1) {
-        const decision = brain.choose(obs, stallStreak);
+        const decision = await brain.choose(obs, stallStreak);
         const { after, latencyMs } = await bridge.step(decision.keys, opts.kind);
         const didChange = changed(obs, after);
         const anomalies: string[] = [];
@@ -218,7 +266,15 @@ async function runSession(
         final_context: contextKey(obs),
         milestones,
       });
-      writeFileSync(opts.policyPath, JSON.stringify(brain.toState(), null, 2), "utf8");
+      if (brain instanceof Brain) {
+        writeFileSync(opts.policyPath, JSON.stringify(brain.toState(), null, 2), "utf8");
+      } else if (brain instanceof LlmBrain) {
+        const s = brain.stats();
+        llm.calls += s.calls;
+        llm.fallbacks += s.fallbacks;
+        llm.transcript.push(...brain.transcript());
+        process.stdout.write(`gamer: llm calls=${s.calls} fallbacks=${s.fallbacks}\n`);
+      }
       process.stdout.write(
         `gamer: ${opts.viewport.name}/${opts.kind} ${runId} seed=${seed} ${result} steps=${step + 1} final=${contextKey(obs)}\n`,
       );
@@ -226,16 +282,17 @@ async function runSession(
   } finally {
     logger.close();
   }
+  return llm;
 }
 
-async function withBridge(
+async function withBridge<T>(
   viewport: ViewportSpec,
   args: GamerArgs,
-  fn: (bridge: GamerBridge) => Promise<void>,
-): Promise<void> {
+  fn: (bridge: GamerBridge) => Promise<T>,
+): Promise<T> {
   const bridge = await GamerBridge.open(viewport, args.headless, { viewer: !args.headless });
   try {
-    await fn(bridge);
+    return await fn(bridge);
   } finally {
     await bridge.close();
   }
@@ -243,6 +300,12 @@ async function withBridge(
 
 async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
+  // ADR-0376: an llm run without a key is refused, not silently down-graded.
+  if (args.brain === "llm" && (process.env.OPENROUTER_API_KEY ?? "") === "") {
+    throw new Error(
+      "gamer: --brain llm needs OPENROUTER_API_KEY (refusing to run; no silent fallback)",
+    );
+  }
   const webRoot = process.cwd();
   const repoRoot = resolve(webRoot, "..");
   const outDir = resolve(webRoot, args.outDir);
@@ -281,6 +344,7 @@ async function main(): Promise<void> {
           logPath,
           policyPath: resolve(outDir, "policy_state.json"),
           runs: matrixRuns,
+          repoRoot,
         }),
       );
       const analysis = analyzeFile(logPath);
@@ -322,6 +386,7 @@ async function main(): Promise<void> {
           logPath: keyLog,
           policyPath: resolve(outDir, "policy-key.json"),
           runs: defaultRuns,
+          repoRoot,
         }),
       );
       await withBridge(PORTRAIT, args, (b) =>
@@ -331,6 +396,7 @@ async function main(): Promise<void> {
           logPath: touchLog,
           policyPath: resolve(outDir, "policy-touch.json"),
           runs: defaultRuns,
+          repoRoot,
         }),
       );
       const keyAnalysis = analyzeFile(keyLog);
@@ -346,17 +412,34 @@ async function main(): Promise<void> {
       );
     } else {
       const logPath = resolve(outDir, "session.jsonl");
-      await withBridge(args.viewport, args, (b) =>
+      const totals = await withBridge(args.viewport, args, (b) =>
         runSession(b, args, {
           viewport: args.viewport,
           kind: args.inputKind,
           logPath,
           policyPath: resolve(outDir, "policy_state.json"),
           runs: defaultRuns,
+          repoRoot,
         }),
       );
       const analysis = analyzeFile(logPath);
-      writeFileSync(resolve(outDir, "report.md"), renderMarkdown(analysis), "utf8");
+      let report = renderMarkdown(analysis);
+      if (args.brain === "llm") {
+        writeFileSync(
+          resolve(outDir, "llm-calls.jsonl"),
+          `${totals.transcript.map((e) => JSON.stringify(e)).join("\n")}\n`,
+          "utf8",
+        );
+        const total = totals.calls + totals.fallbacks;
+        const pct = total === 0 ? 0 : Math.round((totals.fallbacks / total) * 100);
+        report +=
+          `\n## LLM brain (ADR-0376)\n\n` +
+          `- model: \`${args.llmModel}\`\n` +
+          `- calls: **${totals.calls}** · fallbacks: **${totals.fallbacks}** (${pct}%)\n` +
+          `- transcript: \`web/test-results/gamer/llm-calls.jsonl\` — replay with ` +
+          `\`npm run gamer -- --brain llm --llm-replay web/test-results/gamer/llm-calls.jsonl …\`\n`;
+      }
+      writeFileSync(resolve(outDir, "report.md"), report, "utf8");
       for (const [name, text] of Object.entries(renderCsvs(analysis))) {
         writeFileSync(resolve(outDir, name), text, "utf8");
       }

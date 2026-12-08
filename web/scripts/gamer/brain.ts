@@ -24,6 +24,7 @@ import {
   type Observation,
   type StateProjection,
 } from "./projection";
+import type { DecisionSource } from "./log";
 
 /** Every key the game's `KEYBOARD_MAPPING` accepts that the gamer may press. */
 export const GAMER_KEYS = [
@@ -131,7 +132,8 @@ export interface PolicyState {
 export interface Decision {
   keys: readonly GamerKey[];
   reason: string;
-  source: "policy" | "novelty" | "explore" | "sweep";
+  /** Where the decision came from (ADR-0376 adds "llm"). */
+  source: DecisionSource;
 }
 
 /** The node to head for: the nearest unresolved encounter, else the boss. */
@@ -319,7 +321,14 @@ export function policyKey(obs: Observation, targetGrade?: number): GamerKey | nu
 }
 
 /** Input→effect table, learned live and persisted. */
-export class Brain {
+/** A brain the runner can drive (ADR-0376). `choose` may be async — an LLM
+ *  brain awaits a network call; the heuristic one returns synchronously. */
+export interface PlayBrain {
+  choose(obs: Observation, stallStreak: number): Decision | Promise<Decision>;
+  record(before: Observation, keys: readonly string[], didChange: boolean): void;
+}
+
+export class Brain implements PlayBrain {
   private effects: Record<string, Record<string, EffectRow>>;
   /** The grade the mission pick is held to (ADR-0374), or undefined for lowest. */
   private readonly targetGrade: number | undefined;

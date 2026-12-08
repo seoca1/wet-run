@@ -13,6 +13,8 @@ import {
 } from "../scripts/gamer/brain";
 import { contextKey, type DungeonProjection } from "../scripts/gamer/projection";
 import { makeState, obsWith, preRun } from "./gamer_fixtures";
+import { worthRepairing } from "../scripts/play_policy";
+import { LOOT_REPAIR_SLOT } from "../src/core/state/loot_choice";
 
 describe("policy keys", () => {
   it("advances the menu and skips the prologue", () => {
@@ -210,10 +212,17 @@ describe("loot", () => {
     expect(policyKey(lootObs({ runPhase: "loot", taken: null }, 3))).toBe("1");
   });
 
-  it("confirms once a card is taken, or when the row is empty (nothing to tap)", () => {
+  it("confirms once a card is taken, or when a touch run has nothing to tap", () => {
     expect(policyKey(lootObs({ runPhase: "loot", taken: "scan" }, 3))).toBe("Enter");
-    // The touch reward row is empty -> no button to tap -> confirm to proceed.
-    expect(policyKey(lootObs({ runPhase: "loot", taken: null }, 0))).toBe("Enter");
+    // A touch run with no reward button has nothing to tap -> confirm.
+    expect(policyKey(lootObs({ runPhase: "loot", taken: null }, 0), undefined, "value", true)).toBe(
+      "Enter",
+    );
+    // A keyboard run has no reward row at all (it is a touch-overlay element),
+    // but its digits still work, so it takes the card.
+    expect(
+      policyKey(lootObs({ runPhase: "loot", taken: null, hp: 118, maxHp: 120 }, 0)),
+    ).toBe("1");
   });
 
   it("confirms when the game says press ENTER (an empty offer)", () => {
@@ -222,5 +231,32 @@ describe("loot", () => {
         lootObs({ runPhase: "loot", taken: null, msg: "Hand empty — press ENTER to finish" }, 3),
       ),
     ).toBe("Enter");
+  });
+});
+
+describe("loot repair policy (ADR-0377)", () => {
+  const lootObs = (state: Parameters<typeof obsWith>[0]) => {
+    const o = obsWith(state);
+    return { ...o, ui: { ...o.ui, lootRowButtons: 3 } };
+  };
+
+  it("reuses play_policy's value rule (ADR-0305)", () => {
+    // The shared rule: repair only when HP is low AND the repair is worth it.
+    expect(worthRepairing(10, 120, 3)).toBe(true);
+    expect(worthRepairing(115, 120, 3)).toBe(false); // nearly full -> card
+    expect(worthRepairing(120, 120, 3)).toBe(false);
+  });
+
+  it("spends the stop on HP when low under the value policy", () => {
+    expect(policyKey(lootObs({ runPhase: "loot", taken: null, hp: 10, maxHp: 120, grade: 3 }))).toBe(
+      String(LOOT_REPAIR_SLOT),
+    );
+  });
+
+  it("takes the card when healthy, and always under the card policy", () => {
+    const healthy = lootObs({ runPhase: "loot", taken: null, hp: 118, maxHp: 120, grade: 3 });
+    expect(policyKey(healthy)).toBe("1");
+    const hurt = lootObs({ runPhase: "loot", taken: null, hp: 10, maxHp: 120, grade: 3 });
+    expect(policyKey(hurt, undefined, "card")).toBe("1");
   });
 });

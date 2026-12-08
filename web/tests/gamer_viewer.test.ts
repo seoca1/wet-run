@@ -145,3 +145,11 @@ describe("parseArgs — --grades filter (grade-death analysis)", () => {
     expect(parseArgs([]).grades).toBeUndefined();
   });
 });
+
+describe("parseArgs — loot policy (ADR-0377)", () => {
+  it("defaults to value and accepts card", () => {
+    expect(parseArgs([]).lootPolicy).toBe("value");
+    expect(parseArgs(["--loot-policy", "card"]).lootPolicy).toBe("card");
+    expect(parseArgs(["--loot-policy", "value"]).lootPolicy).toBe("value");
+  });
+});

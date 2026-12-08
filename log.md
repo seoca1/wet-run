@@ -4926,3 +4926,5 @@ HP 만으로는 매끄러운 gradient 불가 (transition band ~117±1). gradient
 
 [2026-12-09] docs | 등급 3~4 사망 분석 — g3 8/20·g4 0/20, 사망 분산(특정 적/화면 몰림 없음), loot 회복(repair) 미사용이 명확한 레버. 게임·두뇌 변경 없음. --grades 옵션 추가.
 [2026-12-09] feat | 외부 게이머 LLM 두뇌 플러그인 (ADR-0376) — PlayBrain + --brain llm/--llm-model/--llm-max-calls/--llm-replay, 투영 텍스트 입력·허용 키 검증·폴백·백오프·키 거부·replay. 테스트 14.
+
+[2026-12-09] feat | 휴리스틱 loot repair 정책 + 데스크톱 loot 선택 결함 수정 (ADR-0377). play_policy.worthRepairing 재사용, --loot-policy card|value. 20시드: card→value g3 7→15, g4 0→8. 새 기준선 2026-12-09. 3a loot 진단 오진 정정.

@@ -324,6 +324,24 @@ function objective(
   return nearestObjective(state);
 }
 
+/** ADR-0305: is the loot stop worth a repair rather than a card?
+ *
+ * A repair restores ~70–100% of the pool and a card is worth ~6% of it at grade
+ * 5 (measured: g5 65.7% repairing vs 10.6% taking cards; g3 97.7 vs 48.1), so
+ * the stop goes to HP whenever it can restore at least `CARD_HP_EQUIV_PCT` of the
+ * pool AND HP is not already nearly full — the only wasted repair is one that is
+ * mostly overflow. Extracted (ADR-0377) so the external gamer reuses this exact
+ * rule instead of copying it. */
+export const CARD_HP_EQUIV_PCT = 6;
+
+export function worthRepairing(hp: number, maxHp: number, grade: number): boolean {
+  const hpPressure = 1 - hp / Math.max(1, maxHp);
+  const healable = maxHp - hp;
+  const gain = Math.min(healable, lootRepairAmount(maxHp, grade));
+  const gainPct = (gain / Math.max(1, maxHp)) * 100;
+  return hpPressure > 0.15 && gainPct >= CARD_HP_EQUIV_PCT;
+}
+
 /** One full run with the greedy policy. Returns the final state.
  *
  * `clock` is advanced so `Date.now()`-reading helpers (death summaries, entity
@@ -555,16 +573,9 @@ export function playRun(
           // cards; g3 97.7 vs 48.1). The only wasted repair is one that is mostly
           // overflow, so the stop goes to HP whenever it can restore a quarter of
           // the pool, and to the card otherwise.
-          // ADR-0305: the exchange rate, measured. A repair and a card are worth
-          // about the same when the repair restores ~5-6% of the pool (g3 48.1 vs
-          // 50.4, g5 10.6 vs 16.2), so the stop goes to HP only when the repair
-          // clears that bar AND there is something to heal.
-          const healable = state.player.maxHp - state.player.hp;
-          const gain = Math.min(healable, lootRepairAmount(state.player.maxHp, grade));
-          const gainPct = (gain / Math.max(1, state.player.maxHp)) * 100;
-          const CARD_HP_EQUIV_PCT = 6;
+          // ADR-0305: the exchange rate, measured — see `worthRepairing`.
           const cardIdx = pickRewardIndex(ids.map((id) => cardOf(id)), cardPolicy);
-          const worthRepair = hpPressure > 0.15 && gainPct >= CARD_HP_EQUIV_PCT;
+          const worthRepair = worthRepairing(state.player.hp, state.player.maxHp, grade);
           // ADR-0307 (a) measurement: is a unique worth the repair it displaces?
           const topIsUnique =
             cardIdx >= 1 && UNIQUE_PROGRAMS.has(ids[cardIdx - 1] as string);

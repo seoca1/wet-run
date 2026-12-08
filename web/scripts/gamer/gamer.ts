@@ -88,7 +88,13 @@ function makeBrain(
   repoRoot: string,
 ): PlayBrain {
   const gradeOpt = run.grade === null ? undefined : { targetGrade: run.grade };
-  if (args.brain !== "llm") return new Brain(loadPolicyState(policyPath), gradeOpt);
+  if (args.brain !== "llm") {
+    return new Brain(loadPolicyState(policyPath), {
+      ...gradeOpt,
+      lootPolicy: args.lootPolicy,
+      touch: args.inputKind === "touch",
+    });
+  }
   const key = process.env.OPENROUTER_API_KEY ?? "";
   const replay =
     args.llmReplay !== undefined
@@ -352,6 +358,7 @@ async function main(): Promise<void> {
       const rows = gradeMatrix(analysis);
       const meta =
         `viewport=${args.viewport.name} · input=${args.inputKind} · runs/grade=${args.runs} · ` +
+        `loot=${args.lootPolicy} · ` +
         `seeds=${seeds[0]}..${seeds[seeds.length - 1] ?? seeds[0]} · grades=[${matrixGrades.join(",")}] · ` +
         `plausible-player policy, NOT an optimal-play metric`;
       let md = renderGradeMatrix(rows, meta);

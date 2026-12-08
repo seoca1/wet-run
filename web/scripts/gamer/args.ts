@@ -6,6 +6,7 @@
 import type { ViewportSpec } from "./projection";
 import type { InputKind } from "./log";
 import { DEFAULT_LLM_MAX_CALLS, DEFAULT_LLM_MODEL } from "./llm_brain";
+import type { GamerLootPolicy } from "./brain";
 
 /** Which brain plays (ADR-0376). Default `heuristic`. */
 export type BrainKind = "heuristic" | "llm";
@@ -60,6 +61,8 @@ export interface GamerArgs {
   llmMaxCalls: number;
   /** Replay a recorded call log instead of calling the network (ADR-0376). */
   llmReplay?: string;
+  /** How the loot stop is spent (ADR-0377). Default `value` (repair when low). */
+  lootPolicy: GamerLootPolicy;
 }
 
 export function parseArgs(argv: readonly string[]): GamerArgs {
@@ -76,6 +79,7 @@ export function parseArgs(argv: readonly string[]): GamerArgs {
   let llmModel = DEFAULT_LLM_MODEL;
   let llmMaxCalls = DEFAULT_LLM_MAX_CALLS;
   let llmReplay: string | undefined;
+  let lootPolicy: GamerLootPolicy = "value";
   const out: GamerArgs = {
     runs: 5,
     seedBase: 20_261_206,
@@ -91,6 +95,7 @@ export function parseArgs(argv: readonly string[]): GamerArgs {
     brain: "heuristic",
     llmModel: DEFAULT_LLM_MODEL,
     llmMaxCalls: DEFAULT_LLM_MAX_CALLS,
+    lootPolicy: "value",
   };
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
@@ -118,6 +123,7 @@ export function parseArgs(argv: readonly string[]): GamerArgs {
     else if (a === "--llm-model") llmModel = next();
     else if (a === "--llm-max-calls") llmMaxCalls = Number(next());
     else if (a === "--llm-replay") llmReplay = next();
+    else if (a === "--loot-policy") lootPolicy = next() === "card" ? "card" : "value";
   }
   if (!Number.isFinite(out.runs) || out.runs < 1) out.runs = 1;
   out.headless = headless;
@@ -137,5 +143,6 @@ export function parseArgs(argv: readonly string[]): GamerArgs {
   out.llmModel = llmModel;
   out.llmMaxCalls = Number.isFinite(llmMaxCalls) && llmMaxCalls >= 0 ? llmMaxCalls : DEFAULT_LLM_MAX_CALLS;
   out.llmReplay = llmReplay;
+  out.lootPolicy = lootPolicy;
   return out;
 }

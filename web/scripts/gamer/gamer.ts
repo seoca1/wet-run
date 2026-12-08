@@ -270,7 +270,8 @@ async function main(): Promise<void> {
     if (args.gradeMatrix) {
       // Grade x seed. The brain is pinned to each grade in turn; the seeds are
       // the same for every grade so a difference is the grade, not the dice.
-      const matrixRuns: SessionRun[] = grades.flatMap((g) =>
+      const matrixGrades = args.grades ?? grades;
+      const matrixRuns: SessionRun[] = matrixGrades.flatMap((g) =>
         seeds.map((seed) => ({ id: `g${g}-s${seed}`, seed, grade: g })),
       );
       const logPath = resolve(outDir, "grade_matrix.jsonl");
@@ -287,7 +288,7 @@ async function main(): Promise<void> {
       const rows = gradeMatrix(analysis);
       const meta =
         `viewport=${args.viewport.name} · input=${args.inputKind} · runs/grade=${args.runs} · ` +
-        `seeds=${seeds[0]}..${seeds[seeds.length - 1] ?? seeds[0]} · grades=[${grades.join(",")}] · ` +
+        `seeds=${seeds[0]}..${seeds[seeds.length - 1] ?? seeds[0]} · grades=[${matrixGrades.join(",")}] · ` +
         `plausible-player policy, NOT an optimal-play metric`;
       let md = renderGradeMatrix(rows, meta);
       if (args.compare !== undefined) {

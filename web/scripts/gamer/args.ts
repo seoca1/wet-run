@@ -42,6 +42,8 @@ export interface GamerArgs {
   gradeSpec?: GradeSpec;
   /** Run the grade x seed matrix and write `grade_matrix.md/csv` (ADR-0374). */
   gradeMatrix: boolean;
+  /** Limit the matrix to these absolute grades. Absent = all catalog grades. */
+  grades?: readonly number[];
   /** Also write the measured baseline JSON here (matrix mode). */
   writeBaseline?: string;
   /** Compare the current matrix run against this baseline JSON. */
@@ -55,6 +57,7 @@ export function parseArgs(argv: readonly string[]): GamerArgs {
   let equivalence = false;
   let gradeSpec: GradeSpec | undefined;
   let gradeMatrix = false;
+  let grades: number[] | undefined;
   let writeBaseline: string | undefined;
   let compare: string | undefined;
   const out: GamerArgs = {
@@ -85,6 +88,11 @@ export function parseArgs(argv: readonly string[]): GamerArgs {
     else if (a === "--equivalence") equivalence = true;
     else if (a === "--grade") gradeSpec = parseGradeSpec(next()) ?? undefined;
     else if (a === "--grade-matrix") gradeMatrix = true;
+    else if (a === "--grades")
+      grades = next()
+        .split(",")
+        .map((s) => Number(s.trim()))
+        .filter((n) => Number.isFinite(n) && n >= 1);
     else if (a === "--write-baseline") writeBaseline = next();
     else if (a === "--compare") compare = next();
   }
@@ -99,6 +107,7 @@ export function parseArgs(argv: readonly string[]): GamerArgs {
   out.equivalence = equivalence;
   out.gradeSpec = gradeSpec;
   out.gradeMatrix = gradeMatrix;
+  out.grades = grades;
   out.writeBaseline = writeBaseline;
   out.compare = compare;
   return out;

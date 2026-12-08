@@ -133,3 +133,15 @@ describe("parseArgs — grade (ADR-0374)", () => {
     expect(a.gradeMatrix).toBe(false);
   });
 });
+
+describe("parseArgs — --grades filter (grade-death analysis)", () => {
+  it("parses a comma list of absolute grades", () => {
+    expect(parseArgs(["--grade-matrix", "--grades", "3,4"]).grades).toEqual([3, 4]);
+    expect(parseArgs(["--grades", "1, 5"]).grades).toEqual([1, 5]);
+  });
+
+  it("drops non-numeric entries and leaves it undefined when absent", () => {
+    expect(parseArgs(["--grades", "3,x,0"]).grades).toEqual([3]);
+    expect(parseArgs([]).grades).toBeUndefined();
+  });
+});

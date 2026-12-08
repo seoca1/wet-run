@@ -4923,3 +4923,5 @@ HP 만으로는 매끄러운 gradient 불가 (transition band ~117±1). gradient
 
 [2026-12-08] feat | 외부 게이머 3a — 등급 매트릭스(--grade/--grade-matrix/--write-baseline/--compare). 실측 1–3 클리어·4–6 전멸·정체 0·결과 결정론. 기준선 커밋. 게이트 아님.
 [2026-12-08] chore | pre-commit 훅 버전 관리 + 포맷 검사 (scripts/githooks, 옵트인 install.sh, ADR-0375). 기존 빌드 산출물 차단 보존 + staged prettier. 테스트 4건.
+
+[2026-12-09] docs | 등급 3~4 사망 분석 — g3 8/20·g4 0/20, 사망 분산(특정 적/화면 몰림 없음), loot 회복(repair) 미사용이 명확한 레버. 게임·두뇌 변경 없음. --grades 옵션 추가.

@@ -53,6 +53,9 @@ export interface StateProjection {
   /** ADR-0359: Data Vaults already dived this run. A spent vault is an ordinary
    *  node — confirming on it does nothing, so the brain must not keep Entering. */
   readonly divedVaults: readonly number[];
+  /** ADR-0311: is the free unique pick still open? While it is, the loot screen's
+   *  slots are the uniques and the repair/stop slots are NOT valid (ADR-0377). */
+  readonly uniqueDone: boolean;
   /** The status line, with the idle alarm's self-rewriting TRACE normalized. */
   readonly msg: string;
   readonly taken: string | null;
@@ -215,6 +218,7 @@ export function projectObservation(): Observation {
     clearedEncounterNodes?: number[];
     bypassedEncounterNodes?: number[];
     divedVaults?: number[];
+    uniquePickDone?: boolean;
     mission?: { id?: string; grade_max?: number; grade?: number };
     endingChoice?: string | null;
   };
@@ -249,6 +253,7 @@ export function projectObservation(): Observation {
       cleared: st.clearedEncounterNodes ?? [],
       bypassed: st.bypassedEncounterNodes ?? [],
       divedVaults: st.divedVaults ?? [],
+      uniqueDone: st.uniquePickDone === true,
       // The idle alarm rewrites this line on a wall clock with no key pressed.
       msg: /^TRACE \d+\/\d+$/.test(st.message) ? "(trace)" : st.message,
       taken: st.cardRewardTaken ?? null,

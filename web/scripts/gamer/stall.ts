@@ -49,6 +49,7 @@ export function semanticSignature(obs: Observation): string {
     st.grade,
     st.missionId,
     st.ending,
+    st.uniqueDone,
     dungeon,
     ms,
   ]);

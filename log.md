@@ -4928,3 +4928,5 @@ HP 만으로는 매끄러운 gradient 불가 (transition band ~117±1). gradient
 [2026-12-09] feat | 외부 게이머 LLM 두뇌 플러그인 (ADR-0376) — PlayBrain + --brain llm/--llm-model/--llm-max-calls/--llm-replay, 투영 텍스트 입력·허용 키 검증·폴백·백오프·키 거부·replay. 테스트 14.
 
 [2026-12-09] feat | 휴리스틱 loot repair 정책 + 데스크톱 loot 선택 결함 수정 (ADR-0377). play_policy.worthRepairing 재사용, --loot-policy card|value. 20시드: card→value g3 7→15, g4 0→8. 새 기준선 2026-12-09. 3a loot 진단 오진 정정.
+
+[2026-12-09] fix | g6 정체 조사 — 판정 (a) 정책 루프(유니크 픽 중 repair 반복). 투영 uniqueDone + lootKey 유니크 분기 + 서명. g6 정체 20→0, g1–g5 불변. 새 기준선 필요(보고만).

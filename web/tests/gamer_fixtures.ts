@@ -29,6 +29,8 @@ export function makeState(overrides: Partial<StateProjection> = {}): StateProjec
     cleared: [],
     bypassed: [],
     divedVaults: [],
+    // The common case: no free unique pick is pending (ADR-0311).
+    uniqueDone: true,
     msg: "",
     taken: null,
     verb: null,

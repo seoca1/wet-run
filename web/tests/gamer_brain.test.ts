@@ -260,3 +260,24 @@ describe("loot repair policy (ADR-0377)", () => {
     expect(policyKey(hurt, undefined, "card")).toBe("1");
   });
 });
+
+describe("g6 stall fix — the free unique pick (ADR-0378)", () => {
+  const loot = (state: Parameters<typeof obsWith>[0]) => {
+    const o = obsWith({ runPhase: "loot", ...state });
+    return { ...o, ui: { ...o.ui, lootRowButtons: 0 } };
+  };
+
+  it("takes the first unique while the free pick is open, never the repair slot", () => {
+    // uniqueDone false = the pick is open: slots are the uniques, slot 4 is not
+    // a repair there (pressing it did nothing, 11 repeats -> the g6 stall).
+    expect(policyKey(loot({ taken: null, hp: 10, maxHp: 240, grade: 6, uniqueDone: false }))).toBe(
+      "1",
+    );
+  });
+
+  it("applies the repair rule only after the pick is resolved", () => {
+    expect(policyKey(loot({ taken: null, hp: 10, maxHp: 240, grade: 6, uniqueDone: true }))).toBe(
+      String(LOOT_REPAIR_SLOT),
+    );
+  });
+});

@@ -278,6 +278,11 @@ export function lootKey(
   touch = false,
 ): GamerKey {
   if (st.taken !== null || /press ENTER/i.test(st.msg)) return "Enter";
+  // ADR-0311/ADR-0377: while the free UNIQUE pick is open the loot slots are the
+  // uniques — the repair slot is not valid there, and pressing it does nothing
+  // (measured: 11 repeats, a stall). Take the first unique; the card/repair
+  // offer follows once the pick is resolved.
+  if (!st.uniqueDone) return "1";
   if (touch && rowButtons === 0) return "Enter";
   if (lootPolicy === "value" && worthRepairing(st.hp, st.maxHp, st.grade)) {
     const slot = String(LOOT_REPAIR_SLOT);

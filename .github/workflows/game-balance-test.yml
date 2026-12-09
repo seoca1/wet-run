@@ -10,6 +10,7 @@ on:
     paths:
       - 'web/src/**'
       - 'web/scripts/**'
+      - '.github/workflows/game-balance-test.yml'
   pull_request:
     branches: [main, develop]
 

@@ -4932,3 +4932,6 @@ HP 만으로는 매끄러운 gradient 불가 (transition band ~117±1). gradient
 [2026-12-09] fix | g6 정체 조사 — 판정 (a) 정책 루프(유니크 픽 중 repair 반복). 투영 uniqueDone + lootKey 유니크 분기 + 서명. g6 정체 20→0, g1–g5 불변. 새 기준선 필요(보고만).
 
 [2026-12-09] chore | 게이머 기준선 갱신 — docs/design/gamer-baseline-2026-12-10.json (value, 20시드, ADR-0378 반영). g1–g5 불변 확인, g6 정체 20→0. ADR-0377/0378 변경 이력에 현행 포인터.
+
+[2026-12-09] test | LLM 두뇌 재측정 — 강한 모델(gpt-5.6-luna) + 보드 프롬프트(--llm-prompt board) 로 g3/g4 5시드. 폴백 0.1
+[2026-12-09] test | LLM 두뇌 재측정 — 강한 모델(gpt-5.6-luna) + 보드 프롬프트(--llm-prompt board) 로 g3/g4 5시드. 폴백 0.1%(추론-오프), 클리어 0/20 vs 휴리스틱 3/5·2/5. 판정: 모델·프롬프트 아니라 관측/피드백 문제. 옵션 추가(기본 plain=ADR-0376). docs/design/gamer-llm-remeasure-2026-12-09.md.

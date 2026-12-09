@@ -39,8 +39,34 @@ export function parseChoice(
   return null;
 }
 
+/** Which prompt the model gets (ADR-0378 follow-up, 2026-12-09).
+ *
+ * `plain` is the ADR-0376 prompt — the projection and the allowed keys only.
+ * `board` adds a short "how to act" cheat-sheet for the matrix board and the
+ * other run phases, because the measured failure mode was a model that kept
+ * pressing ENTER on a board where ENTER alone does nothing. */
+export type LlmPromptVariant = "plain" | "board";
+
+/** The board cheat-sheet (`board` variant). Grounded in the game's real input
+ *  handlers (`src/app/pre_game_input.ts` `prep`, `src/app/game_input.ts`). */
+const BOARD_HINTS = [
+  "how to play (read the state, then reply with one key):",
+  "- runPhase is set only INSIDE a run; the screen keeps the name it launched from (often prep), so trust runPhase/phase over screen.",
+  "- screen=graphic_novel is the story prologue: press ESCAPE to skip it.",
+  "- screen=menu / briefing / jockey_select / prep / between_contract: press ENTER.",
+  "- runPhase=matrix is the board: ArrowUp/ArrowDown move the highlighted node, ENTER travels to it (or dives a Data Vault). ENTER onto a node with no ICE does nothing — move first.",
+  "- phase=combat is a fight: press the number (1-6) of the card in hand.",
+  "- runPhase=loot is the reward stop: press 1 to take the reward.",
+  "- menu lists: ArrowUp/ArrowDown pick a row, ENTER confirms, ESCAPE backs out.",
+  "- a card owning the screen (beat / intro) is dismissed with any key.",
+].join("\n");
+
 /** A compact text of the observation — the ONLY thing the model sees. */
-export function buildPrompt(obs: Observation): string {
+export function buildPrompt(
+  obs: Observation,
+  variant: LlmPromptVariant = "plain",
+  stallStreak = 0,
+): string {
   const lines: string[] = [`screen=${obs.screen}`];
   if (obs.ui.beat || obs.ui.runIntro || obs.ui.coldOpen !== null) {
     lines.push("a card is owning the screen (one key dismisses it)");
@@ -78,7 +104,17 @@ export function buildPrompt(obs: Observation): string {
       `missionSelect selected=${obs.missionSelect.selected} grades=${obs.missionSelect.grades.join(",")}`,
     );
   }
-  lines.push(`reply with exactly one of: ${GAMER_KEYS.join(" ")}`);
+  const tail = `reply with exactly one of: ${GAMER_KEYS.join(" ")}`;
+  if (variant === "board") {
+    lines.push(BOARD_HINTS);
+    // Feedback the model otherwise lacks: a key that changed nothing repeats.
+    if (stallStreak >= 1) {
+      lines.push(
+        `- your last ${stallStreak} key(s) changed nothing at this screen — reply with a DIFFERENT key`,
+      );
+    }
+  }
+  lines.push(tail);
   return lines.join("\n");
 }
 
@@ -90,6 +126,8 @@ export interface LlmCallLogEntry {
 export interface LlmBrainOptions {
   readonly model: string;
   readonly maxCalls: number;
+  /** Which prompt the model gets (ADR-0376 `plain`, or the `board` cheat-sheet). */
+  readonly promptVariant?: LlmPromptVariant;
   /** Returns the model's raw reply for a prompt. Injected (tests use a fake). */
   readonly ask: (prompt: string) => Promise<string>;
   /** Replay: the recorded reply for a prompt hash, or null when absent. */
@@ -118,7 +156,7 @@ export class LlmBrain implements PlayBrain {
       return withFallback("llm call cap reached");
     }
 
-    const prompt = buildPrompt(obs);
+    const prompt = buildPrompt(obs, this.opts.promptVariant ?? "plain", stallStreak);
     const hash = hashPrompt(prompt);
     let response: string;
     try {

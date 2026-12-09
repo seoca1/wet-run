@@ -103,6 +103,7 @@ function makeBrain(
   return new LlmBrain({
     model: args.llmModel,
     maxCalls: args.llmMaxCalls,
+    promptVariant: args.llmPrompt,
     ask: (prompt) => openRouterAsk(args.llmModel, key, prompt),
     replay,
   });

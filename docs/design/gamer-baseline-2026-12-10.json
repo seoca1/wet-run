@@ -1,0 +1,94 @@
+{
+  "generated_at": "2026-12-09T06:49:15.520Z",
+  "note": "Plausible-player policy (lowest grade by default) — NOT an optimal-play metric. Run with: npm run gamer -- --grade-matrix --runs 5. Not a gate. Outcomes (clear/death/…) are seed-deterministic — a repeat run matches; mean_steps can drift by ~10 because the run's COST rises on a wall clock (the idle alarm).",
+  "seeds": [
+    20261206,
+    20261207,
+    20261208,
+    20261209,
+    20261210,
+    20261211,
+    20261212,
+    20261213,
+    20261214,
+    20261215,
+    20261216,
+    20261217,
+    20261218,
+    20261219,
+    20261220,
+    20261221,
+    20261222,
+    20261223,
+    20261224,
+    20261225
+  ],
+  "grades": [
+    {
+      "grade": 1,
+      "total": 20,
+      "clear": 20,
+      "death": 0,
+      "timeout": 0,
+      "softlock": 0,
+      "stall": 0,
+      "mean_steps": 163,
+      "stall_intervals": 0
+    },
+    {
+      "grade": 2,
+      "total": 20,
+      "clear": 20,
+      "death": 0,
+      "timeout": 0,
+      "softlock": 0,
+      "stall": 0,
+      "mean_steps": 202,
+      "stall_intervals": 0
+    },
+    {
+      "grade": 3,
+      "total": 20,
+      "clear": 15,
+      "death": 5,
+      "timeout": 0,
+      "softlock": 0,
+      "stall": 0,
+      "mean_steps": 224,
+      "stall_intervals": 0
+    },
+    {
+      "grade": 4,
+      "total": 20,
+      "clear": 8,
+      "death": 12,
+      "timeout": 0,
+      "softlock": 0,
+      "stall": 0,
+      "mean_steps": 287,
+      "stall_intervals": 0
+    },
+    {
+      "grade": 5,
+      "total": 20,
+      "clear": 0,
+      "death": 20,
+      "timeout": 0,
+      "softlock": 0,
+      "stall": 0,
+      "mean_steps": 152,
+      "stall_intervals": 0
+    },
+    {
+      "grade": 6,
+      "total": 20,
+      "clear": 0,
+      "death": 18,
+      "timeout": 2,
+      "softlock": 0,
+      "stall": 0,
+      "mean_steps": 227,
+      "stall_intervals": 0
+    }
+  ]
+}

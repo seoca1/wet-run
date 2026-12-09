@@ -291,6 +291,94 @@ export function lootKey(
   return "1";
 }
 
+/** The screen/phase context the policy and the legal-action set both key on.
+ *
+ * One classifier, two views (2026-12-10, ADR-0376 follow-up): `policyKey` picks
+ * the plausible key; `legalKeys` lists every key the screen actually accepts.
+ * Because both read this one classification, the "valid actions" handed to the
+ * LLM cannot drift from the policy that the heuristic plays. */
+export type ActionContext =
+  | "card"
+  | "graphic_novel"
+  | "settings"
+  | "menu"
+  | "mission_select"
+  | "briefing"
+  | "prep"
+  | "between"
+  | "dungeon"
+  | "loot"
+  | "board"
+  | "combat"
+  | "ending"
+  | "unknown";
+
+/** Which context the current observation is in. The order and the fall-through
+ *  match the original policy exactly (a card first; with no run state the screen
+ *  decides; with run state the screen it launched from is stale, so the run
+ *  phase decides). */
+export function actionContext(obs: Observation): ActionContext {
+  if (obs.ui.beat || obs.ui.runIntro || obs.ui.coldOpen !== null) return "card";
+  const st = obs.state;
+  if (st === null) {
+    switch (obs.screen) {
+      case "mission_select":
+        return "mission_select";
+      case "menu":
+      case "jockey_select":
+      case "tutorial":
+      case "between_contract":
+        return "menu";
+      case "briefing":
+        return "briefing";
+      case "prep":
+        return "prep";
+      case "graphic_novel":
+        return "graphic_novel";
+      case "settings":
+        return "settings";
+      default:
+        return "unknown";
+    }
+  }
+  if (obs.screen === "dungeon") return "dungeon";
+  if (obs.screen === "contract_prep" || obs.screen === "mission_intermission") return "between";
+  if (st.runPhase === "ending" || st.runPhase === "dead") return "ending";
+  if (st.runPhase === "loot") return "loot";
+  if (st.runPhase === "matrix") return "board";
+  if (st.phase === "combat") return "combat";
+  return "unknown";
+}
+
+/** Keys each context actually accepts, grounded in the game's input handlers
+ *  (`src/app/pre_game_input.ts`, `src/app/game_input.ts`). This is the
+ *  acceptance view of `actionContext`; the policy's chosen key is a member
+ *  (a unit test locks that invariant). */
+const LEGAL_KEYS: Record<ActionContext, readonly GamerKey[]> = {
+  card: ["Enter"],
+  graphic_novel: ["Escape", "ArrowRight"],
+  settings: ["ArrowUp", "ArrowDown", "Enter", "Escape"],
+  menu: ["ArrowUp", "ArrowDown", "Enter", "Escape"],
+  mission_select: ["ArrowUp", "ArrowDown", "Enter", "Escape"],
+  briefing: ["Enter", "Escape"],
+  prep: ["ArrowUp", "ArrowDown", "Enter", "Escape"],
+  between: ["ArrowUp", "ArrowDown", "Enter", "Escape"],
+  dungeon: ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Enter", "Escape"],
+  loot: ["1", "2", "3", "4", "5", "6", "Enter"],
+  board: ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Enter", "1", "2", "3", "4", "5", "6"],
+  combat: ["1", "2", "3", "4", "5", "6", "Enter", "Escape"],
+  ending: ["Enter", "Escape"],
+  unknown: GAMER_KEYS,
+};
+
+/** The keys the current screen accepts (projection-derived, same basis as the
+ *  policy). The LLM prompt lists these and the reply is rejected unless it is
+ *  one of them. Computed here, not in `project()`, because that function is
+ *  serialized into the page and may not call module-level helpers. */
+export function legalKeys(obs: Observation): readonly GamerKey[] {
+  return LEGAL_KEYS[actionContext(obs)];
+}
+
 /** The plausible-player key for this context, or null when the policy has no
  *  opinion (the caller then tries curiosity). */
 export function policyKey(
@@ -299,60 +387,52 @@ export function policyKey(
   lootPolicy: GamerLootPolicy = "value",
   touch = false,
 ): GamerKey | null {
-  // A card that owns the screen (a beat, the run intro, the cold-open) is
-  // dismissed with any key; Enter is the neutral choice.
-  if (obs.ui.beat || obs.ui.runIntro || obs.ui.coldOpen !== null) return "Enter";
   const st = obs.state;
-  if (st === null) {
-    // Pick a beatable mission rather than row 0 (the catalog's hardest), or the
-    // row the caller fixed the difficulty to (ADR-0374).
-    if (obs.screen === "mission_select" && obs.missionSelect) {
-      return missionSelectKey(obs.missionSelect, targetGrade);
+  switch (actionContext(obs)) {
+    case "card":
+      // A card that owns the screen (a beat, the run intro, the cold-open) is
+      // dismissed with any key; Enter is the neutral choice.
+      return "Enter";
+    case "graphic_novel":
+    case "settings":
+      return "Escape";
+    case "menu":
+    case "briefing":
+    case "prep":
+    case "between":
+      return "Enter";
+    case "mission_select":
+      // Pick a beatable mission rather than row 0 (the catalog's hardest), or
+      // the row the caller fixed the difficulty to (ADR-0374).
+      return obs.missionSelect ? missionSelectKey(obs.missionSelect, targetGrade) : "Enter";
+    case "dungeon":
+      // The crawl has a projection: walk its stairs, then leave (stage 2a).
+      return dungeonKey(obs.dungeon);
+    case "ending":
+      return "Enter";
+    case "loot":
+      return st ? lootKey(st, obs.ui.lootRowButtons, lootPolicy, touch) : "Enter";
+    case "board": {
+      if (st === null) return "Enter";
+      if (st.decision) return st.verb === "BREACH" ? "Enter" : "ArrowDown";
+      if (st.phase === "combat") return (strongestSlot(st) as GamerKey | null) ?? "Enter";
+      // Standing on an UNdived Data Vault: confirm to dive it (ADR-0359). A vault
+      // already dived is spent — Enter is a no-op, so navigate it like any node.
+      const here = st.nodes[st.cur];
+      if (here?.vault && !st.divedVaults.includes(st.cur)) return "Enter";
+      const target = nearestVault(st) ?? nearestEncounter(st);
+      if (target === st.cur) return "Enter";
+      const hop = firstHop(st, st.cur, target);
+      if (hop === null) return "Enter";
+      return st.sel !== hop ? "ArrowDown" : "Enter";
     }
-    switch (obs.screen) {
-      case "menu":
-      case "jockey_select":
-      case "briefing":
-      case "prep":
-      case "mission_select":
-      case "tutorial":
-      case "between_contract":
-        return "Enter";
-      case "graphic_novel":
-        return "Escape";
-      case "settings":
-        return "Escape";
-      default:
-        return null;
-    }
+    case "combat":
+      return st ? ((strongestSlot(st) as GamerKey | null) ?? "Enter") : "Enter";
+    default:
+      // An unknown screen with no run has no opinion (curiosity probes it); an
+      // unknown phase inside a run still has the neutral confirm.
+      return st === null ? null : "Enter";
   }
-  // The crawl now has a projection: walk its stairs, and leave to get on with
-  // the mission (stage 2a). Before this it fell through to blind exploration.
-  if (obs.screen === "dungeon") return dungeonKey(obs.dungeon);
-  // The between-leg screens own the run's input — take the advance / next leg.
-  if (obs.screen === "contract_prep" || obs.screen === "mission_intermission") return "Enter";
-  if (st.runPhase === "ending" || st.runPhase === "dead") return "Enter";
-  if (st.runPhase === "loot") return lootKey(st, obs.ui.lootRowButtons, lootPolicy, touch);
-  // The board is `runPhase "matrix"` (with `phase "approach"` until a node is
-  // entered). Move on the board; do not just Enter — the opening node usually
-  // has no ICE, so Enter alone refuses ("No ICE here — move to a node with ICE")
-  // and the run freezes.
-  if (st.runPhase === "matrix") {
-    if (st.decision) return st.verb === "BREACH" ? "Enter" : "ArrowDown";
-    if (st.phase === "combat") return (strongestSlot(st) as GamerKey | null) ?? "Enter";
-    // Standing on an UNdived Data Vault: confirm to dive it (ADR-0359). A vault
-    // already dived is spent — Enter is a no-op, so navigate it like any node.
-    const here = st.nodes[st.cur];
-    if (here?.vault && !st.divedVaults.includes(st.cur)) return "Enter";
-    const target = nearestVault(st) ?? nearestEncounter(st);
-    if (target === st.cur) return "Enter";
-    const hop = firstHop(st, st.cur, target);
-    if (hop === null) return "Enter";
-    return st.sel !== hop ? "ArrowDown" : "Enter";
-  }
-  if (st.phase === "combat") return (strongestSlot(st) as GamerKey | null) ?? "Enter";
-  if (st.phase === "approach") return "Enter";
-  return "Enter";
 }
 
 /** Input→effect table, learned live and persisted. */

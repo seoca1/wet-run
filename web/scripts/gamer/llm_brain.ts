@@ -9,7 +9,7 @@
  * or written to a report. Every call's (prompt hash, reply) is recorded so a run
  * can be replayed with `--llm-replay` and no network.
  */
-import { Brain, GAMER_KEYS, type Decision, type GamerKey, type PlayBrain } from "./brain";
+import { Brain, GAMER_KEYS, legalKeys, type Decision, type GamerKey, type PlayBrain } from "./brain";
 import type { Observation } from "./projection";
 
 export const DEFAULT_LLM_MODEL = "openrouter/deepseek/deepseek-v4.1-flash";
@@ -47,25 +47,30 @@ export function parseChoice(
  * pressing ENTER on a board where ENTER alone does nothing. */
 export type LlmPromptVariant = "plain" | "board";
 
-/** The board cheat-sheet (`board` variant). Grounded in the game's real input
- *  handlers (`src/app/pre_game_input.ts` `prep`, `src/app/game_input.ts`). */
+/** The board cheat-sheet (`board` variant, 2026-12-10). Grounded in the game's
+ *  real input handlers. It no longer tells the model that ESCAPE "backs out" —
+ *  that line made a stronger model ESCAPE at a BREACH prompt and quit the run
+ *  (measured). The valid-key list below now governs what is allowed. */
 const BOARD_HINTS = [
-  "how to play (read the state, then reply with one key):",
-  "- runPhase is set only INSIDE a run; the screen keeps the name it launched from (often prep), so trust runPhase/phase over screen.",
-  "- screen=graphic_novel is the story prologue: press ESCAPE to skip it.",
-  "- screen=menu / briefing / jockey_select / prep / between_contract: press ENTER.",
-  "- runPhase=matrix is the board: ArrowUp/ArrowDown move the highlighted node, ENTER travels to it (or dives a Data Vault). ENTER onto a node with no ICE does nothing — move first.",
-  "- phase=combat is a fight: press the number (1-6) of the card in hand.",
-  "- runPhase=loot is the reward stop: press 1 to take the reward.",
-  "- menu lists: ArrowUp/ArrowDown pick a row, ENTER confirms, ESCAPE backs out.",
-  "- a card owning the screen (beat / intro) is dismissed with any key.",
+  "how to act (choose ONLY a key from the valid list below):",
+  "- runPhase is set only INSIDE a run; the screen keeps its launch name (often prep), so trust runPhase/phase over screen.",
+  "- runPhase=matrix is the board: arrows move the highlighted node, ENTER travels to it / dives a Data Vault / confirms a decided encounter.",
+  "- phase=combat is a fight: a number key plays the card in that hand slot.",
+  "- runPhase=loot is the reward stop: a number key takes that reward.",
 ].join("\n");
+
+/** What the model is told about its own last move (there is no other feedback). */
+export interface PromptFeedback {
+  readonly stallStreak?: number;
+  readonly lastKeys?: readonly string[];
+  readonly lastChanged?: boolean;
+}
 
 /** A compact text of the observation — the ONLY thing the model sees. */
 export function buildPrompt(
   obs: Observation,
   variant: LlmPromptVariant = "plain",
-  stallStreak = 0,
+  feedback: PromptFeedback = {},
 ): string {
   const lines: string[] = [`screen=${obs.screen}`];
   if (obs.ui.beat || obs.ui.runIntro || obs.ui.coldOpen !== null) {
@@ -104,17 +109,25 @@ export function buildPrompt(
       `missionSelect selected=${obs.missionSelect.selected} grades=${obs.missionSelect.grades.join(",")}`,
     );
   }
-  const tail = `reply with exactly one of: ${GAMER_KEYS.join(" ")}`;
+  const valid = variant === "board" ? legalKeys(obs) : GAMER_KEYS;
   if (variant === "board") {
     lines.push(BOARD_HINTS);
-    // Feedback the model otherwise lacks: a key that changed nothing repeats.
-    if (stallStreak >= 1) {
+    lines.push(`valid here: ${valid.join(" ")}`);
+    // Feedback the model otherwise lacks: what its own last key did.
+    if (feedback.lastKeys !== undefined && feedback.lastKeys.length > 0) {
       lines.push(
-        `- your last ${stallStreak} key(s) changed nothing at this screen — reply with a DIFFERENT key`,
+        `previous: ${feedback.lastKeys.join("+")} → ${
+          feedback.lastChanged === true ? "changed the screen" : "changed nothing"
+        }`,
+      );
+    }
+    if ((feedback.stallStreak ?? 0) >= 2) {
+      lines.push(
+        `you have pressed ${feedback.stallStreak} keys in a row that changed nothing — choose a DIFFERENT key from valid`,
       );
     }
   }
-  lines.push(tail);
+  lines.push(`reply with exactly one of: ${valid.join(" ")}`);
   return lines.join("\n");
 }
 
@@ -140,6 +153,9 @@ export class LlmBrain implements PlayBrain {
   private calls = 0;
   private fallbacks = 0;
   private readonly callsLog: LlmCallLogEntry[] = [];
+  /** The model's own last move — the only feedback the next prompt carries. */
+  private lastKeys: readonly string[] = [];
+  private lastChanged = false;
 
   constructor(private readonly opts: LlmBrainOptions) {}
 
@@ -156,7 +172,12 @@ export class LlmBrain implements PlayBrain {
       return withFallback("llm call cap reached");
     }
 
-    const prompt = buildPrompt(obs, this.opts.promptVariant ?? "plain", stallStreak);
+    const variant = this.opts.promptVariant ?? "plain";
+    const prompt = buildPrompt(obs, variant, {
+      stallStreak,
+      lastKeys: this.lastKeys,
+      lastChanged: this.lastChanged,
+    });
     const hash = hashPrompt(prompt);
     let response: string;
     try {
@@ -175,15 +196,20 @@ export class LlmBrain implements PlayBrain {
     this.calls += 1;
     this.callsLog.push({ hash, response });
 
-    const key = parseChoice(response);
+    // The board prompt carries the valid keys, so a reply outside them is
+    // rejected here too (ADR-0376 follow-up: no invalid key is ever pressed).
+    const allowed = variant === "board" ? legalKeys(obs) : GAMER_KEYS;
+    const key = parseChoice(response, allowed);
     if (key === null) {
       this.fallbacks += 1;
-      return withFallback(`llm replied ${JSON.stringify(response.slice(0, 24))}`);
+      return withFallback(`llm replied ${JSON.stringify(response.slice(0, 24))} (not a valid key)`);
     }
     return { keys: [key as GamerKey], reason: `llm ${this.opts.model} → ${key}`, source: "llm" };
   }
 
   record(before: Observation, keys: readonly string[], didChange: boolean): void {
+    this.lastKeys = keys;
+    this.lastChanged = didChange;
     this.heuristic.record(before, keys, didChange);
   }
 

@@ -2,7 +2,9 @@
 import { describe, it, expect } from "vitest";
 import {
   Brain,
+  actionContext,
   dungeonKey,
+  legalKeys,
   lowestGradeIndex,
   missionSelectKey,
   firstHop,
@@ -11,8 +13,8 @@ import {
   stepToward,
   STALL_THRESHOLD,
 } from "../scripts/gamer/brain";
-import { contextKey, type DungeonProjection } from "../scripts/gamer/projection";
-import { makeState, obsWith, preRun } from "./gamer_fixtures";
+import { contextKey, type DungeonProjection, type Observation } from "../scripts/gamer/projection";
+import { makeObservation, makeState, obsWith, preRun } from "./gamer_fixtures";
 import { worthRepairing } from "../scripts/play_policy";
 import { LOOT_REPAIR_SLOT } from "../src/core/state/loot_choice";
 
@@ -279,5 +281,78 @@ describe("g6 stall fix — the free unique pick (ADR-0378)", () => {
     expect(policyKey(loot({ taken: null, hp: 10, maxHp: 240, grade: 6, uniqueDone: true }))).toBe(
       String(LOOT_REPAIR_SLOT),
     );
+  });
+});
+
+describe("legal actions (2026-12-10, ADR-0376 follow-up)", () => {
+  it("classifies the screen/phase into the context the policy and legality share", () => {
+    expect(actionContext(preRun("graphic_novel"))).toBe("graphic_novel");
+    expect(actionContext(preRun("menu"))).toBe("menu");
+    expect(actionContext(preRun("prep"))).toBe("prep");
+    expect(actionContext(obsWith({ runPhase: "loot", phase: "victory" }))).toBe("loot");
+    expect(actionContext(obsWith({ runPhase: "matrix", phase: "approach" }))).toBe("board");
+    expect(actionContext(obsWith({ runPhase: "matrix", phase: "combat" }))).toBe("board");
+    expect(actionContext(obsWith({ runPhase: "ending" }))).toBe("ending");
+    // A card owns the screen regardless of the run phase.
+    expect(
+      actionContext({
+        ...obsWith({ runPhase: "matrix" }),
+        ui: { ...obsWith().ui, beat: true },
+      }),
+    ).toBe("card");
+  });
+
+  it("lists the keys each context actually accepts", () => {
+    expect(legalKeys(preRun("graphic_novel"))).toEqual(["Escape", "ArrowRight"]);
+    expect(legalKeys(preRun("prep"))).toEqual(["ArrowUp", "ArrowDown", "Enter", "Escape"]);
+    expect(legalKeys(obsWith({ runPhase: "loot", phase: "victory" }))).toContain("1");
+    const board = legalKeys(obsWith({ runPhase: "matrix", phase: "approach" }));
+    expect(board).toContain("Enter");
+    expect(board).toContain("ArrowDown");
+    // ESCAPE is NOT legal on the board — that was the run-ending input.
+    expect(board).not.toContain("Escape");
+  });
+
+  it("always contains the policy's chosen key (single-basis invariant)", () => {
+    const battery: Observation[] = [
+      preRun("menu"),
+      preRun("graphic_novel"),
+      preRun("settings"),
+      preRun("briefing"),
+      preRun("prep"),
+      preRun("between_contract"),
+      {
+        ...preRun("mission_select"),
+        missionSelect: { selected: 0, grades: [1, 3, 5] },
+      },
+      obsWith({ runPhase: "matrix", phase: "approach" }),
+      obsWith({ runPhase: "matrix", phase: "combat" }),
+      obsWith({ runPhase: "matrix", phase: "approach", decision: true, verb: "BREACH" }),
+      obsWith({ runPhase: "matrix", phase: "approach", decision: true, verb: "BYPASS" }),
+      obsWith({ runPhase: "loot", phase: "victory", taken: null, hp: 10, maxHp: 240, grade: 6 }),
+      obsWith({ runPhase: "loot", phase: "victory", taken: "x" }),
+      obsWith({ runPhase: "loot", phase: "victory", taken: null, uniqueDone: false }),
+      obsWith({ runPhase: "ending" }),
+      obsWith({ runPhase: "dead" }),
+      obsWith({ phase: "combat" }),
+      makeObservation({
+        screen: "dungeon",
+        dungeon: {
+          pos: { x: 1, y: 1 },
+          level: 1,
+          hp: 10,
+          maxHp: 10,
+          alarm: 0,
+          turn: 0,
+          over: false,
+          stairsDown: { x: 1, y: 2 },
+          walkable: ["###", "#.#", "#.#", "#.#"],
+        },
+      }),
+    ];
+    for (const o of battery) {
+      const k = policyKey(o);
+      if (k !== null) expect(legalKeys(o)).toContain(k);
+    }
   });
 });

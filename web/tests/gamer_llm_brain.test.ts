@@ -45,22 +45,37 @@ describe("prompt / parse / hash", () => {
   });
 });
 
-describe("the board prompt variant (2026-12-09)", () => {
-  it("adds the board cheat-sheet only for the board variant", () => {
+describe("the valid-action prompt variant (2026-12-10)", () => {
+  it("adds the cheat-sheet and the valid-key list only for the board variant", () => {
     const plain = buildPrompt(preRun("prep"));
     const board = buildPrompt(preRun("prep"), "board");
     expect(plain).not.toContain("runPhase=matrix is the board");
+    expect(plain).not.toContain("valid here:");
     expect(board).toContain("runPhase=matrix is the board");
-    for (const k of GAMER_KEYS) expect(board).toContain(k);
+    expect(board).toContain("valid here:");
   });
 
-  it("tells the model to skip the prologue and warns after a no-change streak", () => {
-    expect(buildPrompt(preRun("graphic_novel"), "board")).toContain(
-      "graphic_novel is the story prologue",
+  it("lists only the keys the screen accepts, and drops the dangerous ESCAPE line", () => {
+    expect(buildPrompt(preRun("prep"), "board")).toContain(
+      "valid here: ArrowUp ArrowDown Enter Escape",
     );
-    const stuck = buildPrompt(preRun("prep"), "board", 3);
-    expect(stuck).toContain("changed nothing");
-    expect(buildPrompt(preRun("prep"), "plain", 3)).not.toContain("changed nothing");
+    // A card accepts only ENTER, and that is the whole allowed set in the tail.
+    const card = buildPrompt(
+      { ...preRun("menu"), ui: { ...preRun("menu").ui, beat: true } },
+      "board",
+    );
+    expect(card).toContain("reply with exactly one of: Enter");
+    expect(buildPrompt(preRun("menu"), "board")).not.toContain("ESCAPE backs out");
+  });
+
+  it("carries the model's last move and a stall warning", () => {
+    const p = buildPrompt(preRun("prep"), "board", {
+      stallStreak: 3,
+      lastKeys: ["ArrowUp"],
+      lastChanged: false,
+    });
+    expect(p).toContain("previous: ArrowUp → changed nothing");
+    expect(p).toContain("choose a DIFFERENT key");
   });
 
   it("sends the board prompt to the model when the variant is selected", async () => {
@@ -76,6 +91,20 @@ describe("the board prompt variant (2026-12-09)", () => {
     });
     await brain.choose(preRun("prep"), 0);
     expect(seen).toContain("runPhase=matrix is the board");
+  });
+
+  it("rejects a reply outside the valid set (board) and falls back", async () => {
+    // A card accepts only ENTER; ArrowDown must be refused, never pressed.
+    const obs = { ...preRun("menu"), ui: { ...preRun("menu").ui, beat: true } };
+    const brain = new LlmBrain({
+      model: "m",
+      maxCalls: 10,
+      promptVariant: "board",
+      ask: async () => "ArrowDown",
+    });
+    const d = await brain.choose(obs, 0);
+    expect(d.source).not.toBe("llm");
+    expect(brain.stats()).toEqual({ calls: 1, fallbacks: 1 });
   });
 });
 

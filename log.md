@@ -4935,3 +4935,5 @@ HP 만으로는 매끄러운 gradient 불가 (transition band ~117±1). gradient
 
 [2026-12-09] test | LLM 두뇌 재측정 — 강한 모델(gpt-5.6-luna) + 보드 프롬프트(--llm-prompt board) 로 g3/g4 5시드. 폴백 0.1
 [2026-12-09] test | LLM 두뇌 재측정 — 강한 모델(gpt-5.6-luna) + 보드 프롬프트(--llm-prompt board) 로 g3/g4 5시드. 폴백 0.1%(추론-오프), 클리어 0/20 vs 휴리스틱 3/5·2/5. 판정: 모델·프롬프트 아니라 관측/피드백 문제. 옵션 추가(기본 plain=ADR-0376). docs/design/gamer-llm-remeasure-2026-12-09.md.
+
+[2026-12-10] test | LLM 두뇌 유효 행동 투영 — actionContext/legalKeys(정책과 단일 근거) + 프롬프트 valid+피드백 + 파싱 거부. luna 5시드×g3/g4 클리어 0/10, 폴백 0. 판정: 유효 행동은 필요한 뿐 불충분(모델엔 진행 키가 필요). policyKey 동작 불변. docs/design/gamer-llm-valid-actions-2026-12-10.md.

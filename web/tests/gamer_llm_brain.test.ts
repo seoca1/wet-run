@@ -45,6 +45,40 @@ describe("prompt / parse / hash", () => {
   });
 });
 
+describe("the board prompt variant (2026-12-09)", () => {
+  it("adds the board cheat-sheet only for the board variant", () => {
+    const plain = buildPrompt(preRun("prep"));
+    const board = buildPrompt(preRun("prep"), "board");
+    expect(plain).not.toContain("runPhase=matrix is the board");
+    expect(board).toContain("runPhase=matrix is the board");
+    for (const k of GAMER_KEYS) expect(board).toContain(k);
+  });
+
+  it("tells the model to skip the prologue and warns after a no-change streak", () => {
+    expect(buildPrompt(preRun("graphic_novel"), "board")).toContain(
+      "graphic_novel is the story prologue",
+    );
+    const stuck = buildPrompt(preRun("prep"), "board", 3);
+    expect(stuck).toContain("changed nothing");
+    expect(buildPrompt(preRun("prep"), "plain", 3)).not.toContain("changed nothing");
+  });
+
+  it("sends the board prompt to the model when the variant is selected", async () => {
+    let seen = "";
+    const brain = new LlmBrain({
+      model: "m",
+      maxCalls: 10,
+      promptVariant: "board",
+      ask: async (p) => {
+        seen = p;
+        return "ArrowDown";
+      },
+    });
+    await brain.choose(preRun("prep"), 0);
+    expect(seen).toContain("runPhase=matrix is the board");
+  });
+});
+
 describe("the LLM brain", () => {
   const obs = preRun("jockey_select");
 

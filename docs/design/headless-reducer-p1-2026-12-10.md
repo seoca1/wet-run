@@ -10,6 +10,10 @@
 g6 +4**(headless 우세). 갈라짐의 1차 원인은 **표면 차이** — 게이머는 프리런 화면 + **Data Vault 크롤**을
 걷고, 헤드리스 enum 정책은 **둘 다 하지 않는다**.
 
+> ⚠ **미션 전용 도구 (한정)**: headless 는 **런 시작→종료만** 잰다 — **프리런 화면**(jockey_select →
+> 프롤로그 → mission_select → briefing → prep)도 **Data Vault 크롤**도 걷지 않는다. 결과를 **브라우저로
+> 전이 검증하기 전에는 일반화하지 않는다**(§3 갈라짐, 전이 검증: `headless-reducer-mission-only-2026-12-10.md`).
+
 ## 1. 만든 것 (web/scripts/headless/)
 
 - `observe.ts` — `observeHeadless(GameState)` → 게이머의 `Observation`(같은 스키마, DOM 대신 reducer).
@@ -47,6 +51,10 @@ g6 +4**(headless 우세). 갈라짐의 1차 원인은 **표면 차이** — 게�
   (게이머 기준선은 20시드뿐이라 위 20시드 표가 같은 시드 비교다.)
 
 ### (3) 갈라짐 원인 (가설, 근거 포함)
+
+> **정정 (2026-12-10)**: 아래 ①(표면)·②(크롤) 중 **② 크롤은 격리 측정에서 기각**됐다 — 크롤 순효과를
+> 제거해도 클리어율이 **변하지 않았다**(g4 8→8, g6 0→0). 남는 원인은 **정책 표현 차이 + RNG 순서**다.
+> 근거: [`headless-reducer-mission-only-2026-12-10.md`](./headless-reducer-mission-only-2026-12-10.md).
 1. **표면 차이 — 가장 큰 원인(mean steps ~4× 차)**: 게이머 스텝에는 ① 프리런 화면(jockey_select → 프롤로그
    → mission_select → briefing → prep)과 ② **Data Vault 크롤**(던전, 최대 90턴)이 포함된다. 헤드리스는
    런 시작 상태부터 시작하고(프리런 없음) `play_policy` 에 **crawl/vault 코드가 없다**(grep: play_policy 에

@@ -356,3 +356,45 @@ describe("legal actions (2026-12-10, ADR-0376 follow-up)", () => {
     }
   });
 });
+
+describe("no-dive variant (P1 transfer check, 2026-12-10)", () => {
+  // Standing on an undived Data Vault with an encounter one node away.
+  const vaultHere = obsWith({
+    cur: 0,
+    sel: null,
+    nodes: [
+      { adj: [1], ice: 0, boss: false, vault: true },
+      { adj: [0], ice: 1, boss: false, vault: false },
+    ],
+  });
+
+  it("dives the vault by default (shipped policy unchanged)", () => {
+    expect(policyKey(vaultHere)).toBe("Enter");
+  });
+
+  it("targets the nearest encounter instead when noDive is set", () => {
+    expect(policyKey(vaultHere, undefined, "value", false, true)).toBe("ArrowDown");
+  });
+});
+
+describe("no-crawl variant (P1 transfer check, 2026-12-10)", () => {
+  const dungeon: DungeonProjection = {
+    pos: { x: 1, y: 1 },
+    level: 1,
+    hp: 10,
+    maxHp: 10,
+    alarm: 0,
+    turn: 0,
+    over: false,
+    stairsDown: { x: 1, y: 3 },
+    walkable: ["###", "#.#", "#.#", "#.#"],
+  };
+
+  it("walks toward the stairs by default", () => {
+    expect(dungeonKey(dungeon)).toBe("ArrowDown");
+  });
+
+  it("leaves the crawl at once when noCrawl is set", () => {
+    expect(dungeonKey(dungeon, true)).toBe("Escape");
+  });
+});

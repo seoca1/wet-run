@@ -65,6 +65,10 @@ export interface GamerArgs {
   llmPrompt: LlmPromptVariant;
   /** How the loot stop is spent (ADR-0377). Default `value` (repair when low). */
   lootPolicy: GamerLootPolicy;
+  /** Disable the Data Vault dive (P1 transfer check, 2026-12-10). Default false. */
+  noDive: boolean;
+  /** Dive vaults but leave the crawl at once (P1 transfer check). Default false. */
+  noCrawl: boolean;
 }
 
 export function parseArgs(argv: readonly string[]): GamerArgs {
@@ -83,6 +87,8 @@ export function parseArgs(argv: readonly string[]): GamerArgs {
   let llmReplay: string | undefined;
   let llmPrompt: LlmPromptVariant = "plain";
   let lootPolicy: GamerLootPolicy = "value";
+  let noDive = false;
+  let noCrawl = false;
   const out: GamerArgs = {
     runs: 5,
     seedBase: 20_261_206,
@@ -100,6 +106,8 @@ export function parseArgs(argv: readonly string[]): GamerArgs {
     llmMaxCalls: DEFAULT_LLM_MAX_CALLS,
     llmPrompt: "plain",
     lootPolicy: "value",
+    noDive: false,
+    noCrawl: false,
   };
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
@@ -129,6 +137,8 @@ export function parseArgs(argv: readonly string[]): GamerArgs {
     else if (a === "--llm-replay") llmReplay = next();
     else if (a === "--llm-prompt") llmPrompt = next() === "board" ? "board" : "plain";
     else if (a === "--loot-policy") lootPolicy = next() === "card" ? "card" : "value";
+    else if (a === "--no-dive") noDive = true;
+    else if (a === "--no-crawl") noCrawl = true;
   }
   if (!Number.isFinite(out.runs) || out.runs < 1) out.runs = 1;
   out.headless = headless;
@@ -150,5 +160,7 @@ export function parseArgs(argv: readonly string[]): GamerArgs {
   out.llmReplay = llmReplay;
   out.llmPrompt = llmPrompt;
   out.lootPolicy = lootPolicy;
+  out.noDive = noDive;
+  out.noCrawl = noCrawl;
   return out;
 }

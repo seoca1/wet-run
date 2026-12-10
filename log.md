@@ -4941,3 +4941,5 @@ HP 만으로는 매끄러운 gradient 불가 (transition band ~117±1). gradient
 [2026-12-10] feat | reducer P0 스파이크 — ReducerBrain+runReducer+policyBrain 어댑터. 어댑터가 playRun 을 18/18 byte-identical 재현, 런 레벨 골든 신설, 골든/게임 diff 0, 1000런 0.43초. 발견: 밸런스 골든은 전투 레벨이라 playRun 미보호(R1 수정). docs/design/headless-reducer-p0-spike-2026-12-10.md
 
 [2026-12-10] feat | reducer P1 — 평가기+CLI(게이머 log/stall/analyze 재사용, npm run headless). 3000런 3.7초(1.23ms/run). 게이머 패리티(20시드) g1–g3 Δ0, g4 +5·g6 +4. 갈라짐=표면 차이(프리런+크롤). 런 레벨 골든 평가기 가드 확장. docs/design/headless-reducer-p1-2026-12-10.md
+
+[2026-12-10] test | reducer 전이 검증 — 크롤 가설 기각. 게이머 --no-crawl/--no-dive 플래그(기본 불변). 크롤 스텝 59.5→2.5(g4) 제거해도 클리어 불변(g4 8→8, g6 0→0). --no-dive 는 주행 깨짐(교란). headless=미션 전용 도구 문서 명시. docs/design/headless-reducer-mission-only-2026-12-10.md

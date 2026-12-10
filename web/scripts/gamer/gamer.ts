@@ -93,6 +93,8 @@ function makeBrain(
       ...gradeOpt,
       lootPolicy: args.lootPolicy,
       touch: args.inputKind === "touch",
+      noDive: args.noDive,
+      noCrawl: args.noCrawl,
     });
   }
   const key = process.env.OPENROUTER_API_KEY ?? "";

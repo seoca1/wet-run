@@ -1,9 +1,13 @@
 # 헤드리스 reducer 학습 레이어 — 설계 제안서 (초안)
 
-**상태**: 🟡 **초안 (제안 — 구현 안 함)** · 작성 2026-12-09 · 요청: 디스패치 "reducer 설계안"(B)
-**관련**: [ADR-0371](../wiki/decisions/0371-external-gamer.md) §2단계 · [ADR-0374](../wiki/decisions/0374-gamer-grade-matrix.md) ·
+**상태**: 🟡 **초안 (제안)** · 작성 2026-12-09 · 요청: 디스패치 "reducer 설계안"(B)
+**P0 결과 (2026-12-10)**: ✅ 완료 — `headless-reducer-p0-spike-2026-12-10.md`. 어댑터가 `playRun` 을
+**18/18 byte-identical** 재현, 골든 diff 0, **1000런 0.43초**(~115,000×/스텝). **설계 수정점**: R1의
+"골든이 playRun 을 지킨다"는 **틀렸다**(밸런스 골든은 전투 레벨) → **런 레벨 골든**을 신설했다. P1+ 미구현.
+**관련**: [P0 스파이크 결과](./headless-reducer-p0-spike-2026-12-10.md) ·
+[ADR-0371](../wiki/decisions/0371-external-gamer.md) §2단계 · [ADR-0374](../wiki/decisions/0374-gamer-grade-matrix.md) ·
 [ADR-0376](../wiki/decisions/0376-gamer-llm-brain.md) · [ADR-0377](../wiki/decisions/0377-gamer-repair-policy.md) ·
-`docs/design/softlock-watch.md` (별도 브랜치 `wetrun/gamer-stall-watch`)
+`docs/design/softlock-watch.md`
 
 > 이 문서는 **설계만**이다. 코드·게임 규칙·밸런스·골든을 바꾸지 않는다. 구현은 별도 승인 후.
 

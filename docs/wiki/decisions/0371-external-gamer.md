@@ -114,3 +114,8 @@
   에 함수를 넘기면 tsx 의 `keepNames`가 주입한 `__name(...)`이 페이지에 없어 init 이 조용히 실패했다
   — 시드 `Math.random` 이 실제로는 적용되지 않아 실행이 결정론적이지 않았다. 문자열 소스로 바꿔 회복
   (같은 시드 2회 → 동일 스텝 시퀀스 실측). 게임 코드 불변.
+- 2026-12-10: **reducer P0 스파이크** (2단계 헤드리스 층의 첫 조각). `ReducerBrain`+`runReducer`
+  (`web/scripts/headless/reducer_brain.ts`) + `play_policy.policyBrain` 어댑터 + `initialRunState` 분리.
+  어댑터가 `playRun` 을 **18/18 byte-identical** 재현, 런 레벨 골든 신설(`playrun.golden.json`), 골든/게임
+  diff 0, **1000런 0.43초**(~115,000×/스텝). 발견: 밸런스 골든은 **전투 레벨**이라 `playRun` 을 지키지
+  않는다(설계 R1 수정). 근거: `docs/design/headless-reducer-p0-spike-2026-12-10.md`. P1+ 미구현.

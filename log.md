@@ -4952,3 +4952,5 @@ HP 만으로는 매끄러운 gradient 불가 (transition band ~117±1). gradient
 [2026-12-10] refactor | reducer P3.1 — actionContext/ActionContext + PolicyOptions 를 공유 모듈 web/scripts/policy_context.ts 로 추출(동작 불변). brain.ts 는 import·재export, agreement.ts 도 공유 모듈에서 읽음. agreement_cli 100 = 97.1%(25309/26074) 리팩터 전후 byte-identical. 테스트 4844·골든 유지. docs/design/reducer-policy-unification-2026-12-10.md §0.
 
 [2026-12-10] probe | reducer P3.2 사전 조사 — 불일치 원인 분해. 보드 400/400 = 같은 목표 노드(첫 홉만 다름, nextStep vs firstHop 동점) → 진행 무관. loot 터미널 365/365 = 게이머 슬롯 입력 실효(100% 상태 변화, no-op 아님; 마지막 보상). 권고: 보드=play_policy 목표+홉 통일(변화 0), loot=게이머 규칙(터미널 보상 취함; 클리어 불변·end-state만). docs/design/reducer-p3-2-disagreement-decomposition-2026-12-10.md
+
+[2026-12-10] refactor | reducer P3.2a — 규칙 통일. 전리품 터미널: policyBrain 의 isTerminalNode 게이트 제거(게이머 규칙 채택) → loot 불일치 365→0, 전체 일치율 97.1%→98.5%, 클리어/도달 불변 → playrun.golden.json 재기록(9/18 해시, 전부 ending). 보드: 불일치 400 전부 = 게이머 금고 다이빙(홉 아님; nextStep==firstHop 400/400) → 동작 불변 조건에서 통일 불가, P3.2 "다른 홉" 오진 정정. docs/design/reducer-p3-2a-rule-unification-2026-12-10.md

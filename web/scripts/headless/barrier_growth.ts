@@ -57,12 +57,12 @@ export function loadoutFrom(gear: readonly Equipment[]): EquipmentLoadout {
   return loadout;
 }
 
-interface RunOutcome {
+export interface RunOutcome {
   readonly clear: boolean;
   readonly materials: Readonly<Record<string, number>>;
 }
 
-function runOnce(mission: Mission, seed: number, loadout: EquipmentLoadout): RunOutcome {
+export function runOnce(mission: Mission, seed: number, loadout: EquipmentLoadout): RunOutcome {
   const originalRandom = Math.random;
   const originalNow = Date.now;
   const clockRef = { now: BASE_CLOCK };

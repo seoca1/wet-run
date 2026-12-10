@@ -1,0 +1,42 @@
+{
+  "source": "Manus (agent_profile standard), 2026-12-11, task_id 9MAAmPaMAup5b6bwQwkiCE",
+  "calls": 1,
+  "constraint": "Pillar 3 (The Flatline): no respawn/revival, death penalty not lightened, death not positive",
+  "proposals": [
+    {
+      "id": "A-training",
+      "concept": "After death, unlock optional practice contracts that convert a controlled activity into materials/crafting progress before the next real attempt.",
+      "player_sees": "FLATLINE RECOVERED / TRAINING CONTRACT: breach a simulated barrier / [ACCEPT] [RE-CHALLENGE NOW]",
+      "scope": "contract selection + objectives + rewards + post-death transition",
+      "pillar3": "Death still ends the run; a new activity after failure; no revival.",
+      "risk": "May turn failure into a profitable routine (deliberate flatline / grind)."
+    },
+    {
+      "id": "B-crawl",
+      "concept": "Reuse the post-flatline dungeon crawl as a short recovery activity that dramatizes salvaged materials and prepares the next challenge.",
+      "player_sees": "THE BODY IS GONE. THE CACHE IS NOT. / [RECOVERY CRAWL] / Exit: return to crafting",
+      "scope": "reframe post-flatline crawl + recovery objectives + connect to crafting/re-challenge UI",
+      "pillar3": "Dead run stays over; player does not control the dead character; cannot erase the lost run.",
+      "risk": "Can make death feel like a beneficial branch."
+    },
+    {
+      "id": "C2-debrief",
+      "concept": "Make the existing retained materials + crafting growth a dramatic, explicit post-death sequence (no new activity).",
+      "player_sees": "FLATLINE CONFIRMED / Run progress: LOST / Salvaged materials: KEPT / [CRAFT]->[EQUIP]->[RE-CHALLENGE]",
+      "scope": "post-death presentation + crafting feedback + equipment compare + re-challenge flow",
+      "pillar3": "Presentation/decision clarity only; no revival, no run progress, no extra death reward.",
+      "risk": "If the next attempt is still not meaningfully stronger, the screen exposes the pacing problem instead of solving it."
+    },
+    {
+      "id": "D-forecast",
+      "concept": "Convert accumulated crafting progress into a visible, honest forecast of re-challenge readiness.",
+      "player_sees": "NEXT ATTEMPT / Grade-5 barrier: improved / Recommended: craft->equip->retry / Confidence: not guaranteed",
+      "scope": "barrier UI + crafting-to-barrier attribution + re-challenge routing",
+      "pillar3": "Forecast alters neither death nor survival; makes existing growth legible.",
+      "risk": "May feel like a spreadsheet; cannot create growth where single-run delta is ~0."
+    }
+  ],
+  "ranking": ["C2-debrief", "D-forecast", "A-training", "B-crawl"],
+  "best_first_step": "smallest slice of C2: one post-flatline screen — lost run confirmed, kept materials listed, newly craftable gear shown, route to craft/equip/re-challenge; no new rewards or activities yet.",
+  "strongest_against": "It may only improve communication, not the loop: if 5 accumulated runs are needed for +25pp, a better debrief cannot make recovery feel substantial."
+}

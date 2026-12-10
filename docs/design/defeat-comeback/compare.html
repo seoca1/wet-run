@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>ICE 패배 → 회복/성장 → 재도전 — as-is vs 개선안</title>
+<style>
+  :root{--bg:#0d1117;--fg:#e6edf3;--mut:#8b949e;--acc:#4ea1ff;--good:#3fb950;--warn:#d29922;--bad:#f85149;--card:#161b22}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 -apple-system,Segoe UI,Roboto,sans-serif}
+  header{padding:18px 22px;border-bottom:1px solid #30363d}
+  h1{font-size:18px;margin:0 0 4px}
+  .sub{color:var(--mut);font-size:12px}
+  section{padding:18px 22px;border-bottom:1px solid #21262d}
+  h2{font-size:15px;margin:0 0 12px}
+  .cols{display:flex;gap:16px;flex-wrap:wrap}
+  .col{flex:1;min-width:300px}
+  .flow{background:var(--card);border:1px solid #30363d;border-radius:8px;padding:12px}
+  .node{background:#0d1117;border:1px solid #30363d;border-radius:6px;padding:7px 10px;margin:6px 0;font-size:13px}
+  .node.hit{border-color:var(--acc)}
+  .node.loss{border-color:var(--bad)}
+  .node.keep{border-color:var(--good)}
+  .node.new{border-color:var(--warn)}
+  .arrow{text-align:center;color:var(--mut)}
+  pre{background:#010409;border:1px solid #30363d;border-radius:6px;padding:12px;overflow:auto;font:12px/1.35 ui-monospace,SFMono-Regular,Menlo,monospace}
+  table{border-collapse:collapse;width:100%;font-size:13px}
+  th,td{border:1px solid #30363d;padding:5px 8px;text-align:right}
+  th:first-child,td:first-child{text-align:left}
+  th{background:#161b22;color:var(--mut);font-weight:600}
+  tr.hl td{background:#12233a}
+  .legend{color:var(--mut);font-size:12px}
+  .bar{height:14px;border-radius:3px}
+  .pill{display:inline-block;padding:1px 7px;border-radius:10px;font-size:11px;border:1px solid #30363d}
+  .pill.ok{border-color:var(--good);color:var(--good)}
+  .pill.hi{border-color:var(--bad);color:var(--bad)}
+  .pill.md{border-color:var(--warn);color:var(--warn)}
+  footer{padding:14px 22px;color:var(--mut);font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <h1>ICE 패배 → 회복/성장 → 재도전 — 청사진 비교</h1>
+  <div class="sub">2026-12-11 · 시안(decision pending) · 게임 코드 변경 없음 · 수치는 <b>모델 추정</b>(as-is 만 실측)
+    · Pillar 3 게이트: Jev noul B 0.15 / C 0.11 (통과)</div>
+</header>
+
+<section>
+  <h2>① 흐름 — as-is vs 개선안(C1 리매치 + C2 디브리프)</h2>
+  <div class="cols">
+    <div class="col">
+      <div class="flow">
+        <div class="node loss">ICE 패배 — HP0 flatline / JACK OUT / 장벽 포기</div>
+        <div class="arrow">↓ 런 종료</div>
+        <div class="node">settleRun — 재료·회수장비 <b>KEPT</b> / 런 진행 <b>RESET</b></div>
+        <div class="arrow">↓</div>
+        <div class="node">메뉴 복귀 <span class="legend">— 안내 없음, "다음에 뭘?" 없음</span></div>
+        <div class="arrow">↓</div>
+        <div class="node">성장: 재료 → 제작(16종) → 착용 <span class="legend">(wallet→prep g3+ = 0)</span></div>
+        <div class="arrow">↓ 누적 5런 필요 (g5 +25pp / g6 +20pp)</div>
+        <div class="node">재도전</div>
+        <div class="legend" style="margin-top:10px">단절: 연출·안내 없음 · 보상 체감 없음 · 다회 누적 미고지</div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="flow">
+        <div class="node loss">ICE 패배 — HP0 flatline / JACK OUT</div>
+        <div class="arrow">↓ 런 종료 (동일)</div>
+        <div class="node">settleRun — 재료·회수장비 <b>KEPT</b> / 런 진행 <b>RESET</b> (동일)</div>
+        <div class="arrow">↓</div>
+        <div class="node new">[C2] 패배 디브리프 — 잃음/얻음 + 새 제작 + [제작]→[재장비]→[재도전]</div>
+        <div class="arrow">↓</div>
+        <div class="node new">[C1] 리매치 — 패배 ICE 기억: 이름·패배로그 + 정보 힌트(무료승리 X)</div>
+        <div class="arrow">↓</div>
+        <div class="node keep">재도전 — 이해 엣지(모델 +10%/재도전)</div>
+        <div class="legend" style="margin-top:10px">Pillar 3: 부활 없음 · 재료 KEPT 불변 · 죽음 보상 없음</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>② 수치 — 막힌 뒤 5런 이내 클리어율 (모델 추정) · 5런 누적=핵심 지표</h2>
+  <svg viewBox="0 0 720 300" width="100%" height="300" role="img" aria-label="grade별 5런 이내 클리어율">
+    <g font-size="11" fill="#8b949e">
+      <text x="8" y="16">≤5런 클리어율</text>
+    </g>
+    <!-- gridlines -->
+    <g stroke="#21262d">
+      <line x1="60" y1="40" x2="700" y2="40"/><line x1="60" y1="90" x2="700" y2="90"/>
+      <line x1="60" y1="140" x2="700" y2="140"/><line x1="60" y1="190" x2="700" y2="190"/>
+      <line x1="60" y1="240" x2="700" y2="240"/>
+    </g>
+    <g font-size="10" fill="#8b949e">
+      <text x="30" y="44">100%</text><text x="34" y="144">50%</text><text x="40" y="244">0%</text>
+    </g>
+    <!-- groups: g4, g5, g6 ; bars as-is(0), A, B, C1, D -->
+    <g>
+      <!-- g4 -->
+      <rect class="bar" x="80" y="40" width="22" height="200" fill="#30363d" stroke="#8b949e"/>
+      <text x="91" y="34" font-size="10" fill="#8b949e" text-anchor="middle">as</text>
+      <rect x="108" y="40" width="22" height="200" fill="#8b949e"/>
+      <rect x="136" y="40" width="22" height="200" fill="#6e7681"/>
+      <rect x="164" y="60" width="22" height="180" fill="#3fb950"/>
+      <rect x="192" y="60" width="22" height="180" fill="#2ea043"/>
+      <text x="150" y="258" font-size="11" fill="#8b949e" text-anchor="middle">g4</text>
+      <!-- g5 -->
+      <rect x="260" y="210" width="22" height="30" fill="#30363d" stroke="#8b949e"/>
+      <rect x="288" y="200" width="22" height="40" fill="#8b949e"/>
+      <rect x="316" y="200" width="22" height="40" fill="#6e7681"/>
+      <rect x="344" y="130" width="22" height="110" fill="#3fb950"/>
+      <rect x="372" y="120" width="22" height="120" fill="#2ea043"/>
+      <text x="330" y="258" font-size="11" fill="#8b949e" text-anchor="middle">g5</text>
+      <!-- g6 -->
+      <rect x="440" y="80" width="22" height="160" fill="#30363d" stroke="#8b949e"/>
+      <rect x="468" y="60" width="22" height="180" fill="#8b949e"/>
+      <rect x="496" y="70" width="22" height="170" fill="#6e7681"/>
+      <rect x="524" y="80" width="22" height="160" fill="#3fb950"/>
+      <rect x="552" y="70" width="22" height="170" fill="#2ea043"/>
+      <text x="510" y="258" font-size="11" fill="#8b949e" text-anchor="middle">g6</text>
+    </g>
+    <g font-size="11">
+      <rect x="600" y="40" width="12" height="12" fill="#30363d" stroke="#8b949e"/><text x="618" y="51" fill="#e6edf3">as-is</text>
+      <rect x="600" y="62" width="12" height="12" fill="#8b949e"/><text x="618" y="73" fill="#e6edf3">A 훈련</text>
+      <rect x="600" y="84" width="12" height="12" fill="#6e7681"/><text x="618" y="95" fill="#e6edf3">B 크롤</text>
+      <rect x="600" y="106" width="12" height="12" fill="#3fb950"/><text x="618" y="117" fill="#e6edf3">C1 리매치</text>
+      <rect x="600" y="128" width="12" height="12" fill="#2ea043"/><text x="618" y="139" fill="#e6edf3">D 하이브리드</text>
+    </g>
+  </svg>
+  <table>
+    <tr><th>grade</th><th>안</th><th>평균 런수</th><th>P90</th><th>≤1런</th><th>≤3런</th><th>≤5런</th><th>성장스텝</th><th>그라인드런</th><th>deathWeight</th></tr>
+    <tr><td>g4</td><td>as-is</td><td>4.20</td><td>15</td><td>65%</td><td>70%</td><td>80%</td><td>181</td><td>0.0</td><td>0.00</td></tr>
+    <tr class="hl"><td>g4</td><td>C1 리매치</td><td>2.70</td><td>12</td><td>65%</td><td>80%</td><td>90%</td><td>117</td><td>0.0</td><td>0.00</td></tr>
+    <tr><td>g5</td><td>as-is</td><td>13.20</td><td>15</td><td>0%</td><td>5%</td><td>15%</td><td>570</td><td>0.0</td><td>0.00</td></tr>
+    <tr><td>g5</td><td>A 훈련</td><td>12.00</td><td>15</td><td>0%</td><td>15%</td><td>20%</td><td>1022</td><td>11.7</td><td>0.00</td></tr>
+    <tr><td>g5</td><td>B 크롤</td><td>12.15</td><td>15</td><td>0%</td><td>20%</td><td>20%</td><td>1037</td><td>11.8</td><td>0.00</td></tr>
+    <tr class="hl"><td>g5</td><td>C1 리매치</td><td>6.75</td><td>15</td><td>0%</td><td>20%</td><td>55%</td><td>292</td><td>0.0</td><td>0.00</td></tr>
+    <tr><td>g5</td><td>D 하이브리드</td><td>6.20</td><td>15</td><td>0%</td><td>35%</td><td>60%</td><td>497</td><td>5.3</td><td>0.00</td></tr>
+    <tr><td>g6</td><td>as-is</td><td>4.65</td><td>13</td><td>20%</td><td>45%</td><td>80%</td><td>201</td><td>0.0</td><td>0.00</td></tr>
+    <tr><td>g6</td><td>A 훈련</td><td>3.30</td><td>7</td><td>20%</td><td>75%</td><td>90%</td><td>244</td><td>2.4</td><td>0.00</td></tr>
+    <tr class="hl"><td>g6</td><td>C1 리매치</td><td>3.95</td><td>7</td><td>20%</td><td>50%</td><td>80%</td><td>171</td><td>0.0</td><td>0.00</td></tr>
+  </table>
+  <div class="legend" style="margin-top:8px">노란 강조 = 권고안(C1). deathWeight 전부 0.00 = 어느 안도 죽음 페널티를 가볍게 하지 않음(Pillar 3).
+    민감도: C1 엣지 0.05/0.10/0.20 → g5 ≤5런 25%/55%/65%.</div>
+</section>
+
+<section>
+  <h2>③ 목업 — 전/후 (게임은 80×50; 아래는 축약 가독 목업)</h2>
+  <div class="cols">
+    <div class="col">
+      <h2 style="font-size:13px;color:#8b949e">전 (as-is) — 패배 직후</h2>
+      <pre>
+┌──────────────────────────────────────────────┐
+│  FLATLINE                                     │
+│                                               │
+│  signal lost.                                 │
+│                                               │
+│                                               │
+│  [ENTER]                                      │
+└──────────────────────────────────────────────┘
+      </pre>
+      <h2 style="font-size:13px;color:#8b949e">전 (as-is) — 재도전 진입</h2>
+      <pre>
+┌ MENU ────────────────────────────────────────┐
+│  NEW RUN   CONTINUE   SETTINGS  ...           │
+│  (성장/이월 안내 없음)                         │
+└──────────────────────────────────────────────┘
+      </pre>
+    </div>
+    <div class="col">
+      <h2 style="font-size:13px;color:#3fb950">후 (C2+C1) — 패배 디브리프</h2>
+      <pre>
+┌ FLATLINE CONFIRMED ──────────────────────────┐
+│  run progress .......... LOST                 │
+│  salvaged materials ..... KEPT                │
+│                                               │
+│  CRAFT: [Ono-Sendai 11]  data_frag 3 · shard 5│
+│                                               │
+│  RE-CHALLENGE g5 ..... +accumulated progress  │
+│  RE-CHALLENGE g6 ..... no new craft from run  │
+│                                               │
+│  [C] CRAFT   [E] RE-ARM   [R] RE–CHALLENGE    │
+└──────────────────────────────────────────────┘
+      </pre>
+      <h2 style="font-size:13px;color:#d29922">후 (C1) — 리매치의 극적 순간</h2>
+      <pre>
+┌ CACHED GRUDGE ───────────────────────────────┐
+│                                               │
+│   WATCHDOG remembers losing to you.           │
+│                                               │
+│   last run: flatline at node 4 (turn 27)      │
+│   HINT: BREACH first — it re-arms on turn 2.  │
+│                                               │
+│          [ B  R  E  A  C  H ]                 │
+└──────────────────────────────────────────────┘
+      </pre>
+    </div>
+  </div>
+</section>
+
+<footer>
+  시안(decision pending) · 수치는 <b>모델 추정</b>(as-is 만 실측) · Manus 1콜(C2 우선) · Jev choice C 0.66 / noul B 0.15·C 0.11
+  · 게임 규칙·밸런스·화면 코드 변경 없음 · 상세: <code>README.md</code>
+</footer>
+</body>
+</html>

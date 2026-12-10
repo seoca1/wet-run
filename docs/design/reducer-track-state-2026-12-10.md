@@ -18,15 +18,8 @@
 - 코드: `web/scripts/headless/`(`reducer_brain`·`observe`·`evaluate`·`evaluate_cli`·`cases`·`gen_golden`·`bench_reducer`), `web/scripts/play_policy.ts`(`initialRunState`·`policyBrain`·`playRun`)
 
 ## In-flight (2026-12-10 세션)
-- **P3 정책 표현 통일 스파이크** (브랜치 `wetrun/reducer-p3-spike`): 세 소비자(`play_policy`, `gamer/brain.ts`,
-  `headless`)의 정책/결정 표현 차이를 목록화하고, 동일 상태에서 결정 일치율을 측정, 통일 타당성을 판정한다.
-  산출물: `docs/design/reducer-policy-unification-2026-12-10.md`, `web/scripts/headless/agreement.ts`. **구현 전환 아님**(스파이크).
-
-## 열린 이슈 / 사용자 보고 필요
-- `Game/wet_run` 워크스페이스에 미커밋 `docs/design/verification-report.md` 변경이 있다 — **검증기 `--full`
-  실행 산출물**(타임스탬프 12-06→12-10, 버전 3.3.0→3.4.0, 게이트 11/11→13/13 + 1d/1e 섹션 추가). 임의
-  폐기/커밋하지 않고 **사용자 판단 대기**(디스패치 지시).
-
-## 다음 후보
-- P3 결론이 "조건부/예"면: 정책 표현 통일 단계 계획(공통 `Policy` 인터페이스 + 어댑터, 롤백=골든/런 골든).
-- P2(파라미터 두뇌 + 탐색/학습) — 미착수.
+- **P3 정책 표현 통일**: 스파이크 완료(97.1% 일치, 조건부 예) → **P3.1 완료**(`policy_context.ts` 로
+  `actionContext`+`PolicyOptions` 추출, 동작 불변·agreement byte-identical). 다음: **P3.2**(보드 타깃·loot
+  터미널 규칙 reconciliation, 게이머 매트릭스 재측정), **P3.3**(`policyKey` 를 canonical 키 뷰로).
+  브랜치: 스파이크 `wetrun/reducer-p3-spike`(머지됨), P3.1 `wetrun/reducer-p3-1`.
+- **P2(파라미터 두뇌 + 탐색/학습)** — 미착수.

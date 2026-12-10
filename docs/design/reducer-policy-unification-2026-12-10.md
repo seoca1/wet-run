@@ -8,6 +8,13 @@
 터미널 처리)다. 통일은 가치가 있으나 **순수 이름 바꾸기가 아니라 "행동 reconciliation" 리팩터**다 →
 런 레벨·밸런스·기어 골든으로 보호하며 단계적으로.
 
+> **P3.1 완료 (2026-12-10)**: 1단계를 실행했다 — `actionContext`/`ActionContext` 와 `PolicyOptions` 를
+> 새 공유 모듈 **`web/scripts/policy_context.ts`** 로 추출(동작 불변). `gamer/brain.ts` 는 그 모듈을
+> import·재export 하고 `Brain` 의 옵션 타입이 `PolicyOptions` 가 됐다; 헤드리스 `agreement.ts` 도 같은
+> 모듈에서 `actionContext` 를 읽는다. **리팩터 전후 동일성 실측**: `agreement_cli 100` = **97.1%
+> (25309/26074, 불일치 분류 동일)** 로 **byte-identical**, 런 레벨 골든(`headless_reducer.test.ts`)·`npm test`
+> 4844·`balance:check`·`gear:check` 통과. §4 의 P3.2(규칙 2개 reconciliation)·P3.3(키 뷰) 는 그대로 남는다.
+
 ## 0. 시작 정리 (디스패치 0)
 
 - **미커밋 `docs/design/verification-report.md`**: `git diff` 결과 **검증기 `--full` 실행 산출물**이다

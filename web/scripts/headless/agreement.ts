@@ -12,7 +12,8 @@
  * `GameAction`. Compare the headless step's first action to the gamer's action.
  * Read-only: nothing here changes any policy.
  */
-import { actionContext, policyKey } from "../gamer/brain";
+import { policyKey } from "../gamer/brain";
+import { actionContext } from "../policy_context";
 import { observeHeadless } from "./observe";
 import { KEYBOARD_MAPPING } from "../../src/core/types";
 import type { GameAction, GameState } from "../../src/core/types";

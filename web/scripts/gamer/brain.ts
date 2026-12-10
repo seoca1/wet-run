@@ -25,8 +25,18 @@ import {
   type StateProjection,
 } from "./projection";
 import type { DecisionSource } from "./log";
+import {
+  actionContext,
+  DEFAULT_POLICY_OPTIONS,
+  type ActionContext,
+  type PolicyOptions,
+} from "../policy_context";
 import { worthRepairing } from "../play_policy";
 import { LOOT_REPAIR_SLOT } from "../../src/core/state/loot_choice";
+
+// Re-exported for existing importers (tests, the headless evaluator). The
+// classifier itself now lives in `scripts/policy_context.ts` (P3.1).
+export { actionContext, type ActionContext, type PolicyOptions };
 
 /** Every key the game's `KEYBOARD_MAPPING` accepts that the gamer may press. */
 export const GAMER_KEYS = [
@@ -295,64 +305,10 @@ export function lootKey(
   return "1";
 }
 
-/** The screen/phase context the policy and the legal-action set both key on.
- *
- * One classifier, two views (2026-12-10, ADR-0376 follow-up): `policyKey` picks
- * the plausible key; `legalKeys` lists every key the screen actually accepts.
- * Because both read this one classification, the "valid actions" handed to the
- * LLM cannot drift from the policy that the heuristic plays. */
-export type ActionContext =
-  | "card"
-  | "graphic_novel"
-  | "settings"
-  | "menu"
-  | "mission_select"
-  | "briefing"
-  | "prep"
-  | "between"
-  | "dungeon"
-  | "loot"
-  | "board"
-  | "combat"
-  | "ending"
-  | "unknown";
-
-/** Which context the current observation is in. The order and the fall-through
- *  match the original policy exactly (a card first; with no run state the screen
- *  decides; with run state the screen it launched from is stale, so the run
- *  phase decides). */
-export function actionContext(obs: Observation): ActionContext {
-  if (obs.ui.beat || obs.ui.runIntro || obs.ui.coldOpen !== null) return "card";
-  const st = obs.state;
-  if (st === null) {
-    switch (obs.screen) {
-      case "mission_select":
-        return "mission_select";
-      case "menu":
-      case "jockey_select":
-      case "tutorial":
-      case "between_contract":
-        return "menu";
-      case "briefing":
-        return "briefing";
-      case "prep":
-        return "prep";
-      case "graphic_novel":
-        return "graphic_novel";
-      case "settings":
-        return "settings";
-      default:
-        return "unknown";
-    }
-  }
-  if (obs.screen === "dungeon") return "dungeon";
-  if (obs.screen === "contract_prep" || obs.screen === "mission_intermission") return "between";
-  if (st.runPhase === "ending" || st.runPhase === "dead") return "ending";
-  if (st.runPhase === "loot") return "loot";
-  if (st.runPhase === "matrix") return "board";
-  if (st.phase === "combat") return "combat";
-  return "unknown";
-}
+// `actionContext` / `ActionContext` (the state → context classifier) and
+// `PolicyOptions` live in the shared `scripts/policy_context.ts` (P3.1). They
+// are imported and re-exported here for existing importers; `legalKeys` below
+// is the acceptance view of that one classifier.
 
 /** Keys each context actually accepts, grounded in the game's input handlers
  *  (`src/app/pre_game_input.ts`, `src/app/game_input.ts`). This is the
@@ -468,16 +424,7 @@ export class Brain implements PlayBrain {
   /** True when the crawl is left at once (P1 transfer check). */
   private readonly noCrawl: boolean;
 
-  constructor(
-    state?: PolicyState,
-    options: {
-      targetGrade?: number;
-      lootPolicy?: GamerLootPolicy;
-      touch?: boolean;
-      noDive?: boolean;
-      noCrawl?: boolean;
-    } = {},
-  ) {
+  constructor(state?: PolicyState, options: PolicyOptions = DEFAULT_POLICY_OPTIONS) {
     this.effects = state?.effects ?? {};
     this.targetGrade = options.targetGrade;
     this.lootPolicy = options.lootPolicy ?? "value";

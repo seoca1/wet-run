@@ -4948,3 +4948,5 @@ HP 만으로는 매끄러운 gradient 불가 (transition band ~117±1). gradient
 [2026-12-10] docs | reducer 트랙 상태 요약 — P0/P1/전이검증/ICE힌트 머지(main 466237e3), P3 정책 표현 통일 스파이크 in-flight. docs/design/reducer-track-state-2026-12-10.md. 미커밋 verification-report.md 는 --full 산출물(사용자 판단 대기).
 
 [2026-12-10] spike | reducer P3 정책 표현 통일 타당성 — 동일 상태 행동 일치율 97.1%(100시드 26,074스텝; combat 100%, board 94.9%, loot 83.5%). 불일치=보드 타깃 선택·loot 터미널 처리 2규칙. 결론: 조건부 예(표현 정리는 가능하나 행동 reconciliation 필요). docs/design/reducer-policy-unification-2026-12-10.md
+
+[2026-12-10] refactor | reducer P3.1 — actionContext/ActionContext + PolicyOptions 를 공유 모듈 web/scripts/policy_context.ts 로 추출(동작 불변). brain.ts 는 import·재export, agreement.ts 도 공유 모듈에서 읽음. agreement_cli 100 = 97.1%(25309/26074) 리팩터 전후 byte-identical. 테스트 4844·골든 유지. docs/design/reducer-policy-unification-2026-12-10.md §0.

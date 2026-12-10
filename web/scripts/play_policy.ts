@@ -216,7 +216,7 @@ function bossSealed(state: GameState): boolean {
   return (state.clearedEncounterNodes ?? []).length < bossGateNeed(state);
 }
 
-function objective(
+export function objective(
   state: GameState,
   routePolicy: RoutePolicy = "long",
   catalog: Readonly<Record<string, Ice>> = {},

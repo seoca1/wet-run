@@ -4941,3 +4941,5 @@ HP 만으로는 매끄러운 gradient 불가 (transition band ~117±1). gradient
 [2026-12-10] feat | reducer P0 스파이크 — ReducerBrain+runReducer+policyBrain 어댑터. 어댑터가 playRun 을 18/18 byte-identical 재현, 런 레벨 골든 신설, 골든/게임 diff 0, 1000런 0.43초. 발견: 밸런스 골든은 전투 레벨이라 playRun 미보호(R1 수정). docs/design/headless-reducer-p0-spike-2026-12-10.md
 
 [2026-12-10] feat | reducer P1 — 평가기+CLI(게이머 log/stall/analyze 재사용, npm run headless). 3000런 3.7초(1.23ms/run). 게이머 패리티(20시드) g1–g3 Δ0, g4 +5·g6 +4. 갈라짐=표면 차이(프리런+크롤). 런 레벨 골든 평가기 가드 확장. docs/design/headless-reducer-p1-2026-12-10.md
+
+[2026-12-10] feat | ICE 막힘 안내(encounterGateMessage)에 성장 힌트 한 문장 추가 — "Gear and materials carry over — grow, then return." (ADR-0323: settleRun 이 모든 종료 경로에서 재료·장비 정산). 기존 구조·동사 안내 유지. 테스트 갱신+힌트 테스트 추가. 메시지만, 로직·밸런스·골든 불변.

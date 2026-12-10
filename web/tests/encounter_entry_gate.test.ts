@@ -147,14 +147,25 @@ describe("ADR-0250 decision 1 — the gate is on the entry", () => {
     // Given / When
     const arrived = travel(onStart(), 1);
     // Then
-    for (const word of ["Travel blocked", "BREACH", "BYPASS: 60 COST (once per run)", "JACK OUT"])
+    for (const word of ["Travel blocked", "BREACH", "BYPASS: 60 COST (once per run)", "JACK OUT", "materials carry over"])
       expect(arrived.message).toContain(word);
     // The 40x60 preset gives the HUD 16 columns; drawHud reserves one.
     const hud = rows(arrived, 40, 60).hud;
     for (const line of hud) expect(line.length).toBeLessThanOrEqual(15);
     const joined = hud.join(" ");
-    for (const word of ["Travel blocked.", "BREACH: fight.", "BYPASS: 60 COST", "(once per run).", "JACK OUT:", "abandon run."])
+    for (const word of ["Travel blocked.", "BREACH: fight.", "BYPASS: 60 COST", "(once per run).", "JACK OUT:", "abandon run.", "Gear and materials carry over", "grow, then return."])
       expect(joined).toContain(word);
+  });
+
+  it("names that materials and gear carry over, so JACK OUT is not pure loss", () => {
+    // ADR-0323: settleRun banks the run on every end path — say so on the gate.
+    const arrived = travel(onStart(), 1);
+    expect(arrived.message).toContain("Gear and materials carry over");
+    expect(arrived.message).toContain("grow, then return");
+    // The hint still fits the narrowest HUD width (wrapWords, ≤15 per line).
+    const hud = rows(arrived, 40, 60).hud;
+    for (const line of hud) expect(line.length).toBeLessThanOrEqual(15);
+    expect(hud.join(" ")).toContain("Gear and materials carry over");
   });
 
   it("states once on the encounter screen that the node gates travel", () => {

@@ -13,7 +13,6 @@
 import { applyAction, makeInitialState } from "../src/core/state/state";
 import { startingDeck } from "../src/core/state/starting_deck";
 import { offeredCardIds, UNIQUE_PROGRAMS, uniqueChoicesFor } from "../src/core/state/card_reward";
-import { isTerminalNode } from "../src/core/state/run_end";
 import { fewestFightsNextHop } from "../src/core/dungeon/route_preview";
 import { bossGateNeed } from "../src/core/combat/ice_scaling";
 import {
@@ -216,7 +215,7 @@ function bossSealed(state: GameState): boolean {
   return (state.clearedEncounterNodes ?? []).length < bossGateNeed(state);
 }
 
-function objective(
+export function objective(
   state: GameState,
   routePolicy: RoutePolicy = "long",
   catalog: Readonly<Record<string, Ice>> = {},
@@ -548,14 +547,19 @@ export function policyBrain(opts: PolicyBrainOptions): ReducerBrain {
       }
       if (state.runPhase === "loot") {
         const actions: GameAction[] = [];
-        const lootUniques = isTerminalNode(state) ? [] : uniqueChoicesFor(state);
+        // P3.2a (2026-12-10): the gamer rule is canonical — take the reward at
+        // every loot stop, terminal included (the dispatcher's approved rule).
+        // The old `isTerminalNode ? [] : …` gate skipped the terminal reward;
+        // the gamer (`brain.lootKey`) never did, so this is the one loot-rule
+        // unification. Non-terminal behaviour is unchanged.
+        const lootUniques = uniqueChoicesFor(state);
         if (lootUniques.length > 0) {
           // ADR-0311: the free pick comes first; the stop is handled next pass.
           actions.push({
             type: "select_program",
             handIndex: pickRewardIndex(lootUniques.map((id) => cardOf(id)), cardPolicy),
           });
-        } else if (!isTerminalNode(state)) {
+        } else {
           const ids = offeredCardIds(state);
           const offersNow = ids.map((id) => cardOf(id));
           const hpPressure = 1 - state.player.hp / Math.max(1, state.player.maxHp);

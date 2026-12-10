@@ -106,7 +106,12 @@ function makeBrain(
     model: args.llmModel,
     maxCalls: args.llmMaxCalls,
     promptVariant: args.llmPrompt,
-    ask: (prompt) => openRouterAsk(args.llmModel, key, prompt),
+    // `--llm-fake` is a test-only client: no network, no key use. The reply is
+    // `WETRUN_LLM_FAKE` (default "Enter") so the invalid-response path can be
+    // exercised too (set it to a non-key). 2026-12-11 free verification.
+    ask: args.llmFake
+      ? () => Promise.resolve(process.env.WETRUN_LLM_FAKE ?? "Enter")
+      : (prompt) => openRouterAsk(args.llmModel, key, prompt),
     replay,
   });
 }

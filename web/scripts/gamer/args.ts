@@ -63,6 +63,8 @@ export interface GamerArgs {
   llmReplay?: string;
   /** Which prompt the LLM brain gets (ADR-0376 `plain`, or the `board` hints). */
   llmPrompt: LlmPromptVariant;
+  /** Test-only fake LLM client (no network; 2026-12-11 free verification). */
+  llmFake: boolean;
   /** How the loot stop is spent (ADR-0377). Default `value` (repair when low). */
   lootPolicy: GamerLootPolicy;
   /** Disable the Data Vault dive (P1 transfer check, 2026-12-10). Default false. */
@@ -86,6 +88,7 @@ export function parseArgs(argv: readonly string[]): GamerArgs {
   let llmMaxCalls = DEFAULT_LLM_MAX_CALLS;
   let llmReplay: string | undefined;
   let llmPrompt: LlmPromptVariant = "plain";
+  let llmFake = false;
   let lootPolicy: GamerLootPolicy = "value";
   let noDive = false;
   let noCrawl = false;
@@ -105,6 +108,7 @@ export function parseArgs(argv: readonly string[]): GamerArgs {
     llmModel: DEFAULT_LLM_MODEL,
     llmMaxCalls: DEFAULT_LLM_MAX_CALLS,
     llmPrompt: "plain",
+    llmFake: false,
     lootPolicy: "value",
     noDive: false,
     noCrawl: false,
@@ -136,6 +140,7 @@ export function parseArgs(argv: readonly string[]): GamerArgs {
     else if (a === "--llm-max-calls") llmMaxCalls = Number(next());
     else if (a === "--llm-replay") llmReplay = next();
     else if (a === "--llm-prompt") llmPrompt = next() === "board" ? "board" : "plain";
+    else if (a === "--llm-fake") llmFake = true;
     else if (a === "--loot-policy") lootPolicy = next() === "card" ? "card" : "value";
     else if (a === "--no-dive") noDive = true;
     else if (a === "--no-crawl") noCrawl = true;
@@ -159,6 +164,7 @@ export function parseArgs(argv: readonly string[]): GamerArgs {
   out.llmMaxCalls = Number.isFinite(llmMaxCalls) && llmMaxCalls >= 0 ? llmMaxCalls : DEFAULT_LLM_MAX_CALLS;
   out.llmReplay = llmReplay;
   out.llmPrompt = llmPrompt;
+  out.llmFake = llmFake;
   out.lootPolicy = lootPolicy;
   out.noDive = noDive;
   out.noCrawl = noCrawl;

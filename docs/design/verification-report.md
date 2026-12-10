@@ -1,6 +1,6 @@
 # Wet-Run 검증 보고
 
-**시간**: 2026-12-10T10:37:48Z  
+**시간**: 2026-12-10T14:32:35Z  
 **버전**: 3.4.0 (ADR-0335/0336/0361)  
 **게이트**: 13/13 pass  
 
@@ -74,14 +74,14 @@
   "status": "pass",
   "exit": 0,
   "tail": [
-    " ✓ tests/gamepad.test.ts  (6 tests) 3ms",
-    " ✓ tests/tick_kill_loot.test.ts  (1 test) 4ms",
-    " ✓ tests/balance_sim.test.ts  (16 tests) 10426ms",
-    " ✓ tests/sustained_idle_balance.test.ts  (1 test) 3448ms",
+    " ✓ tests/gamepad.test.ts  (6 tests) 2ms",
+    " ✓ tests/tick_kill_loot.test.ts  (1 test) 3ms",
+    " ✓ tests/balance_sim.test.ts  (16 tests) 9483ms",
+    " ✓ tests/sustained_idle_balance.test.ts  (1 test) 2925ms",
     " Test Files  274 passed (274)",
-    "      Tests  4849 passed (4849)",
-    "   Start at  19:30:40",
-    "   Duration  14.07s (transform 3.63s, setup 1.11s, collect 20.66s, tests 43.58s, environment 6.49s, prepare 15.80s)"
+    "      Tests  4850 passed (4850)",
+    "   Start at  23:25:28",
+    "   Duration  13.26s (transform 3.46s, setup 825ms, collect 18.88s, tests 41.69s, environment 4.36s, prepare 15.41s)"
   ]
 }
 
@@ -122,7 +122,7 @@
   "status": "pass",
   "exit": 0,
   "tail": [
-    "OK: 2304 user-facing strings, no 8-word run matches the quoted prose in Fiction/wiki."
+    "OK: 2305 user-facing strings, no 8-word run matches the quoted prose in Fiction/wiki."
   ]
 }
 
@@ -164,11 +164,11 @@
   "exit": 0,
   "tail": [
     "  ✓  117 [mobile-portrait-chromium] › e2e/touch_input.spec.ts:43:3 › mobile touch input › D-pad touch navigates menu options (1.6s)",
-    "  ✓  118 [mobile-portrait-chromium] › e2e/touch_input.spec.ts:56:3 › mobile touch input › A button touch confirms NEW_RUN → jockey_select (1.5s)",
+    "  ✓  118 [mobile-portrait-chromium] › e2e/touch_input.spec.ts:56:3 › mobile touch input › A button touch confirms NEW_RUN → jockey_select (1.6s)",
     "  ✓  119 [mobile-portrait-chromium] › e2e/touch_input.spec.ts:72:3 › mobile touch input › program row touch uses a program in combat (6.8s)",
     "  ✓  120 [mobile-portrait-chromium] › e2e/vault_dive.spec.ts:21:3 › Data Vault dive (ADR-0359) › standing on a vault and pressing ENTER dives, and exiting returns to the run (2.0s)",
-    "  ✓  121 [mobile-portrait-chromium] › e2e/veteran_speed.spec.ts:92:3 › Veteran speed › resume costs one key: the cursor is already on CONTINUE (8.0s)",
-    "  ✓  122 [mobile-portrait-chromium] › e2e/veteran_speed.spec.ts:123:3 › Veteran speed › the next contract is three keys from the menu (1.5s)",
+    "  ✓  121 [mobile-portrait-chromium] › e2e/veteran_speed.spec.ts:92:3 › Veteran speed › resume costs one key: the cursor is already on CONTINUE (8.1s)",
+    "  ✓  122 [mobile-portrait-chromium] › e2e/veteran_speed.spec.ts:123:3 › Veteran speed › the next contract is three keys from the menu (1.6s)",
     "  6 skipped",
     "  116 passed (6.8m)"
   ]
@@ -176,12 +176,9 @@
 
 ## 9_jev_advisory
 {
-  "status": "advisory",
-  "answer": null,
-  "p": 0.12,
-  "calibration": "primary",
-  "source": "jev-call.sh (real, calibrated)",
-  "note": "ADVISORY ONLY — never gates this routine."
+  "status": "no_change",
+  "p": null,
+  "note": "no pending change to judge"
 }
 
 > 규약 준수: raw/ 미수정 · Jev 는 advisory(미보정, 게이트 아님)

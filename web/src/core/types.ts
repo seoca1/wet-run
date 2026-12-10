@@ -143,6 +143,7 @@ export type ScreenKind =
   | "help" // HELP screen (stub)
   | "hall_of_dead" // HALL OF DEAD (stub, deferred)
   | "death_summary" // DEATH SUMMARY — jockey report after flatline
+  | "defeat_debrief" // C2 (2026-12-11): post-defeat facts screen
   | "hall_of_dead_list" // HALL OF DEAD — deceased jockey archive (populated)
   | "endings" // ENDINGS browser (stub, deferred)
   | "stats" // STATS / Telemetry (stub, deferred)

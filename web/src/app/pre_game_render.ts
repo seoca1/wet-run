@@ -25,6 +25,7 @@ import type { SettingsState } from "../renderer/settings";
 import type { InfoMarket } from "../core/info_market";
 import type { DungeonCrawler } from "../core/dungeon/dungeon_crawler";
 import type { MaterialDef, Recipe } from "../core/state/crafting";
+import type { DefeatDebrief } from "../core/state/defeat_debrief";
 import type { AsciiRenderer } from "../renderer/canvas";
 import { createTutorialOverlay } from "../renderer/tutorial";
 import { EQUIP_SLOTS } from "../core/state/equipment";
@@ -55,6 +56,8 @@ import { updateProgramRow } from "../input/touch";
 /** What the pre-game renderers need from the game controller. */
 export interface PreGameRenderHost {
   screen: ScreenKind;
+  /** C2 (2026-12-11): the captured post-defeat facts, when the screen is it. */
+  defeatDebrief?: DefeatDebrief | null;
   farGridUnlockedCache: boolean;
   _message: string;
   settingsState: SettingsState | null;
@@ -285,6 +288,7 @@ export function drawPreGame(host: PreGameRenderHost): void {
               ).contractsCompleted,
             }
           : undefined,
+      defeat: host.screen === "defeat_debrief" ? (host.defeatDebrief ?? undefined) : undefined,
       equipmentSlots: EQUIP_SLOTS,
       dungeon: host.dungeonCrawler,
       // ADR-0368: sprawl map state

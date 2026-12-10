@@ -110,8 +110,12 @@ export function stepToward(d: DungeonProjection, to: { x: number; y: number }): 
 
 /** One step in the crawl: walk to the down-stairs (stepping on them descends),
  *  or leave with ESC once the dive has paid enough or the body is low. */
-export function dungeonKey(d: DungeonProjection | null): GamerKey {
+export function dungeonKey(d: DungeonProjection | null, noCrawl = false): GamerKey {
   if (d === null) return "Enter";
+  // P1 transfer check (2026-12-10): dive the vault (the node still resolves)
+  // but leave the crawl at once, removing its turns/HP without changing which
+  // nodes the run visits. The clean isolation of the crawl's cost.
+  if (noCrawl) return "Escape";
   if (d.over) return "Escape";
   if (
     d.level >= CRAWL_DEPTH_TARGET ||
@@ -386,6 +390,14 @@ export function policyKey(
   targetGrade?: number,
   lootPolicy: GamerLootPolicy = "value",
   touch = false,
+  /** Disable the Data Vault dive (P1 transfer check, 2026-12-10): the board
+   *  targets the nearest encounter only, so a run matches the headless reducer
+   *  (which has no crawl). Default false — the shipped policy is unchanged. */
+  noDive = false,
+  /** Dive vaults but leave the crawl at once (P1 transfer check): removes the
+   *  crawl's turns/HP without changing which nodes the run visits. Default
+   *  false — the shipped policy is unchanged. */
+  noCrawl = false,
 ): GamerKey | null {
   const st = obs.state;
   switch (actionContext(obs)) {
@@ -407,7 +419,7 @@ export function policyKey(
       return obs.missionSelect ? missionSelectKey(obs.missionSelect, targetGrade) : "Enter";
     case "dungeon":
       // The crawl has a projection: walk its stairs, then leave (stage 2a).
-      return dungeonKey(obs.dungeon);
+      return dungeonKey(obs.dungeon, noCrawl);
     case "ending":
       return "Enter";
     case "loot":
@@ -419,8 +431,8 @@ export function policyKey(
       // Standing on an UNdived Data Vault: confirm to dive it (ADR-0359). A vault
       // already dived is spent — Enter is a no-op, so navigate it like any node.
       const here = st.nodes[st.cur];
-      if (here?.vault && !st.divedVaults.includes(st.cur)) return "Enter";
-      const target = nearestVault(st) ?? nearestEncounter(st);
+      if (here?.vault && !st.divedVaults.includes(st.cur) && !noDive) return "Enter";
+      const target = (noDive ? null : nearestVault(st)) ?? nearestEncounter(st);
       if (target === st.cur) return "Enter";
       const hop = firstHop(st, st.cur, target);
       if (hop === null) return "Enter";
@@ -451,15 +463,27 @@ export class Brain implements PlayBrain {
   private readonly lootPolicy: GamerLootPolicy;
   /** True when the runner drives the on-screen touch controls (ADR-0377). */
   private readonly touch: boolean;
+  /** True when the Data Vault dive is disabled (P1 transfer check). */
+  private readonly noDive: boolean;
+  /** True when the crawl is left at once (P1 transfer check). */
+  private readonly noCrawl: boolean;
 
   constructor(
     state?: PolicyState,
-    options: { targetGrade?: number; lootPolicy?: GamerLootPolicy; touch?: boolean } = {},
+    options: {
+      targetGrade?: number;
+      lootPolicy?: GamerLootPolicy;
+      touch?: boolean;
+      noDive?: boolean;
+      noCrawl?: boolean;
+    } = {},
   ) {
     this.effects = state?.effects ?? {};
     this.targetGrade = options.targetGrade;
     this.lootPolicy = options.lootPolicy ?? "value";
     this.touch = options.touch ?? false;
+    this.noDive = options.noDive ?? false;
+    this.noCrawl = options.noCrawl ?? false;
   }
 
   choose(obs: Observation, stallStreak: number): Decision {
@@ -471,7 +495,14 @@ export class Brain implements PlayBrain {
         source: "explore",
       };
     }
-    const policy = policyKey(obs, this.targetGrade, this.lootPolicy, this.touch);
+    const policy = policyKey(
+      obs,
+      this.targetGrade,
+      this.lootPolicy,
+      this.touch,
+      this.noDive,
+      this.noCrawl,
+    );
     if (policy !== null) {
       return { keys: [policy], reason: `policy ${ctx} → ${policy}`, source: "policy" };
     }

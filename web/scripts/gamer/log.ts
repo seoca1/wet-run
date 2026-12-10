@@ -8,7 +8,8 @@
  * JSONL (not a JSON array) because a run can be killed at any point and the
  * lines written so far are still valid records — a half-written array is not.
  */
-import { appendFileSync, closeSync, openSync, readFileSync, writeFileSync, writeSync } from "node:fs";
+import { appendFileSync, closeSync, mkdirSync, openSync, readFileSync, writeFileSync, writeSync } from "node:fs";
+import { dirname } from "node:path";
 import type { Observation, ViewportSpec } from "./projection";
 
 export type RunResult = "clear" | "death" | "stall" | "softlock" | "timeout";
@@ -133,8 +134,11 @@ export function createLogger(
 }
 
 /** Append-only file logger. Truncates the file once, at creation, so one
- * `npm run gamer` invocation owns one session file. */
+ * `npm run gamer` invocation owns one session file. The parent directory is
+ * created first: the output dirs are gitignored, so a CI checkout has none of
+ * them and the first write would fail with ENOENT. */
 export function createFileLogger(filePath: string): GamerLogger {
+  mkdirSync(dirname(filePath), { recursive: true });
   writeFileSync(filePath, "", "utf8");
   const fd = openSync(filePath, "a");
   let closed = false;

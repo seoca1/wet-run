@@ -4943,3 +4943,4 @@ HP 만으로는 매끄러운 gradient 불가 (transition band ~117±1). gradient
 [2026-12-10] feat | reducer P1 — 평가기+CLI(게이머 log/stall/analyze 재사용, npm run headless). 3000런 3.7초(1.23ms/run). 게이머 패리티(20시드) g1–g3 Δ0, g4 +5·g6 +4. 갈라짐=표면 차이(프리런+크롤). 런 레벨 골든 평가기 가드 확장. docs/design/headless-reducer-p1-2026-12-10.md
 
 [2026-12-10] test | reducer 전이 검증 — 크롤 가설 기각. 게이머 --no-crawl/--no-dive 플래그(기본 불변). 크롤 스텝 59.5→2.5(g4) 제거해도 클리어 불변(g4 8→8, g6 0→0). --no-dive 는 주행 깨짐(교란). headless=미션 전용 도구 문서 명시. docs/design/headless-reducer-mission-only-2026-12-10.md
+[2026-12-10] feat | ICE 막힘 안내(encounterGateMessage)에 성장 힌트 한 문장 추가 — "Gear and materials carry over — grow, then return." (ADR-0323: settleRun 이 모든 종료 경로에서 재료·장비 정산). 기존 구조·동사 안내 유지. 테스트 갱신+힌트 테스트 추가. 메시지만, 로직·밸런스·골든 불변.

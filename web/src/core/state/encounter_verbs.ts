@@ -67,7 +67,10 @@ export function encounterGateMessage(state: GameState): string {
       : !bypassPayable(state)
         ? "BYPASS: COST too high"
         : `BYPASS: ${ENCOUNTER_VERB_COSTS.bypass} COST (once per run)`;
-  return `Travel blocked. BREACH: fight. ${bypass}. JACK OUT: abandon run.`;
+  // ADR-0323: settleRun banks the run's materials, and salvaged gear becomes
+  // owned, on every end path. So a blocked runner keeps its growth — name that
+  // here, or JACK OUT reads as pure loss.
+  return `Travel blocked. BREACH: fight. ${bypass}. JACK OUT: abandon run. Gear and materials carry over — grow, then return.`;
 }
 
 function exitsHint(state: GameState): string {

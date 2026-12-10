@@ -3,6 +3,7 @@ import { renderMatrix } from "./matrix";
 import { renderEndingScreen, renderLootScreen } from "./ending";
 import { jockeyHandle } from "../core/state/jockey";
 import type { ScreenView } from "./screen_view";
+import type { Language } from "../core/i18n";
 import { renderGrid } from "./combat_grid";
 import { groupStatusByTarget } from "./status_hud";
 import { buildHudLines } from "../core/state/state";
@@ -83,12 +84,14 @@ export function renderRunScreen(
   matrixTravel: MatrixTravelFrame | null = null,
   growth: GrowthReveal | null = null,
   narrative: RunNarrative | null = null,
+  /** UI language for in-run labels (2026-12-10 i18n slice). Default "en". */
+  language: Language = "en",
 ): ScreenView | null {
   const layout = runScreenLayout(cols, rows);
   switch (state.runPhase) {
     case "matrix": {
       if (state.encounterDecision)
-        return renderEncounterDecision(state, cols, rows, narrative?.iceVoice ?? null);
+        return renderEncounterDecision(state, cols, rows, narrative?.iceVoice ?? null, language);
       const matrix = state.matrix;
       if (!matrix) return null;
       return {

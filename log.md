@@ -4958,3 +4958,5 @@ HP 만으로는 매끄러운 gradient 불가 (transition band ~117±1). gradient
 [2026-12-10] docs | 세션 상태 저장(리셋 대비) — reducer 트랙(P0~P3.2a) 머지 현황 + in-run i18n 작업 in-flight. docs/sessions/SESSION_STATE_2026-12-10.md
 
 [2026-12-10] i18n | in-run 메시지 감사 + 첫 슬라이스. 사전 EN/KO 150/150(갭 0)이나 in-run 렌더러는 language 파라미터 없이 영어 하드코딩(≈78건/10파일). 조우(ICE 게이트) 화면 정적 라벨 19키 KO 추가(EN 불변) + language 스레딩(encounter→run_screen→main). 검증 테스트 2종. docs/design/inrun-i18n-audit-2026-12-10.md
+
+[2026-12-11] test | A LLM경로 무료검증(--llm-fake: 51콜/0폴백, replay 51/0, 무효 30폴백, 캡 2+28, 키없음 exit1). B 장벽→성장→재도전: 헤드리스 러너(재료→제작→착용, 대조군) — 경로 존재·작동하나 1회차 무효(Δ0~+5pp), 5회 누적 유효(g5 +25pp, g6 +20pp). docs/design/barrier-growth-verification-2026-12-11.md

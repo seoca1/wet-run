@@ -30,14 +30,30 @@ export interface ReducerBrain {
   decide(state: GameState): ReducerStep;
 }
 
+/** Per-step observation for the evaluator (P1). Called after the step's actions
+ *  are applied. `frozen` is the runner's no-op detection for that step. */
+export interface ReducerStepInfo {
+  readonly index: number;
+  readonly before: GameState;
+  readonly after: GameState;
+  readonly actions: readonly GameAction[];
+  readonly frozen: boolean;
+}
+
+export interface ReducerStepHook {
+  onStep?(info: ReducerStepInfo): void;
+}
+
 /** Drive `applyAction` with a brain until the run ends or the step budget is
  *  spent. The loop is `play_policy.playRun`'s, factored out so both can share
- *  it (byte-identical: `npm run balance:check` + the run-level golden). */
+ *  it (byte-identical: `npm run balance:check` + the run-level golden). The
+ *  optional `hook` observes each step without changing the loop. */
 export function runReducer(
   initial: GameState,
   brain: ReducerBrain,
   clockRef: { now: number },
   maxSteps: number,
+  hook?: ReducerStepHook,
 ): GameState {
   let state = initial;
   for (let step = 0; step < maxSteps; step += 1) {
@@ -47,7 +63,15 @@ export function runReducer(
     const stepPlan = brain.decide(state);
     if (stepPlan.actions.length === 0) break;
     for (const action of stepPlan.actions) state = applyAction(state, action);
-    if (stepPlan.skipFrozenCheck !== true && state === before) return state;
+    const frozen = stepPlan.skipFrozenCheck !== true && state === before;
+    hook?.onStep?.({
+      index: step,
+      before,
+      after: state,
+      actions: stepPlan.actions,
+      frozen,
+    });
+    if (frozen) return state;
   }
   return state;
 }

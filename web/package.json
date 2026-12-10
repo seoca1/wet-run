@@ -35,7 +35,8 @@
     "gear": "tsx scripts/gear_curve_probe.ts",
     "gear:golden": "tsx scripts/gear_baseline.ts --write",
     "gear:check": "tsx scripts/gear_baseline.ts --check",
-    "gamer": "tsx scripts/gamer/gamer.ts"
+    "gamer": "tsx scripts/gamer/gamer.ts",
+    "headless": "tsx scripts/headless/evaluate_cli.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.62.1",

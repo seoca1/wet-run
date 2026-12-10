@@ -4944,3 +4944,7 @@ HP 만으로는 매끄러운 gradient 불가 (transition band ~117±1). gradient
 
 [2026-12-10] test | reducer 전이 검증 — 크롤 가설 기각. 게이머 --no-crawl/--no-dive 플래그(기본 불변). 크롤 스텝 59.5→2.5(g4) 제거해도 클리어 불변(g4 8→8, g6 0→0). --no-dive 는 주행 깨짐(교란). headless=미션 전용 도구 문서 명시. docs/design/headless-reducer-mission-only-2026-12-10.md
 [2026-12-10] feat | ICE 막힘 안내(encounterGateMessage)에 성장 힌트 한 문장 추가 — "Gear and materials carry over — grow, then return." (ADR-0323: settleRun 이 모든 종료 경로에서 재료·장비 정산). 기존 구조·동사 안내 유지. 테스트 갱신+힌트 테스트 추가. 메시지만, 로직·밸런스·골든 불변.
+
+[2026-12-10] docs | reducer 트랙 상태 요약 — P0/P1/전이검증/ICE힌트 머지(main 466237e3), P3 정책 표현 통일 스파이크 in-flight. docs/design/reducer-track-state-2026-12-10.md. 미커밋 verification-report.md 는 --full 산출물(사용자 판단 대기).
+
+[2026-12-10] spike | reducer P3 정책 표현 통일 타당성 — 동일 상태 행동 일치율 97.1%(100시드 26,074스텝; combat 100%, board 94.9%, loot 83.5%). 불일치=보드 타깃 선택·loot 터미널 처리 2규칙. 결론: 조건부 예(표현 정리는 가능하나 행동 reconciliation 필요). docs/design/reducer-policy-unification-2026-12-10.md

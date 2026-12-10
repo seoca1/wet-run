@@ -37,7 +37,8 @@ import { programEffect } from "../src/core/combat/program_effects";
 import { deckForGrade } from "./balance_sim";
 import { missionGradeOf } from "../src/core/combat/ice_scaling";
 import { rewardProgram } from "../src/core/state/card_reward";
-import type { GameState, Ice, Mission, Program } from "../src/core/types";
+import type { GameAction, GameState, Ice, Mission, Program } from "../src/core/types";
+import { runReducer, type ReducerBrain, type ReducerStep } from "./headless/reducer_brain";
 
 export const COST_LIMIT = 100;
 export const MAX_STEPS = 600;
@@ -347,22 +348,20 @@ export function worthRepairing(hp: number, maxHp: number, grade: number): boolea
  * `clock` is advanced so `Date.now()`-reading helpers (death summaries, entity
  * ids) stay deterministic; the enemy phase no longer reads a clock.
  */
-export function playRun(
+/** The state a run starts from, before the step loop (P0 spike, 2026-12-10):
+ *  deck/carry/prep/bonus/loadout applied. `playRun` and the headless runner
+ *  both build the start here so their runs are comparable. */
+export function initialRunState(
   mission: Mission,
   catalog: Readonly<Record<string, Ice>>,
   programCatalog: Readonly<Record<string, Program>>,
-  clockRef: { now: number },
   jockeyId = "novice",
-  cardPolicy: CardPolicy = "first",
   deckMode: "opening" | "ppl" = "opening",
-  routePolicy: RoutePolicy = "long",
-  lootPolicy: LootPolicy = "card",
   hpBonus = 0,
   handBonus = 0,
   shieldBonus = 0,
   prepChoice: PrepChoice = "stim",
   walletBalance = 0,
-  iceLimit = DEFAULT_ICE_LIMIT,
   intelFree = false,
   /** What a contract hands to its next leg (ADR-0318).
    *
@@ -483,209 +482,229 @@ export function playRun(
     { ...state, equipmentLoadout: loadout },
     loadout,
   );
-  for (let step = 0; step < MAX_STEPS; step += 1) {
-    if (state.runPhase === "ending" || state.runPhase === "dead") return state;
-    const before = state;
-    clockRef.now += 50;
+  return state;
+}
 
-    if (state.runPhase === "matrix") {
-      if (state.encounterDecision) {
-        for (let i = 0; i < 8; i += 1) {
-          if (state.encounterDecision?.selectedVerb === "BREACH") break;
-          state = applyAction(state, { type: "move_south" });
+/** The enum policy as a reducer-level brain (P0 spike, 2026-12-10). These are
+ *  the exact decisions `playRun` made inline, so the headless runner reproduces
+ *  it byte-for-byte. */
+export interface PolicyBrainOptions {
+  readonly catalog: Readonly<Record<string, Ice>>;
+  readonly cardPolicy: CardPolicy;
+  readonly routePolicy: RoutePolicy;
+  readonly lootPolicy: LootPolicy;
+  readonly iceLimit: number;
+  readonly grade: number;
+}
+
+export function policyBrain(opts: PolicyBrainOptions): ReducerBrain {
+  const { catalog, cardPolicy, routePolicy, lootPolicy, iceLimit, grade } = opts;
+  return {
+    decide(state: GameState): ReducerStep {
+      if (state.runPhase === "matrix") {
+        const actions: GameAction[] = [];
+        let s = state;
+        if (s.encounterDecision) {
+          for (let i = 0; i < 8; i += 1) {
+            if (s.encounterDecision?.selectedVerb === "BREACH") break;
+            actions.push({ type: "move_south" });
+            s = applyAction(s, { type: "move_south" });
+          }
+          if (s.encounterDecision?.selectedVerb !== "BREACH") {
+            actions.push({ type: "move_north" });
+            return { actions, skipFrozenCheck: true };
+          }
+          actions.push({ type: "confirm" });
+          return { actions };
         }
-        if (state.encounterDecision?.selectedVerb !== "BREACH") {
-          state = applyAction(state, { type: "move_north" });
-          continue;
-        }
-        state = applyAction(state, { type: "confirm" });
-      } else {
         const goal = objective(state, routePolicy, catalog, iceLimit);
         const hop =
           goal === null || goal === state.currentNodeIndex
             ? null
             : nextStep(state, state.currentNodeIndex, goal);
         if (hop !== null) {
-          const neighbours =
-            state.matrix?.nodes[state.currentNodeIndex]?.adjacent ?? [];
+          const neighbours = state.matrix?.nodes[state.currentNodeIndex]?.adjacent ?? [];
           for (let i = 0; i < neighbours.length + 1; i += 1) {
-            if (state.selectedMatrixNodeIndex === hop) break;
-            state = applyAction(state, { type: "move_south" });
+            if (s.selectedMatrixNodeIndex === hop) break;
+            actions.push({ type: "move_south" });
+            s = applyAction(s, { type: "move_south" });
           }
         }
-        state = applyAction(state, { type: "confirm" });
+        actions.push({ type: "confirm" });
+        return { actions };
       }
-    } else if (state.phase === "approach") {
-      state = applyAction(state, { type: "confirm" });
-    } else if (state.phase === "combat") {
-      const affordable = state.deck
-        .map((p, i) => ({ p, slot: i + 1 }))
-        .filter(({ p }) => state.player.alarm + p.cost <= COST_LIMIT)
-        .sort((a, b) => b.p.tier - a.p.tier || a.p.cost - b.p.cost);
-      const best = affordable[0];
-      if (best) {
-        state = applyAction(state, { type: "use_program", programId: best.p.id });
-      } else {
-        state = applyAction(state, { type: "confirm" });
+      if (state.phase === "approach") {
+        return { actions: [{ type: "confirm" }] };
       }
-    } else if (state.runPhase === "loot") {
-      const lootUniques = isTerminalNode(state) ? [] : uniqueChoicesFor(state);
-      if (lootUniques.length > 0) {
-        // ADR-0311: the free pick comes first; the stop is handled next pass.
-        state = applyAction(state, {
-          type: "select_program",
-          handIndex: pickRewardIndex(
-            lootUniques.map((id) => cardOf(id)),
-            cardPolicy,
-          ),
-        });
-      } else if (!isTerminalNode(state)) {
-        const ids = offeredCardIds(state);
-        const offersNow = ids.map((id) => cardOf(id));
-        // ADR-0291: buying intel ALWAYS is the worst case for it -- it trades a
-        // card or a repair for names. A player spends the stop on intel when the
-        // stop has nothing worth taking, so `smartintel` does exactly that: only
-        // when every offered card is tier 1 and the runner is not hurt.
-        // ADR-0295: vent when the budget, not the body, is what will kill it.
-        // ADR-0296: burn growth, not body, when the budget is what will kill it.
-        // ADR-0305: the value model, calibrated against a measurement rather than
-        // a guess. Repairing a stop is worth far more than a card there:
-        //
-        //   grade  card-only  repair-only
-        //     g3     48.1       97.7
-        //     g5     10.6       65.7
-        //     g6      9.7       25.0
-        //
-        // So the stop is spent on HP unless HP is nearly full (a repair that
-        // overflows is the only wasted one). The vent/burn/syphon purchases are
-        // NOT part of this policy: layered on top of repair-heavy play they
-        // measurably hurt (g6 30.6 -> 15.3), because each spends the resource the
-        // repair just bought.
-        const hpPressure = 1 - state.player.hp / Math.max(1, state.player.maxHp);
-        const costPressure = state.player.alarm / COST_LIMIT;
-        if (
-          lootPolicy === "value" ||
-          lootPolicy === "valueunique" ||
-          lootPolicy === "valuecard"
-        ) {
-          // One rule, measured: a repair restores 70-100% of max HP and a card is
-          // worth far less than that here (g5 65.7% repairing vs 10.6% taking
-          // cards; g3 97.7 vs 48.1). The only wasted repair is one that is mostly
-          // overflow, so the stop goes to HP whenever it can restore a quarter of
-          // the pool, and to the card otherwise.
-          // ADR-0305: the exchange rate, measured — see `worthRepairing`.
-          const cardIdx = pickRewardIndex(ids.map((id) => cardOf(id)), cardPolicy);
-          const worthRepair = worthRepairing(state.player.hp, state.player.maxHp, grade);
-          // ADR-0307 (a) measurement: is a unique worth the repair it displaces?
-          const topIsUnique =
-            cardIdx >= 1 && UNIQUE_PROGRAMS.has(ids[cardIdx - 1] as string);
-
-          if (lootPolicy === "valuecard") {
-            // Option 2: the loot screen is split, so the card no longer competes
-            // with the repair. Both are taken.
-            state = applyAction(state, {
-              type: "select_program",
-              handIndex: cardIdx,
-            });
-            if (worthRepair) {
-              state = applyAction(state, {
+      if (state.phase === "combat") {
+        const affordable = state.deck
+          .map((p, i) => ({ p, slot: i + 1 }))
+          .filter(({ p }) => state.player.alarm + p.cost <= COST_LIMIT)
+          .sort((a, b) => b.p.tier - a.p.tier || a.p.cost - b.p.cost);
+        const best = affordable[0];
+        return {
+          actions: [best ? { type: "use_program", programId: best.p.id } : { type: "confirm" }],
+        };
+      }
+      if (state.runPhase === "loot") {
+        const actions: GameAction[] = [];
+        const lootUniques = isTerminalNode(state) ? [] : uniqueChoicesFor(state);
+        if (lootUniques.length > 0) {
+          // ADR-0311: the free pick comes first; the stop is handled next pass.
+          actions.push({
+            type: "select_program",
+            handIndex: pickRewardIndex(lootUniques.map((id) => cardOf(id)), cardPolicy),
+          });
+        } else if (!isTerminalNode(state)) {
+          const ids = offeredCardIds(state);
+          const offersNow = ids.map((id) => cardOf(id));
+          const hpPressure = 1 - state.player.hp / Math.max(1, state.player.maxHp);
+          const costPressure = state.player.alarm / COST_LIMIT;
+          if (
+            lootPolicy === "value" ||
+            lootPolicy === "valueunique" ||
+            lootPolicy === "valuecard"
+          ) {
+            const cardIdx = pickRewardIndex(ids.map((id) => cardOf(id)), cardPolicy);
+            const worthRepair = worthRepairing(state.player.hp, state.player.maxHp, grade);
+            const topIsUnique = cardIdx >= 1 && UNIQUE_PROGRAMS.has(ids[cardIdx - 1] as string);
+            if (lootPolicy === "valuecard") {
+              // The loot screen is split: both the card and the repair are taken.
+              actions.push({ type: "select_program", handIndex: cardIdx });
+              if (worthRepair) {
+                actions.push({ type: "select_program", handIndex: LOOT_REPAIR_SLOT });
+              }
+            } else {
+              const takeUnique = lootPolicy === "valueunique" && topIsUnique;
+              actions.push({
                 type: "select_program",
-                handIndex: LOOT_REPAIR_SLOT,
+                handIndex: !takeUnique && worthRepair ? LOOT_REPAIR_SLOT : cardIdx,
               });
             }
           } else {
-            const takeUnique = lootPolicy === "valueunique" && topIsUnique;
-            state = applyAction(state, {
-              type: "select_program",
-              handIndex: !takeUnique && worthRepair ? LOOT_REPAIR_SLOT : cardIdx,
-            });
+            const valued = false;
+            const wantBurn =
+              (lootPolicy === "smartburn" ||
+                lootPolicy === "smartcombo" ||
+                (valued && costPressure >= 0.6 && hpPressure < costPressure)) &&
+              state.player.alarm >= 70 &&
+              burnTarget(state) !== null;
+            // ADR-0298: spend spare capacity on body when the body is what is short.
+            const wantRecover =
+              (lootPolicy === "smartrecover" || (valued && hpPressure > 0.45)) &&
+              canRecover(state) &&
+              state.player.hp < Math.floor(state.player.maxHp * 0.6);
+            // ADR-0297: the combination -- both prices at once, for a deep hole.
+            const wantComboVent =
+              lootPolicy === "smartcombo" &&
+              state.player.alarm >= 85 &&
+              state.player.hp > ventHpPrice(state.player.maxHp) * 2;
+            const wantVent =
+              (lootPolicy === "smartvent" || wantComboVent || (valued && false)) &&
+              state.player.alarm >= 70 &&
+              state.player.hp > ventHpPrice(state.player.maxHp) * 2;
+            const wantIntel =
+              (lootPolicy === "intel" && (state.intelNodes ?? []).length === 0) ||
+              (lootPolicy === "smartintel" &&
+                (state.intelNodes ?? []).length === 0 &&
+                offersNow.every((c) => (c?.tier ?? 9) <= 2) &&
+                state.player.hp >= Math.floor(state.player.maxHp * 0.5));
+            if (state.cardRewardTaken === null && ids.length > 0) {
+              const wantRepair =
+                lootPolicy === "repair" ||
+                ((lootPolicy === "smart" ||
+                  lootPolicy === "intel" ||
+                  lootPolicy === "smartintel" ||
+                  lootPolicy === "smartvent" ||
+                  lootPolicy === "smartburn" ||
+                  lootPolicy === "smartcombo" ||
+                  lootPolicy === "smartrecover" ||
+                  (valued && hpPressure > 0.45)) &&
+                  state.player.hp < Math.floor(state.player.maxHp * 0.5));
+              const offers = ids.map((id) => cardOf(id));
+              if (wantVent) {
+                actions.push({ type: "select_program", handIndex: LOOT_VENT_SLOT });
+              }
+              if (wantBurn) {
+                actions.push({ type: "select_program", handIndex: LOOT_BURN_SLOT });
+              }
+              if (wantRecover) {
+                actions.push({ type: "select_program", handIndex: LOOT_RECOVER_SLOT });
+              }
+              actions.push({
+                type: "select_program",
+                handIndex: wantIntel
+                  ? LOOT_INTEL_SLOT
+                  : wantRepair
+                    ? LOOT_REPAIR_SLOT
+                    : pickRewardIndex(offers, cardPolicy),
+              });
+            }
           }
-        } else {
-        const valued = false;
-        const wantBurn =
-          (lootPolicy === "smartburn" ||
-            lootPolicy === "smartcombo" ||
-            (valued && costPressure >= 0.6 && hpPressure < costPressure)) &&
-          state.player.alarm >= 70 &&
-          burnTarget(state) !== null;
-        // ADR-0298: spend spare capacity on body when the body is what is short.
-        const wantRecover =
-          (lootPolicy === "smartrecover" ||
-            // ADR-0305: a repair is worth far more than a card (measured: g5
-            // 67.6% repairing vs 10.6% taking cards), so the stop should be
-            // spent on HP whenever HP is not already full. Only overflow makes
-            // it a waste.
-            (valued && hpPressure > 0.45)) &&
-          canRecover(state) &&
-          state.player.hp < Math.floor(state.player.maxHp * 0.6);
-        // ADR-0297: the combination -- both prices at once, for a deep hole.
-        const wantComboVent =
-          lootPolicy === "smartcombo" &&
-          state.player.alarm >= 85 &&
-          state.player.hp > ventHpPrice(state.player.maxHp) * 2;
-        const wantVent =
-          (lootPolicy === "smartvent" ||
-            wantComboVent ||
-            (valued && false)) &&
-          state.player.alarm >= 70 &&
-          state.player.hp > ventHpPrice(state.player.maxHp) * 2;
-        const wantIntel =
-          (lootPolicy === "intel" && (state.intelNodes ?? []).length === 0) ||
-          (lootPolicy === "smartintel" &&
-            (state.intelNodes ?? []).length === 0 &&
-            offersNow.every((c) => (c?.tier ?? 9) <= 2) &&
-            state.player.hp >= Math.floor(state.player.maxHp * 0.5));
-        if (state.cardRewardTaken === null && ids.length > 0) {
-          const wantRepair =
-            lootPolicy === "repair" ||
-            ((lootPolicy === "smart" ||
-              lootPolicy === "intel" ||
-              lootPolicy === "smartintel" ||
-              lootPolicy === "smartvent" ||
-              lootPolicy === "smartburn" ||
-              lootPolicy === "smartcombo" ||
-              lootPolicy === "smartrecover" ||
-              (valued && hpPressure > 0.45)) &&
-              state.player.hp < Math.floor(state.player.maxHp * 0.5));
-          const offers = ids.map((id) => cardOf(id));
-          if (wantVent) {
-            state = applyAction(state, {
-              type: "select_program",
-              handIndex: LOOT_VENT_SLOT,
-            });
-          }
-          if (wantBurn) {
-            state = applyAction(state, {
-              type: "select_program",
-              handIndex: LOOT_BURN_SLOT,
-            });
-          }
-          if (wantRecover) {
-            state = applyAction(state, {
-              type: "select_program",
-              handIndex: LOOT_RECOVER_SLOT,
-            });
-          }
-          state = applyAction(state, {
-            type: "select_program",
-            handIndex:
-              wantIntel
-                ? LOOT_INTEL_SLOT
-                : wantRepair
-                  ? LOOT_REPAIR_SLOT
-                  : pickRewardIndex(offers, cardPolicy),
-          });
         }
+        if (lootUniques.length === 0) {
+          actions.push({ type: "confirm" });
         }
+        return { actions };
       }
-      if (lootUniques.length === 0) {
-        state = applyAction(state, { type: "confirm" });
-      }
-    } else {
-      break;
-    }
+      return { actions: [] };
+    },
+  };
+}
 
-    if (state === before) return state; // frozen
-  }
-  return state;
+/** Run a mission end-to-end with the enum policy. The setup is unchanged; the
+ *  step loop is now the shared `runReducer` (P0 spike). */
+export function playRun(
+  mission: Mission,
+  catalog: Readonly<Record<string, Ice>>,
+  programCatalog: Readonly<Record<string, Program>>,
+  clockRef: { now: number },
+  jockeyId = "novice",
+  cardPolicy: CardPolicy = "first",
+  deckMode: "opening" | "ppl" = "opening",
+  routePolicy: RoutePolicy = "long",
+  lootPolicy: LootPolicy = "card",
+  hpBonus = 0,
+  handBonus = 0,
+  shieldBonus = 0,
+  prepChoice: PrepChoice = "stim",
+  walletBalance = 0,
+  iceLimit = DEFAULT_ICE_LIMIT,
+  intelFree = false,
+  carry?: {
+    readonly deck?: ReadonlyArray<Program>;
+    readonly credits?: number;
+    readonly uniquePickDone?: boolean;
+  },
+  loadout: EquipmentLoadout = EMPTY_LOADOUT,
+): GameState | null {
+  const state = initialRunState(
+    mission,
+    catalog,
+    programCatalog,
+    jockeyId,
+    deckMode,
+    hpBonus,
+    handBonus,
+    shieldBonus,
+    prepChoice,
+    walletBalance,
+    intelFree,
+    carry,
+    loadout,
+  );
+  if (state === null) return null;
+  return runReducer(
+    state,
+    policyBrain({
+      catalog,
+      cardPolicy,
+      routePolicy,
+      lootPolicy,
+      iceLimit,
+      grade: missionGradeOf(mission),
+    }),
+    clockRef,
+    MAX_STEPS,
+  );
 }

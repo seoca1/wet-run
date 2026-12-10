@@ -808,6 +808,7 @@ class Game {
       // ADR-0317 (3b): the beats this frame may speak. They depend on the
       // profile (heard flags, language), not on the run, so they are read here
       // and passed in. Each getter short-circuits on the runPhase it belongs to.
+      const language = this.settingsState?.language ?? "en";
       const narrative: RunNarrative = {
         iceVoice: this.encounterVoice(),
         signoff: this.endingSignoff(),
@@ -822,6 +823,7 @@ class Game {
               null,
               growth,
               narrative,
+              language,
             )
           : renderRunScreen(
               this.state,
@@ -831,6 +833,7 @@ class Game {
               travel,
               growth,
               narrative,
+              language,
             );
       if (view) this.renderer.render(view.grid, view.hud);
       return;

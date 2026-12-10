@@ -191,6 +191,27 @@ const EN_TRANSLATIONS: Readonly<Record<string, string>> = Object.freeze({
   "common.save": "SAVE",
   "common.load": "LOAD",
   "common.delete": "DELETE",
+
+  // In-run: ICE gate (encounter) screen (2026-12-10 i18n slice)
+  "encounter.hud_title": "ENCOUNTER",
+  "encounter.node": "Node",
+  "encounter.blocks": "ICE blocks travel until resolved",
+  "encounter.reward": "Reward",
+  "encounter.exits": "EXITS",
+  "encounter.exact_threat": "EXACT THREAT",
+  "encounter.threat_hidden": "Threat hidden — PROBE or SCAN",
+  "encounter.nothing_selected": "Nothing selected — press ↓ to pick",
+  "encounter.footer_choose": "↑↓/←→: choose · ENTER/SPACE: act",
+  "encounter.footer_esc": "ESC: jack out (abandon run)",
+  "encounter.revealed": "REVEALED",
+  "encounter.blocked": "BLOCKED",
+  "encounter.no_utility": "NO UTILITY IN HAND",
+  "encounter.detail_probe": "Reveal ICE identity and HP",
+  "encounter.detail_bypass": "No fight / no loot / no heal",
+  "encounter.detail_breach": "Fight for the full reward",
+  "encounter.detail_jackout": "Abandon the run (unchanged)",
+  "encounter.detail_scan_used": "Threat already revealed; no payment",
+  "encounter.detail_scan_none": "Requires utility program in hand",
 });
 
 const KO_TRANSLATIONS: Readonly<Record<string, string>> = Object.freeze({
@@ -373,6 +394,27 @@ const KO_TRANSLATIONS: Readonly<Record<string, string>> = Object.freeze({
   "common.save": "저장",
   "common.load": "불러오기",
   "common.delete": "삭제",
+
+  // In-run: ICE gate (encounter) screen (2026-12-10 i18n slice)
+  "encounter.hud_title": "조우",
+  "encounter.node": "노드",
+  "encounter.blocks": "ICE가 이동을 막습니다 — 해결해야 통과",
+  "encounter.reward": "보상",
+  "encounter.exits": "출구",
+  "encounter.exact_threat": "정확한 위협",
+  "encounter.threat_hidden": "위협 숨김 — PROBE 또는 SCAN",
+  "encounter.nothing_selected": "선택 없음 — ↓로 고르세요",
+  "encounter.footer_choose": "↑↓/←→: 선택 · ENTER/SPACE: 실행",
+  "encounter.footer_esc": "ESC: 잭아웃 (런 포기)",
+  "encounter.revealed": "드러남",
+  "encounter.blocked": "차단됨",
+  "encounter.no_utility": "유틸리티 없음",
+  "encounter.detail_probe": "ICE 정체와 HP를 드러낸다",
+  "encounter.detail_bypass": "싸움 없음 / 전리품 없음 / 회복 없음",
+  "encounter.detail_breach": "싸워서 보상을 전부 받는다",
+  "encounter.detail_jackout": "런을 포기한다 (그대로)",
+  "encounter.detail_scan_used": "위협은 이미 드러남; 비용 없음",
+  "encounter.detail_scan_none": "유틸리티 프로그램이 필요하다",
 });
 
 const TRANSLATIONS: Readonly<Record<Language, Readonly<Record<string, string>>>> = Object.freeze({

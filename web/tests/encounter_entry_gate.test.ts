@@ -175,6 +175,21 @@ describe("ADR-0250 decision 1 — the gate is on the entry", () => {
       expect(grid.match(/ICE blocks travel/g) ?? []).toHaveLength(1);
     }
   });
+
+  it("renders the encounter screen in Korean when the language is ko (2026-12-10 i18n slice)", () => {
+    const arrived = travel(onStart(), 1);
+    const view = renderRunScreen(arrived, 80, 50, false, null, null, null, "ko");
+    expect(view).not.toBeNull();
+    const text = view!.grid.cells.map((r) => r.map((c) => c.char).join("")).join("\n");
+    // Korean prose is shown; the English prose is gone; controls stay English.
+    expect(text).toContain("해결해야 통과");
+    expect(text).toContain("출구:");
+    expect(text).not.toContain("ICE blocks travel");
+    expect(text).toContain("ENTER");
+    // The narrowest HUD still wraps to ≤15 columns in Korean.
+    const koHud = renderRunScreen(arrived, 40, 60, false, null, null, null, "ko")!.hud;
+    for (const line of koHud) expect(line.length).toBeLessThanOrEqual(15);
+  });
 });
 
 describe("ADR-0250 decisions 2-4 — resolved nodes are remembered for the run", () => {

@@ -10,6 +10,7 @@ import {
 } from "../core/state/encounter_verbs";
 import { drawPanel, screenFrameRect, setInnerText } from "./panel";
 import { PALETTE } from "./palette";
+import { t, type Language } from "../core/i18n";
 import type { ScreenView } from "./screen_view";
 import type { DialogueBeat } from "../core/state/event_beats";
 
@@ -23,9 +24,12 @@ export function renderEncounterDecision(
   /** ADR-0317 (3b): the ICE's own tagline, once the runner has looked at it.
    * Null for silent ICE, which is most of them, and for an already-heard one. */
   iceVoice: DialogueBeat | null = null,
+  /** UI language for the labels (2026-12-10 i18n slice). Default "en" leaves
+   *  every rendered string unchanged. */
+  language: Language = "en",
 ): ScreenView {
   const panel = drawPanel(makeGrid(cols, rows), screenFrameRect({ width: cols, height: rows }), {
-    title: "ENCOUNTER",
+    title: t("encounter.hud_title", language),
   });
   let grid = panel.grid;
   const inner = panel.inner;
@@ -42,26 +46,26 @@ export function renderEncounterDecision(
   const bypassReason = bypassBlockReason(state);
   const scanProgram = encounterScanProgram(state);
   write(
-    `Node ${state.currentNodeIndex + 1} · ${node?.zone.toUpperCase() ?? ""}`,
+    `${t("encounter.node", language)} ${state.currentNodeIndex + 1} · ${node?.zone.toUpperCase() ?? ""}`,
     PALETTE.GREEN_NEON,
   );
-  write("ICE blocks travel until resolved", PALETTE.YELLOW_AMBER);
+  write(t("encounter.blocks", language), PALETTE.YELLOW_AMBER);
   write(`HP ${state.player.hp}/${state.player.maxHp} · COST ${state.player.alarm}/${costs.limit}`);
-  write(`Reward: ${node?.reward.credits ?? 0}cr`);
+  write(`${t("encounter.reward", language)}: ${node?.reward.credits ?? 0}cr`);
   const bypassBlocked = bypassReason !== null || state.player.alarm + costs.bypass > costs.limit;
   const exits = EXIT_VERBS.filter((verb) => verb !== "BYPASS" || !bypassBlocked);
-  write(`EXITS: ${exits.join(" · ")}`, PALETTE.CYAN_LIGHT);
+  write(`${t("encounter.exits", language)}: ${exits.join(" · ")}`, PALETTE.CYAN_LIGHT);
   y += 1;
   const details = {
-    PROBE: "Reveal ICE identity and HP",
-    BYPASS: bypassReason ?? "No fight / no loot / no heal",
-    BREACH: "Fight for the full reward",
-    "JACK OUT": "Abandon the run (unchanged)",
+    PROBE: t("encounter.detail_probe", language),
+    BYPASS: bypassReason ?? t("encounter.detail_bypass", language),
+    BREACH: t("encounter.detail_breach", language),
+    "JACK OUT": t("encounter.detail_jackout", language),
     SCAN: state.encounterDecision?.probed
-      ? "Threat already revealed; no payment"
+      ? t("encounter.detail_scan_used", language)
       : scanProgram
         ? `Discard ${scanProgram.name} (T${scanProgram.tier})`
-        : "Requires utility program in hand",
+        : t("encounter.detail_scan_none", language),
   } as const;
   for (const verb of ENCOUNTER_VERBS) {
     const price =
@@ -76,13 +80,13 @@ export function renderEncounterDecision(
       (verb === "BYPASS" && bypassReason !== null) || state.player.alarm + price > costs.limit;
     const suffix =
       (verb === "PROBE" || verb === "SCAN") && state.encounterDecision?.probed
-        ? "REVEALED"
+        ? t("encounter.revealed", language)
         : verb === "SCAN"
           ? scanProgram
             ? "PROGRAM"
-            : "NO UTILITY IN HAND"
+            : t("encounter.no_utility", language)
           : price > 0
-            ? `+${price} COST${blocked ? " BLOCKED" : ""}`
+            ? `+${price} COST${blocked ? ` ${t("encounter.blocked", language)}` : ""}`
             : "";
     const selected = state.encounterDecision?.selectedVerb === verb;
     const exit = EXIT_VERBS.includes(verb);
@@ -95,10 +99,10 @@ export function renderEncounterDecision(
     y += 1;
   }
   if (state.encounterDecision?.probed) {
-    write("EXACT THREAT", PALETTE.GREEN_NEON);
+    write(t("encounter.exact_threat", language), PALETTE.GREEN_NEON);
     for (const ice of encounterRoster(state)) write(`${ice.id} HP ${ice.hp}/${ice.maxHp}`);
   } else {
-    write("Threat hidden — PROBE or SCAN");
+    write(t("encounter.threat_hidden", language));
   }
   y += 1;
   if (iceVoice !== null) {
@@ -122,13 +126,13 @@ export function renderEncounterDecision(
     }
   }
   if (state.encounterDecision?.selectedVerb == null)
-    write("Nothing selected — press ↓ to pick", PALETTE.YELLOW_AMBER);
-  write("↑↓/←→: choose · ENTER/SPACE: act");
-  write("ESC: jack out (abandon run)");
+    write(t("encounter.nothing_selected", language), PALETTE.YELLOW_AMBER);
+  write(t("encounter.footer_choose", language));
+  write(t("encounter.footer_esc", language));
   return {
     grid,
     hud: [
-      "ENCOUNTER",
+      t("encounter.hud_title", language),
       `COST ${state.player.alarm}/${costs.limit}`,
       `TRACE ${state.alarmLevel}/5`,
       "",

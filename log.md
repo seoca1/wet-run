@@ -4962,3 +4962,5 @@ HP 만으로는 매끄러운 gradient 불가 (transition band ~117±1). gradient
 [2026-12-11] test | A LLM경로 무료검증(--llm-fake: 51콜/0폴백, replay 51/0, 무효 30폴백, 캡 2+28, 키없음 exit1). B 장벽→성장→재도전: 헤드리스 러너(재료→제작→착용, 대조군) — 경로 존재·작동하나 1회차 무효(Δ0~+5pp), 5회 누적 유효(g5 +25pp, g6 +20pp). docs/design/barrier-growth-verification-2026-12-11.md
 
 [2026-12-11] design | ICE 패배→회복/성장→재도전 설계 개선안. as-is 청사진(재료 KEPT/런 RESET, 성장=재료→제작→착용, 누적 필요). 안 A훈련·B크롤·C1리매치기억·C2디브리프(Manus)·D하이브리드. 모델추정: C1 스텝당 최고(g5 ≤5런 15→55%·그라인드 0), deathWeight 전 안 0.00(Pillar 3). Manus 1콜(C2 우선)·Jev choice C 0.66·noul B0.15/C0.11. 권고=C1+C2 하이브리드, 첫 슬라이스 C2 최소판. docs/design/defeat-comeback/
+
+[2026-12-11] feat | 패배 디브리프(C2 최소판) — 순수 빌더(buildDefeatDebrief: LOST/KEPT/craftable 실제값) + 격자 렌더(EN/KO, 80×50/40×60) + i18n debrief.* 16키 + 테스트 + 캡처. 인게임 흐름 연결은 미구현(런 라이프사이클·골든 보호 이유로). docs/design/defeat-comeback/debrief/

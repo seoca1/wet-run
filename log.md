@@ -4939,3 +4939,5 @@ HP 만으로는 매끄러운 gradient 불가 (transition band ~117±1). gradient
 [2026-12-10] test | LLM 두뇌 유효 행동 투영 — actionContext/legalKeys(정책과 단일 근거) + 프롬프트 valid+피드백 + 파싱 거부. luna 5시드×g3/g4 클리어 0/10, 폴백 0. 판정: 유효 행동은 필요한 뿐 불충분(모델엔 진행 키가 필요). policyKey 동작 불변. docs/design/gamer-llm-valid-actions-2026-12-10.md.
 
 [2026-12-10] feat | reducer P0 스파이크 — ReducerBrain+runReducer+policyBrain 어댑터. 어댑터가 playRun 을 18/18 byte-identical 재현, 런 레벨 골든 신설, 골든/게임 diff 0, 1000런 0.43초. 발견: 밸런스 골든은 전투 레벨이라 playRun 미보호(R1 수정). docs/design/headless-reducer-p0-spike-2026-12-10.md
+
+[2026-12-10] feat | reducer P1 — 평가기+CLI(게이머 log/stall/analyze 재사용, npm run headless). 3000런 3.7초(1.23ms/run). 게이머 패리티(20시드) g1–g3 Δ0, g4 +5·g6 +4. 갈라짐=표면 차이(프리런+크롤). 런 레벨 골든 평가기 가드 확장. docs/design/headless-reducer-p1-2026-12-10.md

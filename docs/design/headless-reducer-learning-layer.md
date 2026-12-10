@@ -4,7 +4,11 @@
 **P0 결과 (2026-12-10)**: ✅ 완료 — `headless-reducer-p0-spike-2026-12-10.md`. 어댑터가 `playRun` 을
 **18/18 byte-identical** 재현, 골든 diff 0, **1000런 0.43초**(~115,000×/스텝). **설계 수정점**: R1의
 "골든이 playRun 을 지킨다"는 **틀렸다**(밸런스 골든은 전투 레벨) → **런 레벨 골든**을 신설했다. P1+ 미구현.
-**관련**: [P0 스파이크 결과](./headless-reducer-p0-spike-2026-12-10.md) ·
+**P1 결과 (2026-12-10)**: ✅ 완료 — `headless-reducer-p1-2026-12-10.md`. 평가기+CLI(게이머 `log/stall/analyze`
+재사용), **3000런 3.7초**(1.23 ms/run). 게이머 패리티(20시드): g1–g3 clear Δ0, **g4 +5·g6 +4**. 갈라짐 1차
+원인=**표면 차이**(게이머는 프리런+Data Vault 크롤, 헤드리스는 안 걷는다). **P2 전 위험**: 정책 **전이** 우려.
+
+**관련**: [P0 스파이크 결과](./headless-reducer-p0-spike-2026-12-10.md) · [P1 평가기 결과](./headless-reducer-p1-2026-12-10.md) ·
 [ADR-0371](../wiki/decisions/0371-external-gamer.md) §2단계 · [ADR-0374](../wiki/decisions/0374-gamer-grade-matrix.md) ·
 [ADR-0376](../wiki/decisions/0376-gamer-llm-brain.md) · [ADR-0377](../wiki/decisions/0377-gamer-repair-policy.md) ·
 `docs/design/softlock-watch.md`

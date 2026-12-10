@@ -119,3 +119,9 @@
   어댑터가 `playRun` 을 **18/18 byte-identical** 재현, 런 레벨 골든 신설(`playrun.golden.json`), 골든/게임
   diff 0, **1000런 0.43초**(~115,000×/스텝). 발견: 밸런스 골든은 **전투 레벨**이라 `playRun` 을 지키지
   않는다(설계 R1 수정). 근거: `docs/design/headless-reducer-p0-spike-2026-12-10.md`. P1+ 미구현.
+- 2026-12-10: **reducer P1 (평가기 + 패리티)**. `observe.ts`(reducer→게이머 `Observation`)·`evaluate.ts`+
+  `evaluate_cli.ts`(`npm run headless`)로 시드×등급 스윕, **게이머 `log/stall/analyze` 재사용**(새 스키마 없음),
+  `runReducer` 에 per-step hook. **3000런 3.7초**(1.23 ms/run, 129,638 스텝, 정체 0). 게이머 패리티(20시드,
+  loot=value): g1–g3 clear Δ0, **g4 +5·g6 +4**. 갈라짐 1차 원인=**표면 차이**(게이머는 프리런+Data Vault
+  크롤, play_policy 는 크롤 없음). 런 레벨 골든을 평가기 회귀 가드로 확장. **P2 전 위험**: 헤드리스 정책의
+  브라우저 **전이** 우려. 근거: `docs/design/headless-reducer-p1-2026-12-10.md`. P2/P3/LLM 미구현.

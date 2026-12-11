@@ -99,9 +99,14 @@ test("arrows expose all four fixed verbs and JACK OUT abandons the run", async (
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("Enter");
   // Then: the run really ends — no board left for a key to reopen the ICE.
-  expect(await page.evaluate(() => window.wetrun?.getScreen())).toBe("menu");
+  // The defeat debrief (C2) is the first screen after the run ends; ESC leaves
+  // it for the menu. State stays null throughout: no CONTINUE, no revival.
+  expect(await page.evaluate(() => window.wetrun?.getScreen())).toBe(
+    "defeat_debrief",
+  );
   expect(await page.evaluate(() => window.wetrun?.state ?? null)).toBeNull();
   await page.keyboard.press("Escape");
+  expect(await page.evaluate(() => window.wetrun?.getScreen())).toBe("menu");
   expect(await page.evaluate(() => window.wetrun?.state ?? null)).toBeNull();
 });
 

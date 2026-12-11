@@ -15,6 +15,8 @@
  * is the same statement `resetIdle` performed.
  */
 import type { GameAction, GameState, ScreenKind } from "../core/types";
+import { buildDefeatDebrief } from "../core/state/defeat_debrief";
+import { DEFAULT_REGISTRY } from "../core/state/equipment";
 import type { MatrixTravel } from "../renderer/matrix_travel";
 import type { PrepChoice } from "../core/state/prep";
 import type { BeatCard } from "./pre_game_input";
@@ -79,6 +81,7 @@ export const SCREENS_WITH_INPUT: ReadonlySet<ScreenKind> = new Set([
   "pause",
   "graphic_novel",
   "between_contract",
+  "defeat_debrief",
   "sprawl_map",
 ]);
 
@@ -322,12 +325,20 @@ export function handleGameAction(host: GameInputHost, action: GameAction): void 
   if (runAbandoned(previous, host.state)) {
     // JACK OUT ends the run: leave the board for the main menu.
     // ADR-0323: the run is over — bank what it earned before dropping it.
+    // C2 (2026-12-11): an abandoned barrier shows the same debrief.
+    host.defeatDebrief = buildDefeatDebrief(
+      host.state,
+      host.runWalletSeed,
+      host.recipes,
+      (host.state?.droppedEquipment ?? []).map((id) => DEFAULT_REGISTRY.get(id)?.name ?? id),
+      "jackout",
+    );
     settleRun(host);
     host.state = null;
     host.matrixTravel = null;
     host.lootCommit = null;
     host.matrixArrival = null;
-    host.screen = "menu";
+    host.screen = "defeat_debrief";
     void refreshSaveCache(host);
     host.draw();
     return;
@@ -354,12 +365,21 @@ export function handleGameAction(host: GameInputHost, action: GameAction): void 
     // ending. The dead frame itself was already autosaved (ADR-0252 §A).
     // ADR-0323: the run is over — bank what it earned before dropping it.
     const runFactions = host.state?.factionScores;
+    // C2 (2026-12-11): capture the debrief FACTS before the run clears — what it
+    // lost and what settleRun keeps — then show the debrief screen.
+    host.defeatDebrief = buildDefeatDebrief(
+      host.state,
+      host.runWalletSeed,
+      host.recipes,
+      (host.state?.droppedEquipment ?? []).map((id) => DEFAULT_REGISTRY.get(id)?.name ?? id),
+      "flatline",
+    );
     settleRun(host);
     host.state = null;
     host.matrixTravel = null;
     host.lootCommit = null;
     host.matrixArrival = null;
-    host.screen = "menu";
+    host.screen = "defeat_debrief";
     host._message = FLATLINE_MESSAGE;
     noteRunFinished(host, "death", runFactions);
     void refreshSaveCache(host);

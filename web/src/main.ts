@@ -108,6 +108,7 @@ import { readWalletMaterials } from "./core/state/wallet";
 import type { InfoMarket } from "./core/info_market";
 import { loadPersistedLanguage } from "./renderer/settings";
 import { drawPrep, drawPreGame } from "./app/pre_game_render";
+import type { DefeatDebrief } from "./core/state/defeat_debrief";
 import { renderMissionIntermission } from "./renderer/between_contract";
 import { handleGameAction } from "./app/game_input";
 import { autosaveRun, continueRun, refreshSaveCache, startRun } from "./app/run_lifecycle";
@@ -267,6 +268,8 @@ class Game {
   /** ADR-0323: the wallet this run was seeded with, so the merge back into the
    * hoard can tell what the run EARNED from what it inherited. */
   runWalletSeed: Inventory | null = null;
+  /** C2 (2026-12-11): the post-defeat debrief facts, captured before the run clears. */
+  defeatDebrief: DefeatDebrief | null = null;
   equipmentLoadout: EquipmentLoadout;
   recipes: ReadonlyArray<Recipe>;
   materials: ReadonlyArray<MaterialDef>;

@@ -7,6 +7,8 @@ import { MENU_OPTIONS, renderMainMenu, renderStubScreen, type MenuEntry } from "
 import type { MenuProfile } from "./menu_profile";
 import { renderColdOpen, type ColdOpen } from "./menu_cold_open";
 import { renderBetweenContract, type BetweenContractSummary } from "./between_contract";
+import { renderDefeatDebrief } from "./defeat_debrief";
+import type { DefeatDebrief } from "../core/state/defeat_debrief";
 import { renderMissionList } from "./mission_select";
 import { renderFarGridHub } from "./far_grid_hub";
 import { renderSprawlMap, SPRAWL_DISTRICTS } from "./sprawl_map";
@@ -31,6 +33,8 @@ export interface PreGameView {
   readonly menuColdOpen?: ColdOpen | null;
   /** ADR-0364 step 5: what carries into the next contract. */
   readonly between?: BetweenContractSummary;
+  /** C2 (2026-12-11): the post-defeat debrief facts, when the screen is it. */
+  readonly defeat?: DefeatDebrief;
   readonly missionIndex: number;
   readonly missionRows: readonly string[];
   /** ADR-0316: the selected mission's briefing, or null when it has none. */
@@ -124,6 +128,24 @@ export function renderPreGameScreen(
           view.language,
         ),
         hud: ["BETWEEN CONTRACTS", "", ""],
+      };
+    case "defeat_debrief":
+      // C2 (2026-12-11): after a lost run — the facts of the settlement.
+      return {
+        grid: renderDefeatDebrief(
+          view.defeat ?? {
+            cause: "unknown",
+            iceName: null,
+            node: null,
+            lost: { deck: 0, credits: 0 },
+            kept: { materials: {}, gear: [] },
+            craftable: { count: 0, topTier: 0 },
+          },
+          cols,
+          rows,
+          view.language,
+        ),
+        hud: ["DEFEAT", "", ""],
       };
     case "mission_select":
       return {

@@ -11,7 +11,7 @@
  *
  * Behaviour is preserved exactly.
  */
-import type { GameAction, Mission } from "../core/types";
+import type { GameAction, Mission, ScreenKind } from "../core/types";
 import type { MenuEntry, MenuOption } from "../renderer/menu";
 import type { DialogueBeat } from "../core/state/event_beats";
 import type { PlayMode } from "../core/graphic_novel/graphic_novel_types";
@@ -81,6 +81,26 @@ export function handlePreGameInput(host: PreGameInputHost, action: GameAction): 
     if (action.type === "confirm" || action.type === "jack_out") {
       host.screen = "menu";
       host.draw();
+    }
+    return;
+  }
+  if (host.screen === "defeat_debrief") {
+    // C2 (2026-12-11): the debrief routes to the EXISTING screens. ESC / confirm
+    // leave to the title (ADR-0263: the defeat screen must be escapable).
+    const go = (screen: ScreenKind): void => {
+      host.screen = screen;
+      host.draw();
+    };
+    if (action.type === "select_program") {
+      if (action.handIndex === 1) go("crafting");
+      else if (action.handIndex === 2) go("equipment");
+      else if (action.handIndex === 3) go("menu");
+    } else if (
+      action.type === "confirm" ||
+      action.type === "jack_out" ||
+      action.type === "cancel"
+    ) {
+      go("menu");
     }
     return;
   }

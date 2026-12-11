@@ -212,6 +212,25 @@ const EN_TRANSLATIONS: Readonly<Record<string, string>> = Object.freeze({
   "encounter.detail_jackout": "Abandon the run (unchanged)",
   "encounter.detail_scan_used": "Threat already revealed; no payment",
   "encounter.detail_scan_none": "Requires utility program in hand",
+
+  // Post-defeat debrief (2026-12-11, "C2 minimal slice"). DRAFT text — owner review.
+  "debrief.title": "DEFEAT",
+  "debrief.lost": "LOST",
+  "debrief.lost_flatline": "LOST — flatline",
+  "debrief.lost_jackout": "LOST — jacked out",
+  "debrief.reset": "RESET — lost with the run",
+  "debrief.deck": "deck",
+  "debrief.credits": "credits",
+  "debrief.kept": "KEPT — banked for the next run",
+  "debrief.materials": "materials",
+  "debrief.gear": "salvaged gear",
+  "debrief.craft": "CRAFT NOW",
+  "debrief.craft_none": "nothing craftable yet",
+  "debrief.act_craft": "[1] CRAFT",
+  "debrief.act_equip": "[2] EQUIP",
+  "debrief.act_retry": "[3] RE-CHALLENGE",
+  "debrief.act_esc": "ESC: title",
+  "debrief.expectation": "Grades fall over runs, not one.",
 });
 
 const KO_TRANSLATIONS: Readonly<Record<string, string>> = Object.freeze({
@@ -415,6 +434,25 @@ const KO_TRANSLATIONS: Readonly<Record<string, string>> = Object.freeze({
   "encounter.detail_jackout": "런을 포기한다 (그대로)",
   "encounter.detail_scan_used": "위협은 이미 드러남; 비용 없음",
   "encounter.detail_scan_none": "유틸리티 프로그램이 필요하다",
+
+  // Post-defeat debrief (2026-12-11, "C2 minimal slice"). 초안 문구 — 오너 검토.
+  "debrief.title": "패배",
+  "debrief.lost": "패배",
+  "debrief.lost_flatline": "패배 — 플랫라인",
+  "debrief.lost_jackout": "패배 — 잭아웃",
+  "debrief.reset": "RESET — 런과 함께 사라짐",
+  "debrief.deck": "덱",
+  "debrief.credits": "크레딧",
+  "debrief.kept": "KEPT — 다음 런을 위해 보관",
+  "debrief.materials": "재료",
+  "debrief.gear": "회수 장비",
+  "debrief.craft": "지금 제작 가능",
+  "debrief.craft_none": "아직 제작 가능한 것 없음",
+  "debrief.act_craft": "[1] 제작",
+  "debrief.act_equip": "[2] 재장비",
+  "debrief.act_retry": "[3] 재도전",
+  "debrief.act_esc": "ESC: 타이틀",
+  "debrief.expectation": "고등급은 여러 런에 걸쳐 무너진다.",
 });
 
 const TRANSLATIONS: Readonly<Record<Language, Readonly<Record<string, string>>>> = Object.freeze({

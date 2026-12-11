@@ -25,6 +25,7 @@ import type { SettingsState } from "../renderer/settings";
 import type { InfoMarket } from "../core/info_market";
 import type { DungeonCrawler } from "../core/dungeon/dungeon_crawler";
 import type { MaterialDef, Recipe } from "../core/state/crafting";
+import type { DefeatDebrief } from "../core/state/defeat_debrief";
 import type { OwnedSet } from "../core/state/owned_equipment";
 import type { PrepChoice } from "../core/state/prep";
 import type { LootCommit, MatrixArrival } from "../renderer/growth_reveal";
@@ -69,6 +70,8 @@ import {
 export interface RunLifecycleHost {
   state: GameState | null;
   screen: ScreenKind;
+  /** C2 (2026-12-11): the captured post-defeat debrief facts (null otherwise). */
+  defeatDebrief?: DefeatDebrief | null;
   layout: Layout;
   iceTypes: Readonly<Record<string, Ice>>;
   missions: ReadonlyArray<Mission>;

@@ -25,6 +25,7 @@ type Wetrun = {
     getScreen?(): string;
     getPhase?(): string | null;
     hasSaveCache?: boolean;
+    defeatDebrief?: { cause?: string } | null;
     state?: { player?: { hp?: number } } | null;
   };
 };
@@ -66,6 +67,11 @@ test.describe("post-defeat debrief (C2 minimal slice)", () => {
   }) => {
     await boot(page, "en");
     await jackOut(page);
+    // The screen must say the run was JACKED OUT, never a flatline it was not.
+    const cause = await page.evaluate(
+      () => (window as unknown as Wetrun).wetrun?.defeatDebrief?.cause ?? null,
+    );
+    expect(cause).toBe("jackout");
     if (!fs.existsSync(SHOT)) fs.mkdirSync(SHOT, { recursive: true });
     await page.screenshot({
       path: path.join(SHOT, `debrief-${test.info().project.name}-en.png`),
@@ -74,6 +80,12 @@ test.describe("post-defeat debrief (C2 minimal slice)", () => {
     // 1 → the crafting screen (an existing screen), then ESC back to the title.
     await page.keyboard.press("1");
     await expect.poll(() => screenOf(page)).toBe("crafting");
+    // Evidence for the HUD-label overlap question: another pre-game screen's
+    // HUD label sits in the same band (hud[0] = "CRAFTING").
+    await page.screenshot({
+      path: path.join(SHOT, `compare-crafting-${test.info().project.name}.png`),
+      fullPage: true,
+    });
     await page.keyboard.press("Escape");
     await expect.poll(() => screenOf(page)).toBe("menu");
     // Re-run, then 2 → equipment and ESC leaves.

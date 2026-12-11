@@ -16,6 +16,7 @@
  */
 import type { GameAction, GameState, ScreenKind } from "../core/types";
 import { buildDefeatDebrief } from "../core/state/defeat_debrief";
+import { DEFAULT_REGISTRY } from "../core/state/equipment";
 import type { MatrixTravel } from "../renderer/matrix_travel";
 import type { PrepChoice } from "../core/state/prep";
 import type { BeatCard } from "./pre_game_input";
@@ -329,7 +330,8 @@ export function handleGameAction(host: GameInputHost, action: GameAction): void 
       host.state,
       host.runWalletSeed,
       host.recipes,
-      host.state?.droppedEquipment ?? [],
+      (host.state?.droppedEquipment ?? []).map((id) => DEFAULT_REGISTRY.get(id)?.name ?? id),
+      "jackout",
     );
     settleRun(host);
     host.state = null;
@@ -369,7 +371,8 @@ export function handleGameAction(host: GameInputHost, action: GameAction): void 
       host.state,
       host.runWalletSeed,
       host.recipes,
-      host.state?.droppedEquipment ?? [],
+      (host.state?.droppedEquipment ?? []).map((id) => DEFAULT_REGISTRY.get(id)?.name ?? id),
+      "flatline",
     );
     settleRun(host);
     host.state = null;

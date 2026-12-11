@@ -47,12 +47,14 @@ export function renderDefeatDebrief(
     setInnerText(grid, inner, inner.x + 1, row, fitText(text, maxW), fg);
 
   grid = put(inner.y + 1, centered(t("debrief.title", language), maxW), PALETTE.YELLOW_AMBER);
+  const lostKey =
+    summary.cause === "flatline"
+      ? "debrief.lost_flatline"
+      : summary.cause === "jackout"
+        ? "debrief.lost_jackout"
+        : "debrief.lost";
   const where = summary.iceName === null ? "" : ` · ${summary.iceName}`;
-  grid = put(
-    inner.y + 2,
-    centered(`${t("debrief.lost", language)}${where}`, maxW),
-    PALETTE.GRAY_MID,
-  );
+  grid = put(inner.y + 2, centered(`${t(lostKey, language)}${where}`, maxW), PALETTE.GRAY_MID);
 
   let row = inner.y + 4;
   grid = put(row, t("debrief.reset", language), PALETTE.GRAY_MID);

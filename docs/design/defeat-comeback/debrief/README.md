@@ -18,10 +18,10 @@
 **전 (as-is)** — 죽음 뒤 기존 종말 화면(`FLATLINE`/`SACRIFICE`)만 보고 **조용히 타이틀**로. 잃은 것/남은 것/
 다음 행동 안내 없음.
 
-**후 (C2 최소판)** — 40×60 KO:
+**후 (C2 최소판)** — 40×60 KO (JACK OUT 으로 끝난 런):
 ```
                    패배
-          패배 — 플랫라인 · watchdog
+          패배 — 잭아웃 · watchdog
    RESET — 런과 함께 사라짐
      덱 7 · 크레딧 420
    KEPT — 다음 런을 위해 보관
@@ -35,6 +35,9 @@
    ESC: 타이틀
    고등급은 여러 런에 걸쳐 무너진다.
 ```
+- **부제는 종료 원인별**: flatline(HP0) → `LOST — flatline` / `패배 — 플랫라인`; JACK OUT/포기 →
+  `LOST — jacked out` / `패배 — 잭아웃`; 원인 불명이면 중립 `LOST` / `패배`. (`runFailed`→flatline,
+  `runAbandoned`→jackout 를 호출부에서 넘긴다.)
 - **LOST**: 런 진행(덱 크기·크레딧) — 실제 정산값. **KEPT**: 런이 번 재료(시드 차감, `settleRun` 과 같은 수학) + 회수 장비. **제작 가능 수·최고 tier**: 실제 `recipes.json`.
 
 ## 구현 (이 커밋)
@@ -70,6 +73,16 @@
 - **HP0 flatline 의 e2e 는 실패하는 대신 제거**했다 — 전투에서 결정적으로 죽이는 경로가 e2e 에서 불안정(저등급
   ICE 는 죽기 전에 죽는다). 대신 **JACK OUT(실제 런 종료)** 으로 화면·라우팅·ESC 를 e2e 로 입증했고, flatline 은
   **같은 핸들러**(`runFailed` vs `runAbandoned` 둘 다 debrief 로)를 탄다 — 정산/retire 는 불변. 실제 HP0 로
-  화면이 뜨는지의 **e2e 직접 증명은 못 했다**(미검증).
+  화면이 뜨는지의 **e2e 직접 증명은 못 했다**(flatline 부제·빌더는 단위 테스트로 증명).
 - Pillar 3 "죽음이 가벼워 보이지 않는지"의 **플레이어 체감**은 미측정.
-- `droppedEquipment` 는 **id 문자열**로 표시(장비 이름 해석은 registry 미경유) — 짧은 id 로 보임.
+
+## HUD 라벨(`DEFEAT`) 겹침 — **기존 동작(a), 변경 아님**
+디브리프 화면은 다른 pre-game 화면과 **같은 패턴**으로 HUD 라벨 `DEFEAT` 를 그린다(각 화면의 `hud[0]`).
+비교 증거: [`compare-crafting-desktop-chromium.png`](compare-crafting-desktop-chromium.png) ·
+[`compare-crafting-mobile-portrait-chromium.png`](compare-crafting-mobile-portrait-chromium.png) — 크래프팅 화면의
+HUD 라벨(`CRAFTING`)이 **같은 위치**에 있다. 즉 모바일에서 라벨이 하단 터치 영역과 겹쳐 보이는 것은 **이 화면
+고유가 아니라 모든 pre-game 화면의 기존 HUD 배치**다 → **고치지 않았다**(기존 동작).
+
+## 회수 장비 표시
+`droppedEquipment` 는 id 문자열이지만, 호출부에서 `DEFAULT_REGISTRY.get(id)?.name ?? id` 로 **이름을 해석**해
+표시한다(예: `Ono-Sendai 11`). 해석 실패 시 id 로 폴백.

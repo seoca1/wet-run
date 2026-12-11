@@ -134,6 +134,7 @@ export function renderPreGameScreen(
       return {
         grid: renderDefeatDebrief(
           view.defeat ?? {
+            cause: "unknown",
             iceName: null,
             node: null,
             lost: { deck: 0, credits: 0 },

@@ -38,6 +38,31 @@ describe("defeat debrief (C2 minimal slice)", () => {
     expect(summary.craftable).toEqual({ count: 1, topTier: 1 });
   });
 
+  it("labels the loss by cause: flatline vs jacked out (never a false flatline)", () => {
+    const runState = run({ ice_shard: 12 }, 7, 420);
+    const seed = { credits: 0, materials: {}, programs: [] };
+    const flat = renderDefeatDebrief(
+      buildDefeatDebrief(runState, seed, RECIPES, [], "flatline"),
+      80,
+      50,
+      "en",
+    );
+    const jacked = renderDefeatDebrief(
+      buildDefeatDebrief(runState, seed, RECIPES, [], "jackout"),
+      80,
+      50,
+      "en",
+    );
+    const text = (g: ReturnType<typeof renderDefeatDebrief>): string =>
+      g.cells.map((r) => r.map((c) => c.char).join("")).join("\n");
+    expect(text(flat)).toContain("LOST — flatline");
+    expect(text(jacked)).toContain("LOST — jacked out");
+    expect(text(jacked)).not.toContain("flatline");
+    // No cause → the neutral label only.
+    const neutral = buildDefeatDebrief(runState, seed, RECIPES, [], "unknown");
+    expect(text(renderDefeatDebrief(neutral, 80, 50, "en"))).toContain("LOST");
+  });
+
   it("renders at 80x50 and 40x60 with no line past the panel, EN and KO", () => {
     for (const [cols, rows] of [
       [80, 50],

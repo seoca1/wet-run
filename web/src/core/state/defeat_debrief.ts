@@ -8,7 +8,11 @@ import type { GameState, Inventory } from "../types";
 import type { Recipe } from "./crafting_flow";
 import { earnedMaterials } from "./wallet";
 
+export type DefeatCause = "flatline" | "jackout" | "abandon" | "unknown";
+
 export interface DefeatDebrief {
+  /** Why the run ended, so the screen can say it truthfully. */
+  readonly cause: DefeatCause;
   /** The ICE that took the node, if the state names one. */
   readonly iceName: string | null;
   /** The node the runner died on, if any. */
@@ -29,6 +33,7 @@ export function buildDefeatDebrief(
   seed: Inventory | null,
   recipes: ReadonlyArray<Recipe>,
   gearNames: readonly string[] = [],
+  cause: DefeatCause = "flatline",
 ): DefeatDebrief {
   // The KEPT side is the run's yield over the seed — the same math settleRun
   // uses (mergeRunIntoWallet subtracts the seed).
@@ -51,6 +56,7 @@ export function buildDefeatDebrief(
   }
 
   return {
+    cause,
     iceName,
     node,
     lost: { deck: run?.deck.length ?? 0, credits: run?.player.credits ?? 0 },

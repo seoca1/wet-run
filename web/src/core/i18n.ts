@@ -215,7 +215,9 @@ const EN_TRANSLATIONS: Readonly<Record<string, string>> = Object.freeze({
 
   // Post-defeat debrief (2026-12-11, "C2 minimal slice"). DRAFT text — owner review.
   "debrief.title": "DEFEAT",
-  "debrief.lost": "LOST — flatline",
+  "debrief.lost": "LOST",
+  "debrief.lost_flatline": "LOST — flatline",
+  "debrief.lost_jackout": "LOST — jacked out",
   "debrief.reset": "RESET — lost with the run",
   "debrief.deck": "deck",
   "debrief.credits": "credits",
@@ -435,7 +437,9 @@ const KO_TRANSLATIONS: Readonly<Record<string, string>> = Object.freeze({
 
   // Post-defeat debrief (2026-12-11, "C2 minimal slice"). 초안 문구 — 오너 검토.
   "debrief.title": "패배",
-  "debrief.lost": "패배 — 플랫라인",
+  "debrief.lost": "패배",
+  "debrief.lost_flatline": "패배 — 플랫라인",
+  "debrief.lost_jackout": "패배 — 잭아웃",
   "debrief.reset": "RESET — 런과 함께 사라짐",
   "debrief.deck": "덱",
   "debrief.credits": "크레딧",

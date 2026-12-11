@@ -43,7 +43,7 @@ export function renderEncounterDecision(
   };
   const node = state.matrix?.nodes[state.currentNodeIndex];
   const costs = ENCOUNTER_VERB_COSTS;
-  const bypassReason = bypassBlockReason(state);
+  const bypassReason = bypassBlockReason(state, language);
   const scanProgram = encounterScanProgram(state);
   write(
     `${t("encounter.node", language)} ${state.currentNodeIndex + 1} · ${node?.zone.toUpperCase() ?? ""}`,

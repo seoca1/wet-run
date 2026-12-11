@@ -8,13 +8,14 @@
  */
 import type { Grid, Matrix, Ice } from "../core/types";
 import { makeGrid } from "../core/grid";
+import type { Language } from "../core/i18n";
 import { PALETTE } from "./palette";
 import { CARD_ROWS, matrixCardLines, type MatrixPosition } from "./matrix_nodes";
 import { drawPanel, panelInnerRect, screenFrameRect, type PanelRect } from "./panel";
 import { EVENT_LABELS, type MatrixEventKind } from "../core/event_matrix";
 import { planBoard, type BoardPlan } from "./matrix_board_layout";
 import { routeCorridors, type CorridorSet } from "./matrix_board_routes";
-import { BOARD_LEGEND, drawBoard, putInside } from "./matrix_board";
+import { BOARD_LEGEND, boardLegend, drawBoard, putInside } from "./matrix_board";
 import { MATRIX_ENTRY_HINT_LINES } from "../core/state/onboarding";
 import { drawTravelBoard, type MatrixTravelFrame } from "./matrix_travel";
 
@@ -122,6 +123,8 @@ export function renderMatrix(
   bypassed: readonly number[] = [],
   intel: readonly number[] = [],
   divedVaults: readonly number[] = [],
+  /** UI language for the legend (2026-12-11 i18n slice 2). Default "en". */
+  language: Language = "en",
 ): Grid {
   const gates = (i: number): boolean =>
     (matrix.nodes[i]?.iceIds.length ?? 0) > 0 && !cleared.includes(i) && !bypassed.includes(i);
@@ -166,7 +169,7 @@ export function renderMatrix(
     travel !== null && travel.to === currentNodeIndex
       ? drawTravelBoard(grid, clip, layout.board, layout.corridors, position, travel)
       : drawBoard(grid, clip, layout.board, layout.corridors, position);
-  BOARD_LEGEND.forEach((line, k) =>
+  boardLegend(language).forEach((line, k) =>
     put(layout.cardX, layout.legendY + k, line, PALETTE.GRAY_LIGHT),
   );
   // While `@` is still in the corridor the card must agree with the board:

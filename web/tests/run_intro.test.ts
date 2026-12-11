@@ -101,7 +101,7 @@ describe("ADR-0272 — run intro", () => {
     // ADR-0367: the run intro is drawn into the scene layer, so it is handed
     // that layer's rows.
     expect(main).toContain(
-      "renderRunIntro(this.runIntroArc,this.layout.cols,this.layout.sceneRows,jockeyHandle(this.state?.jockeyId),this.runIntroBeat,)",
+      "renderRunIntro(this.runIntroArc,this.layout.cols,this.layout.sceneRows,jockeyHandle(this.state?.jockeyId),this.runIntroBeat,this.settingsState?.language??\"en\",)",
     );
   });
 });

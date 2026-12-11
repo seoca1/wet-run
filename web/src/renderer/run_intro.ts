@@ -15,6 +15,7 @@ import type { DialogueBeat } from "../core/state/event_beats";
 import { setText } from "../core/grid";
 import type { Grid } from "../core/types";
 import { makeGrid } from "../core/grid";
+import { t, type Language } from "../core/i18n";
 import { PALETTE } from "./palette";
 
 /** One framing beat per arc: a title and two or three lines. Kept short so the
@@ -48,6 +49,25 @@ export function runIntroWidth(cols: number): number {
   return Math.max(12, Math.min(56, cols - 8));
 }
 
+/** The dict keys for each intro line, in the same shape as `RUN_INTRO`.
+ * 2026-12-11 i18n slice: `en` still resolves to the `RUN_INTRO` literals, so
+ * the English card is byte-identical; other languages read the dictionary. */
+const RUN_INTRO_KEYS: Readonly<Record<ArcId, readonly string[]>> = {
+  1: ["run_intro.1.title", "run_intro.1.l1", "run_intro.1.l2"],
+  2: ["run_intro.2.title", "run_intro.2.l1", "run_intro.2.l2"],
+  3: ["run_intro.3.title", "run_intro.3.l1", "run_intro.3.l2"],
+  4: ["run_intro.4.title", "run_intro.4.l1", "run_intro.4.l2"],
+  5: ["run_intro.5.title", "run_intro.5.l1", "run_intro.5.l2"],
+};
+
+/** The arc's framing lines in the given UI language. `"en"` returns the frozen
+ * `RUN_INTRO` literals verbatim (byte-identical output). */
+export function runIntroLines(arc: ArcId, language: Language = "en"): readonly string[] {
+  if (language === "en") return RUN_INTRO[arc] ?? RUN_INTRO[1];
+  const keys = RUN_INTRO_KEYS[arc] ?? RUN_INTRO_KEYS[1];
+  return keys.map((key) => t(key, language));
+}
+
 /** Greedy wrap, same shape as the ending screen's, so long lines fit. */
 export function wrapIntroLines(lines: readonly string[], width: number): readonly string[] {
   const out: string[] = [];
@@ -79,11 +99,14 @@ export function renderRunIntro(
   rows: number,
   jockey: string | null = null,
   beat: DialogueBeat | null = null,
+  /** UI language for the card (2026-12-11 i18n slice 2). Default "en" leaves
+   * every rendered string unchanged. */
+  language: Language = "en",
 ): Grid {
   let grid = makeGrid(cols, rows);
   const width = runIntroWidth(cols);
   const centre = (text: string): number => Math.max(2, Math.floor((cols - text.length) / 2));
-  const [title = "", ...body] = RUN_INTRO[arc] ?? RUN_INTRO[1];
+  const [title = "", ...body] = runIntroLines(arc, language);
   const wrapped = wrapIntroLines(body, width);
   const beatLines = beat === null ? [] : wrapIntroLines(beat.lines, width);
   // A blank separator, the speaker's name when the beat has one voice, then
@@ -95,7 +118,7 @@ export function renderRunIntro(
   grid = setText(grid, centre(title), y, title, PALETTE.YELLOW_AMBER);
   if (jockey !== null) {
     // ADR-0274: the runner is somebody. The prologue chose them; the run says so.
-    const who = `${jockey} JACKS IN`;
+    const who = `${jockey} ${t("run_intro.jacks_in", language)}`;
     grid = setText(grid, centre(who), y + 1, who, PALETTE.CYAN_LIGHT);
   }
   y += 2;
@@ -115,6 +138,12 @@ export function renderRunIntro(
     }
   }
 
-  grid = setText(grid, centre("PRESS ANY KEY"), rows - 3, "PRESS ANY KEY", PALETTE.GRAY_DARK);
+  grid = setText(
+    grid,
+    centre(t("run_intro.any_key", language)),
+    rows - 3,
+    t("run_intro.any_key", language),
+    PALETTE.GRAY_DARK,
+  );
   return grid;
 }

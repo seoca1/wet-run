@@ -104,5 +104,35 @@
 - **프리게임 i18n 은 이미 완료**로 가정(사전 150/150) — 프리게임 문구 품질 재검토는 안 함.
 - **KO 번역 품질**(조사·어투)은 오너 확인 목록으로 넘김 — 확정 아님.
 
+## 6. 슬라이스 2 (2026-12-11) — 런 인트로 · 보드 범례 · 조우 우회 사유
+
+파서 의존이 **없는** 하드코딩만 채웠다. 사전 **22키 추가**(EN/KO, **추가 전용**).
+
+| 화면/소스 | 파일 | 실제 대상 | 처리 |
+|---|---|---|---|
+| 런 인트로 카드 | `renderer/run_intro.ts` | 아크별 제목+본문 15 + `JACKS IN` + `PRESS ANY KEY` | `renderRunIntro(..., language)` 추가, `runIntroLines()` 가 언어별 텍스트 반환. EN 은 기존 `RUN_INTRO` 리터럴 그대로 |
+| 보드 범례 | `renderer/matrix_board.ts` | `BOARD_LEGEND` 2줄(you/boss/target/ICE, NEW/SEEN/CLEAR/route/link) | `boardLegend(language)` 추가, `renderMatrix(..., language)`·`run_screen` 이 전달 |
+| 조우 우회 사유 | `core/state/encounter_verbs.ts` | `bypassBlockReason` 3종(No encounter / Must BREACH) | `bypassBlockReason(state, language)` 추가. **렌더러**(`encounter.ts`)만 언어 전달 |
+
+- **감사 수치 정정**: 감사 표의 `matrix_board.ts` "9"는 실제로는 **박스드로잉 글리프 조회 키**(`[E | W]: "┄"` 등)이며
+  사용자 노출 영어가 아니다. 실제 노출 문자열은 `BOARD_LEGEND` 2줄(≈9 단어)이다.
+- **`encounter_verbs.ts` "9"**: 사유 3개만 렌더러가 소비한다. 나머지 6(`encounterGateMessage`·`exitsHint`·`applyEncounterDecision`
+  의 메시지)은 **`state.message` 로만** 플레이어에게 도달하므로 정책대로 **제외**(아래 한계).
+- **EN 출력 바이트 불변**: `"en"` 경로는 동결 리터럴(`RUN_INTRO`/`BOARD_LEGEND`/`bypassBlockReason` 의 EN 문자열)로
+  해석된다 — `tests/i18n_slice2.test.ts` 가 아크별·범례·사유별로 **동일성**을 고정한다.
+- **폭 테스트**: `run_intro`·`boardLegend` KO 를 80×50·40×60 에서 렌더해 줄 폭 초과 없음.
+
+### 오너 확인 필요 (슬라이스 2 추가)
+- 아크 제목 톤: `FIRST JACK`→`첫 잭인`, `THE SPRAWL`→`스프롤`, `THE AIS`→`AI들` — 고유명/톤 대안(영어 유지 포함).
+- `JACKS IN`→`잭인` (대안: `JACKS IN` 유지 / "접속한다").
+- 보드 범례: `you/boss/target/route/link`→`나/보스/목표/경로/연결` 로 번역, `NEW/SEEN/CLEAR`·`ICE` 는 **토큰**으로 영어 유지
+  (감사 (d) 준수). 토큰도 한글화할지 여부는 오너.
+- `bypassBlockReason` KO(`우회할 조우가 없습니다.` / `런을 완료하려면 BREACH 필요.` / `BREACH 필요: 인접 경로 없음.`) — 어투.
+
+### 한계 (슬라이스 2)
+- **`state.message` 는 여전히 영어**(정책): 위 사유 6개 + 상태 메시지 다수가 여기 남는다. 렌더 시점 키 기반화는 loot
+  정규식 파서 재작업이 필요(P1 후속).
+- KO 번역 품질(조사·어투)은 **오너 확인 목록**으로 넘김 — 확정 아님.
+
 ## 관련
 - 상태: `docs/sessions/SESSION_STATE_2026-12-10.md` · 코드: `src/core/i18n.ts`, `src/renderer/encounter.ts`, `src/renderer/run_screen.ts`, `src/main.ts`

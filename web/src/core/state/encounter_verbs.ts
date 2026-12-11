@@ -5,6 +5,7 @@ import { loadIceCatalog } from "../data_loaders";
 import { iceHpForGrade, missionGradeOf } from "../combat/ice_scaling";
 import { clearIceEffects } from "../combat/ice_combat_effects";
 import { durationForKind, import_vfx } from "./state_helpers";
+import { t, type Language } from "../i18n";
 
 // Owner-set route prices: the combat-only balance harness never walks the graph
 // and cannot validate them. Validate the route economy with real play passes.
@@ -29,12 +30,15 @@ export function encounterScanProgram(state: GameState): Program | undefined {
   return state.deck.find((program) => scanProgramIds.has(program.id));
 }
 
-export function bypassBlockReason(state: GameState): string | null {
+/** Why BYPASS is unavailable, or null when it is. The renderer passes the UI
+ * language so the reason matches the screen; every state-message caller keeps
+ * the default `"en"`, so `state.message` is unchanged (2026-12-11 i18n slice). */
+export function bypassBlockReason(state: GameState, language: Language = "en"): string | null {
   const node = state.matrix?.nodes[state.currentNodeIndex];
-  if (!node) return "No encounter to bypass.";
+  if (!node) return t("encounter.bypass_no_encounter", language);
   // applyLootAction completes the run only after combat at these terminal nodes.
-  if (node.isBoss) return "Must BREACH to complete the run.";
-  if (node.adjacent.length === 0) return "Must BREACH: no adjacent route.";
+  if (node.isBoss) return t("encounter.bypass_must_breach", language);
+  if (node.adjacent.length === 0) return t("encounter.bypass_no_route", language);
   return null;
 }
 

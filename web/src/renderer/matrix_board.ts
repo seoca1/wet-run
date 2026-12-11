@@ -6,6 +6,7 @@
  */
 import type { Grid, Matrix } from "../core/types";
 import { setText } from "../core/grid";
+import { t, type Language } from "../core/i18n";
 import { PALETTE } from "./palette";
 import type { PanelRect } from "./panel";
 import type { BoardPlan } from "./matrix_board_layout";
@@ -61,6 +62,14 @@ export const BOARD_LEGEND: readonly string[] = [
   "@ you ◆ boss >·< target #·# ICE",
   "· NEW ✓ SEEN + CLEAR ─route ┄link",
 ];
+
+/** The legend in the given UI language. `"en"` returns the frozen
+ * `BOARD_LEGEND` verbatim (byte-identical output); other languages read the
+ * dictionary. 2026-12-11 i18n slice 2. */
+export function boardLegend(language: Language = "en"): readonly string[] {
+  if (language === "en") return BOARD_LEGEND;
+  return [t("board.legend1", language), t("board.legend2", language)];
+}
 
 export type NodeState = "NEW" | "SEEN" | "CLEAR";
 

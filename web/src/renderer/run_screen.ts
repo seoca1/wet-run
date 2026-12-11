@@ -111,6 +111,7 @@ export function renderRunScreen(
           state.bypassedEncounterNodes ?? [],
           state.intelNodes ?? [],
           state.divedVaults ?? [],
+          language,
         ),
         hud: [
           "MATRIX",

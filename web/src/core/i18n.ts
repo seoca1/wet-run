@@ -231,6 +231,32 @@ const EN_TRANSLATIONS: Readonly<Record<string, string>> = Object.freeze({
   "debrief.act_retry": "[3] RE-CHALLENGE",
   "debrief.act_esc": "ESC: title",
   "debrief.expectation": "Grades fall over runs, not one.",
+
+  // In-run slice 2 (2026-12-11): run intro card, board legend, encounter-reason.
+  // DRAFT KO — owner review. EN values are the pre-existing literals, verbatim.
+  "run_intro.1.title": "FIRST JACK",
+  "run_intro.1.l1": "The deck is cold in your hands.",
+  "run_intro.1.l2":
+    "The matrix opens like a door somebody paid for, and somebody is already inside.",
+  "run_intro.2.title": "THE SPRAWL",
+  "run_intro.2.l1": "The city files everything. Tonight it files you.",
+  "run_intro.2.l2": "Keep your name off the record and your hands on the deck.",
+  "run_intro.3.title": "CORPORATE ICE",
+  "run_intro.3.l1": "Their walls are older than your hands.",
+  "run_intro.3.l2": "They build them to be forgotten, and then they forget nothing.",
+  "run_intro.4.title": "THE AIS",
+  "run_intro.4.l1": "Something in there is awake, and pretending not to be.",
+  "run_intro.4.l2": "Ask the question carefully. It is listening.",
+  "run_intro.5.title": "THE CHOICE",
+  "run_intro.5.l1": "One last run. After this the Sprawl decides what you were.",
+  "run_intro.5.l2": "Go.",
+  "run_intro.jacks_in": "JACKS IN",
+  "run_intro.any_key": "PRESS ANY KEY",
+  "board.legend1": "@ you ◆ boss >·< target #·# ICE",
+  "board.legend2": "· NEW ✓ SEEN + CLEAR ─route ┄link",
+  "encounter.bypass_no_encounter": "No encounter to bypass.",
+  "encounter.bypass_must_breach": "Must BREACH to complete the run.",
+  "encounter.bypass_no_route": "Must BREACH: no adjacent route.",
 });
 
 const KO_TRANSLATIONS: Readonly<Record<string, string>> = Object.freeze({
@@ -453,6 +479,30 @@ const KO_TRANSLATIONS: Readonly<Record<string, string>> = Object.freeze({
   "debrief.act_retry": "[3] 재도전",
   "debrief.act_esc": "ESC: 타이틀",
   "debrief.expectation": "고등급은 여러 런에 걸쳐 무너진다.",
+
+  // In-run slice 2 (2026-12-11) — DRAFT, owner review.
+  "run_intro.1.title": "첫 잭인",
+  "run_intro.1.l1": "덱이 손 안에서 차갑다.",
+  "run_intro.1.l2": "매트릭스가 누군가 돈 주고 산 문처럼 열리고, 그 안엔 이미 누군가 있다.",
+  "run_intro.2.title": "스프롤",
+  "run_intro.2.l1": "도시는 모든 것을 기록한다. 오늘 밤은 너를 기록한다.",
+  "run_intro.2.l2": "이름은 기록 밖에, 손은 덱 위에 두어라.",
+  "run_intro.3.title": "기업 ICE",
+  "run_intro.3.l1": "그들의 벽은 네 손보다 오래됐다.",
+  "run_intro.3.l2": "잊히도록 지었지만, 잊는 법은 없다.",
+  "run_intro.4.title": "AI들",
+  "run_intro.4.l1": "그 안의 무언가가 깨어 있고, 아닌 척하고 있다.",
+  "run_intro.4.l2": "질문은 조심히 해라. 듣고 있다.",
+  "run_intro.5.title": "선택",
+  "run_intro.5.l1": "마지막 런. 이 뒤에 스프롤이 네가 무엇이었는지 정한다.",
+  "run_intro.5.l2": "가라.",
+  "run_intro.jacks_in": "잭인",
+  "run_intro.any_key": "아무 키나 누르세요",
+  "board.legend1": "@ 나 ◆ 보스 >·< 목표 #·# ICE",
+  "board.legend2": "· NEW ✓ SEEN + CLEAR ─경로 ┄연결",
+  "encounter.bypass_no_encounter": "우회할 조우가 없습니다.",
+  "encounter.bypass_must_breach": "런을 완료하려면 BREACH 필요.",
+  "encounter.bypass_no_route": "BREACH 필요: 인접 경로 없음.",
 });
 
 const TRANSLATIONS: Readonly<Record<Language, Readonly<Record<string, string>>>> = Object.freeze({

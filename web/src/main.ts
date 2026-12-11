@@ -736,6 +736,7 @@ class Game {
           this.layout.sceneRows,
           jockeyHandle(this.state?.jockeyId),
           this.runIntroBeat,
+          this.settingsState?.language ?? "en",
         ),
         ["JACK-IN", "", "ANY KEY"],
       );

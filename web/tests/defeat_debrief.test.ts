@@ -84,4 +84,30 @@ describe("defeat debrief (C2 minimal slice)", () => {
       }
     }
   });
+
+  it("keeps very long material / gear lists on the panel (truncated, never overflowing)", () => {
+    const manyMaterials: Record<string, number> = {};
+    for (let i = 0; i < 14; i += 1) manyMaterials[`material_${i}_long_name`] = i + 1;
+    const manyGear = Array.from({ length: 14 }, (_, i) => `Salvaged Gear Item Number ${i}`);
+    const loaded = buildDefeatDebrief(
+      run(manyMaterials, 12, 9999),
+      { credits: 0, materials: {}, programs: [] },
+      RECIPES,
+      manyGear,
+    );
+    for (const [cols, rows] of [
+      [80, 50],
+      [40, 60],
+    ] as const) {
+      for (const lang of ["en", "ko"] as const) {
+        const grid = renderDefeatDebrief(loaded, cols, rows, lang);
+        const lines = grid.cells.map((r) => r.map((c) => c.char).join(""));
+        // Every row is the panel width — a long list is cut, not spilled.
+        for (const line of lines) expect(line.length).toBe(cols);
+        expect(lines.length).toBe(rows);
+        // The over-long KEPT rows are ellipsis-truncated at the panel edge.
+        expect(lines.join("\n")).toContain("…");
+      }
+    }
+  });
 });

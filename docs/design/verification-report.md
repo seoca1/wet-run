@@ -1,6 +1,6 @@
 # Wet-Run 검증 보고
 
-**시간**: 2026-12-10T16:59:13Z  
+**시간**: 2026-12-11T05:37:46Z  
 **버전**: 3.4.0 (ADR-0335/0336/0361)  
 **게이트**: 13/13 pass  
 
@@ -74,14 +74,14 @@
   "status": "pass",
   "exit": 0,
   "tail": [
-    " ✓ tests/balance_sim.test.ts  (16 tests) 9716ms",
-    " ✓ tests/headless_defeat_comeback.test.ts  (3 tests) 2356ms",
-    " ✓ tests/tick_kill_loot.test.ts  (1 test) 4ms",
-    " ✓ tests/sustained_idle_balance.test.ts  (1 test) 3268ms",
-    " Test Files  276 passed (276)",
-    "      Tests  4855 passed (4855)",
-    "   Start at  01:52:05",
-    "   Duration  13.66s (transform 3.82s, setup 876ms, collect 20.06s, tests 43.20s, environment 4.40s, prepare 15.82s)"
+    "    at HTMLAudioElement.load (/Users/emilio/projects/opencodework/Game/wet_run/web/node_modules/jsdom/lib/jsdom/living/generated/HTMLMediaElement.js:111:34)",
+    "    at Sound.create (/Users/emilio/projects/opencodework/Game/wet_run/web/node_modules/howler/dist/howler.js:2278:20)",
+    "    at Sound.init (/Users/emilio/projects/opencodework/Game/wet_run/web/node_modules/howler/dist/howler.js:2235:12)",
+    "    at Sound.init (/Users/emilio/projects/opencodework/Game/wet_run/web/node_modules/howler/dist/howler.js:3154:14)",
+    "    at new Sound (/Users/emilio/projects/opencodework/Game/wet_run/web/node_modules/howler/dist/howler.js:2207:10)",
+    "    at Howl._inactiveSound (/Users/emilio/projects/opencodework/Game/wet_run/web/node_modules/howler/dist/howler.js:2068:14)",
+    "    at Howl.play (/Users/emilio/projects/opencodework/Game/wet_run/web/node_modules/howler/dist/howler.js:776:51)",
+    "    at AudioManager.playSfx (/Users/emilio/projects/opencodework/Game/wet_run/web/src/audio/manager.ts:654:12) undefined"
   ]
 }
 
@@ -122,7 +122,7 @@
   "status": "pass",
   "exit": 0,
   "tail": [
-    "OK: 2309 user-facing strings, no 8-word run matches the quoted prose in Fiction/wiki."
+    "OK: 2313 user-facing strings, no 8-word run matches the quoted prose in Fiction/wiki."
   ]
 }
 
@@ -163,22 +163,25 @@
   "status": "pass",
   "exit": 0,
   "tail": [
-    "  ✓  117 [mobile-portrait-chromium] › e2e/touch_input.spec.ts:43:3 › mobile touch input › D-pad touch navigates menu options (1.6s)",
-    "  ✓  118 [mobile-portrait-chromium] › e2e/touch_input.spec.ts:56:3 › mobile touch input › A button touch confirms NEW_RUN → jockey_select (1.6s)",
-    "  ✓  119 [mobile-portrait-chromium] › e2e/touch_input.spec.ts:72:3 › mobile touch input › program row touch uses a program in combat (6.8s)",
-    "  ✓  120 [mobile-portrait-chromium] › e2e/vault_dive.spec.ts:21:3 › Data Vault dive (ADR-0359) › standing on a vault and pressing ENTER dives, and exiting returns to the run (1.9s)",
-    "  ✓  121 [mobile-portrait-chromium] › e2e/veteran_speed.spec.ts:92:3 › Veteran speed › resume costs one key: the cursor is already on CONTINUE (8.1s)",
-    "  ✓  122 [mobile-portrait-chromium] › e2e/veteran_speed.spec.ts:123:3 › Veteran speed › the next contract is three keys from the menu (1.5s)",
+    "  ✓  123 [mobile-portrait-chromium] › e2e/touch_input.spec.ts:43:3 › mobile touch input › D-pad touch navigates menu options (1.6s)",
+    "  ✓  124 [mobile-portrait-chromium] › e2e/touch_input.spec.ts:56:3 › mobile touch input › A button touch confirms NEW_RUN → jockey_select (1.5s)",
+    "  ✓  125 [mobile-portrait-chromium] › e2e/touch_input.spec.ts:72:3 › mobile touch input › program row touch uses a program in combat (6.8s)",
+    "  ✓  126 [mobile-portrait-chromium] › e2e/vault_dive.spec.ts:21:3 › Data Vault dive (ADR-0359) › standing on a vault and pressing ENTER dives, and exiting returns to the run (2.0s)",
+    "  ✓  127 [mobile-portrait-chromium] › e2e/veteran_speed.spec.ts:92:3 › Veteran speed › resume costs one key: the cursor is already on CONTINUE (8.1s)",
+    "  ✓  128 [mobile-portrait-chromium] › e2e/veteran_speed.spec.ts:123:3 › Veteran speed › the next contract is three keys from the menu (1.5s)",
     "  6 skipped",
-    "  116 passed (6.8m)"
+    "  122 passed (7.1m)"
   ]
 }
 
 ## 9_jev_advisory
 {
-  "status": "no_change",
-  "p": null,
-  "note": "no pending change to judge"
+  "status": "advisory",
+  "answer": null,
+  "p": 0.1,
+  "calibration": "primary",
+  "source": "jev-call.sh (real, calibrated)",
+  "note": "ADVISORY ONLY — never gates this routine."
 }
 
 > 규약 준수: raw/ 미수정 · Jev 는 advisory(미보정, 게이트 아님)

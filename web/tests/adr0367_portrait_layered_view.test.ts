@@ -24,7 +24,7 @@ import {
   type Layout,
 } from "../src/core/layout";
 import { canvasGeometry } from "../src/renderer/canvas_geometry";
-import { AsciiRenderer } from "../src/renderer/canvas";
+import { AsciiRenderer, LAYERED_HUD_INSET } from "../src/renderer/canvas";
 import { renderDungeonMap, renderDungeonUi } from "../src/renderer/dungeon";
 import {
   jockeyRosterLines,
@@ -244,7 +244,21 @@ describe("ADR-0367 · the render pipeline branches", () => {
     expect(seam?.[2]).toBeCloseTo(layout.sceneRows * (844 / layout.rows));
     const first = ctx.calls.find((call) => call[0] === "PLAY LAYER");
     expect(first?.[2]).toBeGreaterThan(seam?.[2] ?? 0);
-    // The band spans the scene's full width, starting at a one-cell gutter.
+    // The band spans the scene's full width; its text is inset past the
+    // portrait touch D-pad (LAYERED_HUD_INSET of the grid width).
+    const cellWidth = 390 / layout.cols;
+    const insetCols = Math.round(layout.cols * LAYERED_HUD_INSET);
+    expect(first?.[1]).toBeCloseTo(cellWidth * (1 + insetCols));
+  });
+
+  it("does not inset the layered band in a landscape viewport", () => {
+    const { renderer, ctx } = makeRenderer();
+    const layout = renderer.resizeGrid(40, 60, 16, "landscape", "small", "layered");
+
+    renderer.render(emptyGrid(layout.cols, layout.sceneRows), ["PLAY LAYER"]);
+
+    const first = ctx.calls.find((call) => call[0] === "PLAY LAYER");
+    // One-cell gutter, no inset: the D-pad is not in the band in landscape.
     expect(first?.[1]).toBeCloseTo(390 / layout.cols);
   });
 

@@ -11,6 +11,12 @@ import type { Layout } from "../core/layout";
 import { canvasGeometry, sanitizeTextScale } from "./canvas_geometry";
 import { PALETTE } from "./palette";
 
+/** Portrait layered band: fraction of the grid width to inset the HUD text so
+ * it clears the touch D-pad, which sits bottom-left (`input/touch.ts`
+ * LAYOUTS.portrait: centre 18vw, size 14vw, offset 7vw → right edge ≈32vw).
+ * Rounded up a touch so a glyph never touches a button edge. */
+export const LAYERED_HUD_INSET = 0.34;
+
 export interface AsciiRendererOptions {
   readonly cellWidth?: number;
   readonly cellHeight?: number;
@@ -30,6 +36,7 @@ export class AsciiRenderer {
   private hudCols = 28;
   /** ADR-0367: where the HUD sits, and how the rows are split between layers. */
   private view: Layout["view"] = "side";
+  private orientation: Layout["orientation"] = "landscape";
   private sceneRows = 0;
   private hudRows = 0;
 
@@ -93,6 +100,7 @@ export class AsciiRenderer {
     this.cellHeight = geometry.cellHeight;
     this.hudCols = geometry.layout.hudCols;
     this.view = geometry.layout.view;
+    this.orientation = geometry.layout.orientation;
     this.sceneRows = geometry.layout.sceneRows;
     this.hudRows = geometry.layout.hudRows;
     this.fontSize = this.cellHeight;
@@ -194,6 +202,12 @@ export class AsciiRenderer {
    * A rule marks the seam between the two layers, then the HUD lines run down
    * the band's own rows. Lines past the band are dropped rather than drawn over
    * the canvas edge, so a HUD can never spill outside the surface.
+   *
+   * Portrait: the touch D-pad (`input/touch.ts` LAYOUTS.portrait — centre 18vw,
+   * size 14vw, offset 7vw → its right edge is ≈33vw) covers the band's
+   * bottom-left, so `hud[0]` used to be drawn under a button. The band's text is
+   * inset past it on portrait only; the side view (desktop/landscape) is
+   * untouched.
    */
   private drawLayeredHud(
     grid: Grid,
@@ -206,12 +220,15 @@ export class AsciiRenderer {
     this.ctx.fillText("═".repeat(Math.max(1, grid.width)), 0, seamY, width);
     // One row of the band is the seam, so the lines own what is left of it.
     const available = Math.max(0, this.hudRows - 1);
-    const maxWidth = Math.max(1, grid.width - 2) * this.cellWidth;
+    const insetCols =
+      this.orientation === "portrait" ? Math.round(Math.max(1, grid.width) * LAYERED_HUD_INSET) : 0;
+    const x = this.cellWidth * (1 + insetCols);
+    const maxWidth = Math.max(1, grid.width - 2 - insetCols) * this.cellWidth;
     for (let i = 0; i < lines.length && i < available; i++) {
       const line = lines[i] ?? "";
       const override = colorFor?.(line, i);
       this.ctx.fillStyle = override ?? PALETTE.GREEN_NEON;
-      this.ctx.fillText(line, this.cellWidth, seamY + (i + 1) * this.cellHeight, maxWidth);
+      this.ctx.fillText(line, x, seamY + (i + 1) * this.cellHeight, maxWidth);
     }
   }
 

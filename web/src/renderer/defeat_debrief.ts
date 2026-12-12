@@ -27,19 +27,26 @@ function centered(text: string, width: number): string {
 }
 
 /** Join items with " · ", and when the line is too narrow to hold them all,
- * hide a trailing run and name the total with " +N" — the count can never be
- * lost, unlike a silent `…` that swallowed whole entries. One line always, so
- * it costs less vertical room than wrapping; the first items stay named. */
-function fitList(parts: readonly string[], width: number): string {
+ * hide a trailing run and name the total with a worded suffix ("(+N more)" /
+ * "외 N종·외 N개") — the count can never be lost or read as part of the last
+ * quantity (a bare "+4" next to "Loose Data 3" looked like "3+4"). One line
+ * always, so it costs less vertical room than wrapping.
+ * `more(hidden)` renders the suffix for a hidden count. */
+function fitList(
+  parts: readonly string[],
+  width: number,
+  more: (hidden: number) => string,
+): string {
   if (parts.length === 0) return "—";
   const full = parts.join(" · ");
   if (full.length <= width) return full;
   if (parts.length === 1) return fitText(parts[0], width);
   for (let visible = parts.length - 1; visible >= 1; visible -= 1) {
-    const label = `${parts.slice(0, visible).join(" · ")} +${parts.length - visible}`;
+    const hidden = parts.length - visible;
+    const label = `${parts.slice(0, visible).join(" · ")} ${more(hidden)}`;
     if (label.length <= width) return label;
   }
-  return `+${parts.length}`;
+  return more(parts.length);
 }
 
 /** "Name qty" parts, in the crafting screen's display names. */
@@ -82,17 +89,18 @@ export function renderDefeatDebrief(
 
   grid = put(row, t("debrief.kept", language), PALETTE.CYAN_LIGHT);
   row += 1;
+  const more = (key: string) => (n: number) => t(key, language).replace("{n}", String(n));
   const matPrefix = `  ${t("debrief.materials", language)}  `;
   grid = put(
     row,
-    `${matPrefix}${fitList(materialParts(summary.kept.materials), maxW - matPrefix.length)}`,
+    `${matPrefix}${fitList(materialParts(summary.kept.materials), maxW - matPrefix.length, more("debrief.more_materials"))}`,
     PALETTE.GRAY_DARK,
   );
   row += 1;
   const gearPrefix = `  ${t("debrief.gear", language)}  `;
   grid = put(
     row,
-    `${gearPrefix}${fitList(summary.kept.gear, maxW - gearPrefix.length)}`,
+    `${gearPrefix}${fitList(summary.kept.gear, maxW - gearPrefix.length, more("debrief.more_gear"))}`,
     PALETTE.GRAY_DARK,
   );
   row += 2;

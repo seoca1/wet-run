@@ -98,7 +98,9 @@ describe("defeat debrief (C2 minimal slice)", () => {
         expect(t).toContain(lang === "ko" ? "KEPT — 다음 런" : "KEPT — banked");
         expect(t).toContain("7"); // deck
         expect(t).toContain("420"); // credits
-        expect(t).toContain("ICE Shard"); // display name, not the id
+        // The display name shows when it fits, otherwise the count does — the
+        // raw id never leaks and the total always survives.
+        expect(t).toMatch(/ICE Shard|외 \d+종|\(\+\d+ more\)/);
         expect(t).not.toContain("ice_shard");
         // The honest expectation line is present in both languages.
         expect(t).toContain(lang === "ko" ? "여러 런에" : "fall over runs");
@@ -106,7 +108,7 @@ describe("defeat debrief (C2 minimal slice)", () => {
     }
   });
 
-  it("names the total for long KEPT lists instead of silently hiding entries", () => {
+  it("names the hidden remainder with a worded suffix (never a bare +N)", () => {
     const manyMaterials: Record<string, number> = {};
     for (let i = 0; i < 14; i += 1) manyMaterials[`material_${i}_long_name`] = i + 1;
     const manyGear = Array.from({ length: 14 }, (_, i) => `Salvaged Gear Item Number ${i}`);
@@ -129,8 +131,15 @@ describe("defeat debrief (C2 minimal slice)", () => {
         for (const line of lines) expect(line.length).toBe(cols);
         expect(lines.length).toBe(rows);
         const t = lines.join("\n");
-        // The over-long KEPT rows name their hidden remainder: " +N".
-        expect(t).toMatch(/\+\d+/);
+        if (lang === "en") {
+          // Worded: "(+N more)" — never a bare "+N" that reads as a quantity.
+          expect(t).toMatch(/\(\+\d+ more\)/);
+          expect(t).not.toMatch(/\d +\+\d/);
+        } else {
+          // "외 N종" (materials) / "외 N개" (gear).
+          expect(t).toMatch(/외 \d+종/);
+          expect(t).toMatch(/외 \d+개/);
+        }
         // And no silent ellipsis truncation anywhere on this screen.
         expect(t).not.toContain("…");
       }

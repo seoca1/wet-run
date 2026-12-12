@@ -37,6 +37,27 @@ type Wetrun = {
 
 type Page = import("@playwright/test").Page;
 
+/** KEPT payloads for the screenshots: a normal filled run, and a long list that
+ * forces the `+N` total on the narrow (mobile) panel. */
+const FILLED_MATERIALS = { ice_shard: 12, data_fragment: 3 };
+const FILLED_GEAR = ["gloves_chrome", "eyes_militech"];
+const LONG_MATERIALS = {
+  ice_shard: 12,
+  data_fragment: 3,
+  combat_module: 5,
+  construct_shard: 4,
+  rom_echo: 2,
+  glitch_fragment: 7,
+};
+const LONG_GEAR = [
+  "gloves_chrome",
+  "eyes_militech",
+  "deck_street",
+  "bodysuit_subdermal",
+  "deck_corporate",
+  "head_basic",
+];
+
 const screenOf = (page: Page): Promise<string | undefined> =>
   page.evaluate(() => (window as unknown as Wetrun).wetrun?.getScreen?.() ?? undefined);
 
@@ -63,11 +84,12 @@ test.describe("post-defeat debrief (C2 minimal slice)", () => {
   };
 
   /** A real JACK OUT at the board ends the run (abandon). */
-  const jackOut = async (page: Page, filled = false): Promise<void> => {
+  const jackOut = async (page: Page, fill?: "filled" | "long"): Promise<void> => {
     await openMissionSelect(page);
     await launchRun(page);
     await enterForRunPhase(page, "matrix");
-    if (filled) await injectFilled(page);
+    if (fill === "filled") await injectKept(page, FILLED_MATERIALS, FILLED_GEAR);
+    if (fill === "long") await injectKept(page, LONG_MATERIALS, LONG_GEAR);
     // A beat card can own the screen for one key; `q` jacks out once it is gone.
     for (let i = 0; i < 6 && (await screenOf(page)) !== "defeat_debrief"; i += 1) {
       await page.keyboard.press("q");
@@ -103,22 +125,29 @@ test.describe("post-defeat debrief (C2 minimal slice)", () => {
   };
 
   /** Give the run materials, credits and salvaged gear so KEPT/craft are filled. */
-  const injectFilled = async (page: Page): Promise<void> => {
-    await page.evaluate(() => {
-      const w = (window as unknown as Wetrun).wetrun as
-        | (NonNullable<Wetrun["wetrun"]> & { runWalletSeed?: unknown })
-        | undefined;
-      if (!w?.state) return;
-      // Start the run from an empty wallet so the injected materials are all
-      // "earned" (kept) and the craft row computes from them.
-      w.runWalletSeed = { credits: 0, materials: {}, programs: [] };
-      w.state = {
-        ...w.state,
-        player: { ...w.state.player, credits: 420 },
-        inventory: { ...w.state.inventory, materials: { ice_shard: 12, data_fragment: 3 } },
-        droppedEquipment: ["gloves_chrome", "eyes_militech"],
-      };
-    });
+  const injectKept = async (
+    page: Page,
+    materials: Record<string, number>,
+    gear: readonly string[],
+  ): Promise<void> => {
+    await page.evaluate(
+      ({ materials: mats, gear: ids }) => {
+        const w = (window as unknown as Wetrun).wetrun as
+          | (NonNullable<Wetrun["wetrun"]> & { runWalletSeed?: unknown })
+          | undefined;
+        if (!w?.state) return;
+        // Start the run from an empty wallet so the injected materials are all
+        // "earned" (kept) and the craft row computes from them.
+        w.runWalletSeed = { credits: 0, materials: {}, programs: [] };
+        w.state = {
+          ...w.state,
+          player: { ...w.state.player, credits: 420 },
+          inventory: { ...w.state.inventory, materials: mats },
+          droppedEquipment: [...ids],
+        };
+      },
+      { materials, gear },
+    );
   };
 
   const causeOf = (page: Page): Promise<string | null> =>
@@ -167,19 +196,32 @@ test.describe("post-defeat debrief (C2 minimal slice)", () => {
   // The empty vs filled contrast the README shows: a fresh jack-out keeps
   // nothing (the baseline name), a run with materials + salvaged gear fills the
   // KEPT/craft rows (the `-filled` name).
-  for (const [state, filled] of [
-    ["", false],
-    ["-filled", true],
+  for (const [state, fill] of [
+    ["", undefined],
+    ["-filled", "filled"],
   ] as const) {
-    test(`renders the ${filled ? "filled" : "empty"} debrief, EN + KO (screenshots)`, async ({
+    test(`renders the ${fill ? "filled" : "empty"} debrief, EN + KO (screenshots)`, async ({
       page,
     }) => {
       for (const lang of ["en", "ko"] as const) {
         await boot(page, lang);
-        await jackOut(page, filled);
+        await jackOut(page, fill);
         await shot(page, `debrief${state}-${test.info().project.name}-${lang}.png`);
         expect(await screenOf(page)).toBe("defeat_debrief");
       }
     });
   }
+
+  // One extra shot: a long KEPT list on the NARROW (mobile) panel, where the
+  // list overflows and must name its total rather than hide entries.
+  test("renders a long KEPT list with the total named (screenshot, mobile)", async ({ page }) => {
+    test.skip(
+      test.info().project.name !== "mobile-portrait-chromium",
+      "the narrow panel is the truncation case",
+    );
+    await boot(page, "en");
+    await jackOut(page, "long");
+    await shot(page, `debrief-filled-long-${test.info().project.name}-en.png`);
+    expect(await screenOf(page)).toBe("defeat_debrief");
+  });
 });

@@ -1,9 +1,13 @@
-/** Defeat debrief ("C2 minimal slice", 2026-12-11): build + render, EN/KO. */
+/** Defeat debrief ("C2 minimal slice", 2026-12-11; polish 2026-12-12):
+ * build + render, EN/KO. Materials show the crafting screen's display names;
+ * long KEPT lists name their total so nothing is silently lost.
+ */
 import { describe, it, expect } from "vitest";
 import { buildDefeatDebrief } from "../src/core/state/defeat_debrief";
-import type { Recipe } from "../src/core/state/crafting_flow";
+import { makeMaterialsFromData, type Recipe } from "../src/core/state/crafting_flow";
 import type { GameState } from "../src/core/types";
 import { renderDefeatDebrief } from "../src/renderer/defeat_debrief";
+import materialsData from "../src/data/materials.json" with { type: "json" };
 
 function recipe(itemId: string, tierLevel: number, materials: Record<string, number>): Recipe {
   return { itemId, name: itemId, tierLevel, glyph: "[R]", materials, ready: true };
@@ -19,7 +23,19 @@ function run(materials: Record<string, number>, deck: number, credits: number): 
   } as unknown as GameState;
 }
 
-const RECIPES = [recipe("deck_street", 1, { ice_shard: 5 }), recipe("deck_corp", 2, { ice_shard: 30 })];
+const text = (g: ReturnType<typeof renderDefeatDebrief>): string => {
+  const lines = g.cells.map((r) => r.map((c) => c.char).join(""));
+  return lines.join("\n");
+};
+
+const RECIPES = [
+  recipe("deck_street", 1, { ice_shard: 5 }),
+  recipe("deck_corp", 2, { ice_shard: 30 }),
+];
+
+// The SAME registry the crafting screen reads (materials.json → MaterialDef).
+const MATERIALS = makeMaterialsFromData(materialsData as unknown as Record<string, unknown>);
+const NAME_BY_ID = Object.fromEntries(MATERIALS.map((m) => [m.id, m.name]));
 
 describe("defeat debrief (C2 minimal slice)", () => {
   const summary = buildDefeatDebrief(
@@ -27,39 +43,45 @@ describe("defeat debrief (C2 minimal slice)", () => {
     { credits: 0, materials: { upgrade_t3: 0 }, programs: [] },
     RECIPES,
     ["Ono-Sendai 11"],
+    "flatline",
+    NAME_BY_ID,
   );
 
   it("reports the real RESET and KEPT values and the craftable count", () => {
     expect(summary.lost).toEqual({ deck: 7, credits: 420 });
-    expect(summary.kept.materials).toEqual({ ice_shard: 12, data_fragment: 3 });
     expect(summary.kept.gear).toEqual(["Ono-Sendai 11"]);
     expect(summary.iceName).toBe("watchdog");
     // Only deck_street (ice_shard 5) is affordable from 12 ice_shard.
     expect(summary.craftable).toEqual({ count: 1, topTier: 1 });
   });
 
+  it("names materials with the SAME display name the crafting screen uses", () => {
+    // The kept materials carry materials.json's name, not the internal id.
+    expect(summary.kept.materials).toEqual([
+      { id: "ice_shard", name: "ICE Shard", qty: 12 },
+      { id: "data_fragment", name: "Loose Data", qty: 3 },
+    ]);
+    for (const m of summary.kept.materials) {
+      expect(m.name).toBe(MATERIALS.find((d) => d.id === m.id)?.name);
+    }
+    expect(text(renderDefeatDebrief(summary, 80, 50, "en"))).toContain("ICE Shard 12 · Loose Data 3");
+  });
+
+  it("falls back to the id when a material has no display name", () => {
+    const s = buildDefeatDebrief(run({ mystery_goo: 4 }, 3, 10), null, RECIPES, [], "flatline", {});
+    expect(s.kept.materials).toEqual([{ id: "mystery_goo", name: "mystery_goo", qty: 4 }]);
+  });
+
   it("labels the loss by cause: flatline vs jacked out (never a false flatline)", () => {
     const runState = run({ ice_shard: 12 }, 7, 420);
     const seed = { credits: 0, materials: {}, programs: [] };
-    const flat = renderDefeatDebrief(
-      buildDefeatDebrief(runState, seed, RECIPES, [], "flatline"),
-      80,
-      50,
-      "en",
-    );
-    const jacked = renderDefeatDebrief(
-      buildDefeatDebrief(runState, seed, RECIPES, [], "jackout"),
-      80,
-      50,
-      "en",
-    );
-    const text = (g: ReturnType<typeof renderDefeatDebrief>): string =>
-      g.cells.map((r) => r.map((c) => c.char).join("")).join("\n");
-    expect(text(flat)).toContain("LOST — flatline");
-    expect(text(jacked)).toContain("LOST — jacked out");
-    expect(text(jacked)).not.toContain("flatline");
+    const flat = buildDefeatDebrief(runState, seed, RECIPES, [], "flatline", NAME_BY_ID);
+    const jacked = buildDefeatDebrief(runState, seed, RECIPES, [], "jackout", NAME_BY_ID);
+    expect(text(renderDefeatDebrief(flat, 80, 50, "en"))).toContain("LOST — flatline");
+    expect(text(renderDefeatDebrief(jacked, 80, 50, "en"))).toContain("LOST — jacked out");
+    expect(text(renderDefeatDebrief(jacked, 80, 50, "en"))).not.toContain("flatline");
     // No cause → the neutral label only.
-    const neutral = buildDefeatDebrief(runState, seed, RECIPES, [], "unknown");
+    const neutral = buildDefeatDebrief(runState, seed, RECIPES, [], "unknown", NAME_BY_ID);
     expect(text(renderDefeatDebrief(neutral, 80, 50, "en"))).toContain("LOST");
   });
 
@@ -72,20 +94,19 @@ describe("defeat debrief (C2 minimal slice)", () => {
         const grid = renderDefeatDebrief(summary, cols, rows, lang);
         const lines = grid.cells.map((r) => r.map((c) => c.char).join(""));
         for (const line of lines) expect(line.length).toBe(cols);
-        const text = lines.join("\n");
-        expect(text).toContain(
-          lang === "ko" ? "KEPT — 다음 런" : "KEPT — banked",
-        );
-        expect(text).toContain("7"); // deck
-        expect(text).toContain("420"); // credits
-        expect(text).toContain("ice_shard");
+        const t = lines.join("\n");
+        expect(t).toContain(lang === "ko" ? "KEPT — 다음 런" : "KEPT — banked");
+        expect(t).toContain("7"); // deck
+        expect(t).toContain("420"); // credits
+        expect(t).toContain("ICE Shard"); // display name, not the id
+        expect(t).not.toContain("ice_shard");
         // The honest expectation line is present in both languages.
-        expect(text).toContain(lang === "ko" ? "여러 런에" : "fall over runs");
+        expect(t).toContain(lang === "ko" ? "여러 런에" : "fall over runs");
       }
     }
   });
 
-  it("keeps very long material / gear lists on the panel (truncated, never overflowing)", () => {
+  it("names the total for long KEPT lists instead of silently hiding entries", () => {
     const manyMaterials: Record<string, number> = {};
     for (let i = 0; i < 14; i += 1) manyMaterials[`material_${i}_long_name`] = i + 1;
     const manyGear = Array.from({ length: 14 }, (_, i) => `Salvaged Gear Item Number ${i}`);
@@ -94,6 +115,8 @@ describe("defeat debrief (C2 minimal slice)", () => {
       { credits: 0, materials: {}, programs: [] },
       RECIPES,
       manyGear,
+      "flatline",
+      {},
     );
     for (const [cols, rows] of [
       [80, 50],
@@ -102,11 +125,14 @@ describe("defeat debrief (C2 minimal slice)", () => {
       for (const lang of ["en", "ko"] as const) {
         const grid = renderDefeatDebrief(loaded, cols, rows, lang);
         const lines = grid.cells.map((r) => r.map((c) => c.char).join(""));
-        // Every row is the panel width — a long list is cut, not spilled.
+        // Every row is the panel width — a long list never spills.
         for (const line of lines) expect(line.length).toBe(cols);
         expect(lines.length).toBe(rows);
-        // The over-long KEPT rows are ellipsis-truncated at the panel edge.
-        expect(lines.join("\n")).toContain("…");
+        const t = lines.join("\n");
+        // The over-long KEPT rows name their hidden remainder: " +N".
+        expect(t).toMatch(/\+\d+/);
+        // And no silent ellipsis truncation anywhere on this screen.
+        expect(t).not.toContain("…");
       }
     }
   });

@@ -16,6 +16,7 @@
  */
 import type { GameAction, GameState, ScreenKind } from "../core/types";
 import { buildDefeatDebrief } from "../core/state/defeat_debrief";
+import type { DefeatCause, DefeatDebrief } from "../core/state/defeat_debrief";
 import { DEFAULT_REGISTRY } from "../core/state/equipment";
 import type { MatrixTravel } from "../renderer/matrix_travel";
 import type { PrepChoice } from "../core/state/prep";
@@ -107,6 +108,21 @@ export interface GameInputHost
   /** ADR-0366: the intermission row under the cursor. */
   intermissionCursor: number;
   syncGrowthReveal(previous: GameState, next: GameState): void;
+}
+
+/** C2 (2026-12-12): the debrief's KEPT facts, resolved to the SAME display names
+ * the crafting screen shows — gear via the equipment registry, materials via
+ * `materials.json` (both are what the other screens read). Captured BEFORE the
+ * run state clears. */
+function buildRunDebrief(host: GameInputHost, cause: DefeatCause): DefeatDebrief {
+  return buildDefeatDebrief(
+    host.state,
+    host.runWalletSeed,
+    host.recipes,
+    (host.state?.droppedEquipment ?? []).map((id) => DEFAULT_REGISTRY.get(id)?.name ?? id),
+    cause,
+    Object.fromEntries(host.materials.map((m) => [m.id, m.name])),
+  );
 }
 
 /** Route one key through the pipeline. */
@@ -326,13 +342,7 @@ export function handleGameAction(host: GameInputHost, action: GameAction): void 
     // JACK OUT ends the run: leave the board for the main menu.
     // ADR-0323: the run is over — bank what it earned before dropping it.
     // C2 (2026-12-11): an abandoned barrier shows the same debrief.
-    host.defeatDebrief = buildDefeatDebrief(
-      host.state,
-      host.runWalletSeed,
-      host.recipes,
-      (host.state?.droppedEquipment ?? []).map((id) => DEFAULT_REGISTRY.get(id)?.name ?? id),
-      "jackout",
-    );
+    host.defeatDebrief = buildRunDebrief(host, "jackout");
     settleRun(host);
     host.state = null;
     host.matrixTravel = null;
@@ -367,13 +377,7 @@ export function handleGameAction(host: GameInputHost, action: GameAction): void 
     const runFactions = host.state?.factionScores;
     // C2 (2026-12-11): capture the debrief FACTS before the run clears — what it
     // lost and what settleRun keeps — then show the debrief screen.
-    host.defeatDebrief = buildDefeatDebrief(
-      host.state,
-      host.runWalletSeed,
-      host.recipes,
-      (host.state?.droppedEquipment ?? []).map((id) => DEFAULT_REGISTRY.get(id)?.name ?? id),
-      "flatline",
-    );
+    host.defeatDebrief = buildRunDebrief(host, "flatline");
     settleRun(host);
     host.state = null;
     host.matrixTravel = null;

@@ -138,7 +138,7 @@ export function renderPreGameScreen(
             iceName: null,
             node: null,
             lost: { deck: 0, credits: 0 },
-            kept: { materials: {}, gear: [] },
+            kept: { materials: [], gear: [] },
             craftable: { count: 0, topTier: 0 },
           },
           cols,

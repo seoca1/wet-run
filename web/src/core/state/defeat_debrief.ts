@@ -10,6 +10,14 @@ import { earnedMaterials } from "./wallet";
 
 export type DefeatCause = "flatline" | "jackout" | "abandon" | "unknown";
 
+/** One kept material, resolved to the SAME display name the crafting screen
+ * uses (`MaterialDef.name`), so the two screens never disagree. */
+export interface DefeatMaterial {
+  readonly id: string;
+  readonly name: string;
+  readonly qty: number;
+}
+
 export interface DefeatDebrief {
   /** Why the run ended, so the screen can say it truthfully. */
   readonly cause: DefeatCause;
@@ -21,7 +29,8 @@ export interface DefeatDebrief {
   readonly lost: { readonly deck: number; readonly credits: number };
   /** What the run keeps (settleRun KEPT): the earned materials + salvaged gear. */
   readonly kept: {
-    readonly materials: Readonly<Record<string, number>>;
+    /** Ordered as earned; `name` is the crafting screen's display name. */
+    readonly materials: readonly DefeatMaterial[];
     readonly gear: readonly string[];
   };
   /** What the kept materials can craft right now (real recipe table). */
@@ -34,12 +43,19 @@ export function buildDefeatDebrief(
   recipes: ReadonlyArray<Recipe>,
   gearNames: readonly string[] = [],
   cause: DefeatCause = "flatline",
+  /** id → display name (from `materials.json`). Missing ids fall back to the id. */
+  materialNames: Readonly<Record<string, string>> = {},
 ): DefeatDebrief {
   // The KEPT side is the run's yield over the seed — the same math settleRun
   // uses (mergeRunIntoWallet subtracts the seed).
   const keptMaterials = run?.inventory
     ? earnedMaterials(run.inventory.materials, seed?.materials ?? {})
     : {};
+  const materialEntries: DefeatMaterial[] = Object.entries(keptMaterials).map(([id, qty]) => ({
+    id,
+    name: materialNames[id] ?? id,
+    qty,
+  }));
   const node = run?.currentNodeIndex ?? null;
   const iceName = node === null ? null : (run?.matrix?.nodes[node]?.iceIds?.[0] ?? null);
 
@@ -60,7 +76,7 @@ export function buildDefeatDebrief(
     iceName,
     node,
     lost: { deck: run?.deck.length ?? 0, credits: run?.player.credits ?? 0 },
-    kept: { materials: keptMaterials, gear: [...gearNames] },
+    kept: { materials: materialEntries, gear: [...gearNames] },
     craftable: { count, topTier },
   };
 }

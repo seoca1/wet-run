@@ -11,7 +11,7 @@
 import type { Grid } from "../core/types";
 import { makeGrid } from "../core/grid";
 import { t, type Language } from "../core/i18n";
-import type { DefeatDebrief } from "../core/state/defeat_debrief";
+import type { DefeatDebrief, DefeatMaterial } from "../core/state/defeat_debrief";
 import { PALETTE } from "./palette";
 import { panelInnerRect, screenFrameRect, setInnerText } from "./panel";
 
@@ -26,11 +26,25 @@ function centered(text: string, width: number): string {
   return `${" ".repeat(Math.max(0, Math.floor((width - text.length) / 2)))}${text}`;
 }
 
-function materialLine(materials: Readonly<Record<string, number>>): string {
-  const parts = Object.entries(materials)
-    .filter(([, n]) => n > 0)
-    .map(([k, n]) => `${k} ${Math.floor(n)}`);
-  return parts.length > 0 ? parts.join(" · ") : "—";
+/** Join items with " · ", and when the line is too narrow to hold them all,
+ * hide a trailing run and name the total with " +N" — the count can never be
+ * lost, unlike a silent `…` that swallowed whole entries. One line always, so
+ * it costs less vertical room than wrapping; the first items stay named. */
+function fitList(parts: readonly string[], width: number): string {
+  if (parts.length === 0) return "—";
+  const full = parts.join(" · ");
+  if (full.length <= width) return full;
+  if (parts.length === 1) return fitText(parts[0], width);
+  for (let visible = parts.length - 1; visible >= 1; visible -= 1) {
+    const label = `${parts.slice(0, visible).join(" · ")} +${parts.length - visible}`;
+    if (label.length <= width) return label;
+  }
+  return `+${parts.length}`;
+}
+
+/** "Name qty" parts, in the crafting screen's display names. */
+function materialParts(materials: readonly DefeatMaterial[]): readonly string[] {
+  return materials.map((m) => `${m.name} ${m.qty}`);
 }
 
 export function renderDefeatDebrief(
@@ -68,15 +82,17 @@ export function renderDefeatDebrief(
 
   grid = put(row, t("debrief.kept", language), PALETTE.CYAN_LIGHT);
   row += 1;
+  const matPrefix = `  ${t("debrief.materials", language)}  `;
   grid = put(
     row,
-    `  ${t("debrief.materials", language)}  ${materialLine(summary.kept.materials)}`,
+    `${matPrefix}${fitList(materialParts(summary.kept.materials), maxW - matPrefix.length)}`,
     PALETTE.GRAY_DARK,
   );
   row += 1;
+  const gearPrefix = `  ${t("debrief.gear", language)}  `;
   grid = put(
     row,
-    `  ${t("debrief.gear", language)}  ${summary.kept.gear.length > 0 ? summary.kept.gear.join(" · ") : "—"}`,
+    `${gearPrefix}${fitList(summary.kept.gear, maxW - gearPrefix.length)}`,
     PALETTE.GRAY_DARK,
   );
   row += 2;

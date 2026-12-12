@@ -231,6 +231,8 @@ const EN_TRANSLATIONS: Readonly<Record<string, string>> = Object.freeze({
   "debrief.act_retry": "[3] RE-CHALLENGE",
   "debrief.act_esc": "ESC: title",
   "debrief.expectation": "Grades fall over runs, not one.",
+  "debrief.more_materials": "(+{n} more)",
+  "debrief.more_gear": "(+{n} more)",
 
   // In-run slice 2 (2026-12-11): run intro card, board legend, encounter-reason.
   // DRAFT KO — owner review. EN values are the pre-existing literals, verbatim.
@@ -479,6 +481,8 @@ const KO_TRANSLATIONS: Readonly<Record<string, string>> = Object.freeze({
   "debrief.act_retry": "[3] 재도전",
   "debrief.act_esc": "ESC: 타이틀",
   "debrief.expectation": "고등급은 여러 런에 걸쳐 무너진다.",
+  "debrief.more_materials": "외 {n}종",
+  "debrief.more_gear": "외 {n}개",
 
   // In-run slice 2 (2026-12-11) — DRAFT, owner review.
   "run_intro.1.title": "첫 잭인",

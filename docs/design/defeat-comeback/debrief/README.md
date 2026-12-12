@@ -1,7 +1,8 @@
 # 패배 디브리프 화면 (C2 최소판) — 2026-12-11 · 다듬기 2026-12-12
 
 > **상태: 구현 완료(인게임 연결 + 다듬기 포함).** 화면 + 순수 빌더 + i18n + 테스트 + 인게임 연결 + e2e +
-> **브라우저 PNG 스크린샷**. 2026-12-12: 재료를 **표시 이름**으로, 긴 목록은 **총 개수(` +N`)** 를 보존.
+> **브라우저 PNG 스크린샷**. 2026-12-12: 재료를 **표시 이름**으로, 긴 목록은 **총 개수**를 보존.
+> 2026-12-13: 개수 표기에 단어 부착(`(+N more)` / `외 N종`·`외 N개`), HUD↔D-pad 겹침 수정(별도 문서).
 > 게임 규칙·정산·밸런스 변경 없음(Pillar 3: 죽음은 런을 끝내고, 재료 이월은 현행 그대로).
 
 ## 화면 (실제 e2e 스크린샷)
@@ -35,10 +36,12 @@
    **제작 화면이 읽는 것과 같은 소스**(`MaterialDef.name`)라 두 화면이 같은 이름을 쓴다. (제작 화면의 인벤토리 목록
    자체는 아직 id 를 쓰지만, 재료의 *이름* 은 legend·시장에서 `MaterialDef.name` 으로 노출된다 — 디브리프는 그 이름을 쓴다.)
    이름 해석 실패 시 id 로 폴백. **KO 재료 이름 번역 경로는 없다**(`materials.json`에 `name_ko` 0건) → **영어 이름 유지**.
-2. **긴 목록은 총 개수를 잃지 않는다**: `fitList()` 가 한 줄에 다 안 들어가면 **뒤 항목을 숨기고 ` +N`** 을 붙인다
-   (예: `Chrome Surgical Gloves +5`). 재료·장비 동일. **총 개수는 항상 표시**되므로 정보가 조용히 사라지지 않는다.
-   - **줄바꿈 대신 `+N` 을 고른 이유**: 둘 다 정보를 보존하지만 `+N` 은 **항상 1줄**이라 세로 공간을 덜 쓴다
-     (모바일 40×60 에서 KEPT 아래 제작·행동 안내 행이 밀리지 않음). 잘려도 개수는 보이고, 이름이 정말 필요하면
+2. **긴 목록은 총 개수를 잃지 않는다**: `fitList()` 가 한 줄에 다 안 들어가면 **뒤 항목을 숨기고 단어가 붙은 개수**를
+   붙인다 — EN `(+{n} more)`, KO 재료 `외 {n}종` / 장비 `외 {n}개` (예: `Chrome Surgical Gloves (+5 more)`).
+   재료·장비 동일. **총 개수는 항상 표시**되므로 정보가 조용히 사라지지 않는다.
+   (2026-12-13: 종전의 맨 `+N` 은 `Loose Data 3 +4` 처럼 **수량으로 읽힐 수 있어** 단어를 붙였다. 사전 키 추가 전용.)
+   - **줄바꿈 대신 개수 표기를 고른 이유**: 둘 다 정보를 보존하지만 개수 표기는 **항상 1줄**이라 세로 공간을 덜 쓴다
+     (모바일에서 KEPT 아래 제작·행동 안내 행이 밀리지 않음). 잘려도 개수는 보이고, 이름이 정말 필요하면
      전체 목록은 제작/장비 화면에서 본다.
    - 단일 항목이 너무 길면 그 항목만 `…` 로 자른다(개수 1은 자명).
 
@@ -104,31 +107,21 @@
 ③ `KEPT — banked for the next run`/`다음 런을 위해 보관` ④ 기대치 한 줄 — Gibson 톤·glossary 대조는 오너.
 - **KO 재료 이름**: `materials.json` 에 `name_ko` 가 없다 → 디브리프는 재료를 **영어 이름**으로 표시한다(`ICE Shard`).
   제작 화면도 같다. KO 재료명을 원하면 **materials.json 에 번역을 추가**해야 한다(새 i18n 키를 임의로 만들지 않음).
-- ` +N` 표기(긴 목록 총 개수) 문구/기호 확인 — 숫자라 언어중립으로 두었다.
+- `debrief.more_materials`/`debrief.more_gear`(긴 목록 개수 표기, EN `(+{n} more)`, KO `외 {n}종`/`외 {n}개`) 문구 확인 —
+  단위(종/개)와 괄호 표기 취향은 오너.
 
 ## 확인하지 못한 것
-- **긴 목록의 개별 이름**: 넘치면 뒤 항목은 숨기고 ` +N` 만 보인다(총 개수는 보존, 개별 이름은 제작/장비 화면에서 확인).
-  정보 손실은 없으나 "이름 전부 보기"는 아니다 — 오너가 원하면 wrap 으로 전환 가능(세로 공간 소모 증가).
+- **긴 목록의 개별 이름**: 넘치면 뒤 항목은 숨기고 개수(`(+N more)`/`외 N종`)만 보인다(총 개수는 보존, 개별 이름은
+  제작/장비 화면에서 확인). 정보 손실은 없으나 "이름 전부 보기"는 아니다 — 오너가 원하면 wrap 으로 전환 가능(세로 소모 증가).
 - Pillar 3 "죽음이 가벼워 보이지 않는지"의 **플레이어 체감**은 미측정.
 - **KO 재료 이름 번역 부재**(위) — 영어 유지.
 
-## 알려진 기존 이슈 — 모바일 HUD 라벨과 D-pad 겹침 (조사만, 고치지 않음)
-디브리프뿐 아니라 **모든 화면**에서 보인다. 디브리프 고유가 아니다.
-- **증상**: 모바일(portrait)에서 캔버스 하단 HUD 밴드의 첫 줄(`hud[0]`, 디브리프는 `DEFEAT`)이 좌하단 **D-pad 의
-  왼쪽 화살표 버튼 위에 겹쳐** 보인다. 증거: [`debrief-filled-long-mobile-portrait-chromium-en.png`](debrief-filled-long-mobile-portrait-chromium-en.png)
-  (좌하단), 데스크톱은 겹치지 않는다([`debrief-filled-desktop-chromium-en.png`](debrief-filled-desktop-chromium-en.png) — 상단 우측).
-- **원인**: 뷰가 `layered`(`portrait || width ≤ 480`)일 때 `core/layout.ts` 의 `SCENE_LAYER_RATIO = 0.7` 로 캔버스를
-  장면(상단 70%) + **HUD 밴드(하단 30%, 전체 폭)** 로 나눈다. HUD 줄은 `renderer/canvas.ts drawLayeredHud()` 가
-  밴드 첫 행 좌측 셀부터 그린다. 한편 터치 D-pad 는 `input/touch.ts` 의 **`position: fixed` HTML 오버레이**(portrait:
-  중앙 18vw/75vh, 버튼 14vw)이며 `core/layout.ts getLayoutVars()` 의 `--gamepad-area-top: 60vh` 영역에 놓인다
-  → 하단 좌측 HUD 밴드와 D-pad 영역이 **같은 화면 구역**을 차지한다.
-- **영향 화면**: layered 뷰 + 터치 기기에서 **`hud` 를 그리는 모든 화면** — menu/mission_select/briefing/prep/crafting/
-  equipment/defeat_debrief/encounter/보드/전투 등(전부 `hud[0]` 라벨을 가짐). 디브리프만의 문제가 아니다.
-- **가장 작은 수정안(미적용)**: `core/layout.ts` `getLayoutVars` 에서 `--gamepad-area-top` 을 HUD 밴드 아래로
-  올리거나(예: 60→70vh), `renderer/canvas.ts` 의 layered HUD 첫 줄을 좌측 인셋(≈D-pad 폭)만큼 들여쓰기.
-  - **위험**: 두 안 모두 **모든 portrait 터치 화면**의 HUD/게임패드 위치를 바꾼다 — `e2e/touch_input.spec.ts`(버튼
-    가시성·조작)와 `e2e/layout.spec.ts`, `MIN_TOUCH_TARGET_PX`(44px) 최소 터치 영역에 영향. 별도 슬라이스에서
-    스크린샷 대조와 함께 다루는 것이 안전하다. **이번 작업에서는 조사만** 하고 고치지 않았다(지시 준수).
+## 모바일 HUD 라벨 ↔ D-pad 겹침 — **수정됨 (2026-12-13)**
+디브리프뿐 아니라 **모든 화면**에서 보이던 기존 이슈를 별도 슬라이스에서 고쳤다. 원인·시도한 두 안·채택 근거·전/후 PNG·
+landscape 불변 증거는 [`../hud-overlap/README.md`](../hud-overlap/README.md) 에 있다.
+- **수정**: `renderer/canvas.ts drawLayeredHud()` 가 **portrait 에서만** HUD 밴드 텍스트를 좌측 인셋(`LAYERED_HUD_INSET`)만큼
+  오른쪽에서 시작해 D-pad 를 비킨다. 터치 컨트롤·장면·데스크톱/landscape 는 불변(픽셀 동일).
+- 디브리프의 전/후: [`overlap-debrief.png`](../hud-overlap/overlap-before-after.png).
 
 ## 회수 장비 표시
 `droppedEquipment` 는 id 문자열이지만, 호출부에서 `DEFAULT_REGISTRY.get(id)?.name ?? id` 로 **이름을 해석**해

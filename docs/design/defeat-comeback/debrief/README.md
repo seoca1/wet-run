@@ -19,6 +19,9 @@
     [`-ko`](debrief-filled-mobile-portrait-chromium-ko.png) *(80×50=desktop 1280×720, 40×60=mobile 393×851)*.
   - **긴 KEPT 목록** (모바일 좁은 패널에서 `+N` 총 개수): [`debrief-filled-long-mobile-portrait-chromium-en.png`](debrief-filled-long-mobile-portrait-chromium-en.png).
   - 텍스트 격자 캡처도 유지: [`debrief-{80x50,40x60}-{en,ko}.txt`](.).
+  - **재촬영**: 이 PNG 들은 e2e 가 **매번 덮어쓰지 않는다**(증거 이미지 보호). 갱신하려면
+    `DEBRIEF_SHOTS=1 PLAYWRIGHT_BASE_URL=http://localhost:5197 npx playwright test e2e/defeat_debrief.spec.ts`
+    로 실행한다(기본 실행은 파일 미기록, 단언은 동일).
 
 ### 빈 vs 채워진 (KEPT / 제작 칸)
 | | 빈 상태 (fresh JACK OUT) | 채워진 상태 (재료·장비 이월) |

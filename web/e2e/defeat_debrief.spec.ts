@@ -64,9 +64,17 @@ const screenOf = (page: Page): Promise<string | undefined> =>
 const runPhaseOf = (page: Page): Promise<string | undefined> =>
   page.evaluate(() => (window as unknown as Wetrun).wetrun?.state?.runPhase ?? undefined);
 
-const shot = (page: Page, name: string): Promise<unknown> => {
+/** Screenshots in `docs/` are tracked evidence, not test output. Writing them on
+ * every run rewrites the committed images (e.g. the pre-fix `compare-crafting`
+ * shots) and dirties the tree. Only write them when explicitly asked; the
+ * assertions run either way. Regenerate with:
+ *   DEBRIEF_SHOTS=1 PLAYWRIGHT_BASE_URL=http://localhost:5197 npx playwright test e2e/defeat_debrief.spec.ts */
+const WRITE_SHOTS = process.env.DEBRIEF_SHOTS === "1";
+
+const shot = async (page: Page, name: string): Promise<void> => {
+  if (!WRITE_SHOTS) return;
   if (!fs.existsSync(SHOT)) fs.mkdirSync(SHOT, { recursive: true });
-  return page.screenshot({ path: path.join(SHOT, name), fullPage: true });
+  await page.screenshot({ path: path.join(SHOT, name), fullPage: true });
 };
 
 test.describe("post-defeat debrief (C2 minimal slice)", () => {

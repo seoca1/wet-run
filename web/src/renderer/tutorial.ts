@@ -26,6 +26,10 @@ const TUTORIAL_STEPS: readonly TutorialStep[] = [
       "A cyberpunk roguelike set in Gibson's Sprawl universe.",
       "You are a console cowboy jacking into the matrix.",
     ],
+    // dispatch-28: the first step had no `action`, so neither ENTER nor the
+    // pad's A advanced it — the tutorial stuck at 1/6. Every step advances on
+    // the same key now.
+    action: "Enter",
   },
   {
     title: "Movement & Navigation",

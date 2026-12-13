@@ -234,6 +234,11 @@ const EN_TRANSLATIONS: Readonly<Record<string, string>> = Object.freeze({
   "debrief.more_materials": "(+{n} more)",
   "debrief.more_gear": "(+{n} more)",
 
+  // Combat jack-out confirmation (dispatch-26, 2026-12-13)
+  "quit.title": "JACK OUT?",
+  "quit.confirm": "ENTER: confirm — the run ends",
+  "quit.cancel": "ESC/Q: keep fighting",
+
   // In-run slice 2 (2026-12-11): run intro card, board legend, encounter-reason.
   // DRAFT KO — owner review. EN values are the pre-existing literals, verbatim.
   "run_intro.1.title": "FIRST JACK",
@@ -483,6 +488,11 @@ const KO_TRANSLATIONS: Readonly<Record<string, string>> = Object.freeze({
   "debrief.expectation": "고등급은 여러 런에 걸쳐 무너진다.",
   "debrief.more_materials": "외 {n}종",
   "debrief.more_gear": "외 {n}개",
+
+  // Combat jack-out confirmation (dispatch-26, 2026-12-13)
+  "quit.title": "잭아웃?",
+  "quit.confirm": "ENTER: 확인 — 런이 끝납니다",
+  "quit.cancel": "ESC/Q: 계속 싸운다",
 
   // In-run slice 2 (2026-12-11) — DRAFT, owner review.
   "run_intro.1.title": "첫 잭인",

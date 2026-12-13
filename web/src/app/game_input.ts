@@ -17,6 +17,7 @@
 import type { GameAction, GameState, ScreenKind } from "../core/types";
 import { buildDefeatDebrief } from "../core/state/defeat_debrief";
 import type { DefeatCause, DefeatDebrief } from "../core/state/defeat_debrief";
+import { combatQuitDecision } from "../core/combat/combat_quit";
 import { DEFAULT_REGISTRY } from "../core/state/equipment";
 import type { MatrixTravel } from "../renderer/matrix_travel";
 import type { PrepChoice } from "../core/state/prep";
@@ -108,6 +109,9 @@ export interface GameInputHost
   /** ADR-0366: the intermission row under the cursor. */
   intermissionCursor: number;
   syncGrowthReveal(previous: GameState, next: GameState): void;
+  /** dispatch-26 (2026-12-13): the combat "jack out?" prompt is open. Host
+   *  state, not a GameState field, so the golden/save are untouched. */
+  quitConfirm: boolean;
 }
 
 /** C2 (2026-12-12): the debrief's KEPT facts, resolved to the SAME display names
@@ -136,6 +140,31 @@ export function handleGameAction(host: GameInputHost, action: GameAction): void 
     host.beatCard = host.beatQueue.shift() ?? null;
     host.draw();
     return;
+  }
+  // dispatch-26 (2026-12-13): a live combat's ESC/Q/B jack-out asks first — one
+  // miskey should not flatline a run. Host-state only; the confirmation gates the
+  // SAME death path (Pillar 3 intact, no revive). ENTER on the prompt re-issues
+  // the jack_out below, so the death → debrief flow is unchanged.
+  if (host.state !== null) {
+    const inCombat = host.state.runPhase === "combat" && host.state.phase === "combat";
+    const decision = combatQuitDecision(inCombat, host.quitConfirm, action.type);
+    if (decision === "open") {
+      host.quitConfirm = true;
+      host.draw();
+      return;
+    }
+    if (decision === "cancel") {
+      host.quitConfirm = false;
+      host.draw();
+      return;
+    }
+    if (decision === "keep") return;
+    if (decision === "confirm") {
+      host.quitConfirm = false;
+      action = { type: "jack_out" };
+    } else if (host.quitConfirm) {
+      host.quitConfirm = false; // left combat some other way — clear the prompt
+    }
   }
   // Screens that own their input. This used to be an inline list of
   // screens to *exclude*, so any screen someone forgot to add fell into

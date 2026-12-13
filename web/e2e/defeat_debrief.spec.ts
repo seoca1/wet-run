@@ -220,6 +220,45 @@ test.describe("post-defeat debrief (C2 minimal slice)", () => {
     });
   }
 
+  // dispatch-26 (2026-12-13): ESC/Q in COMBAT must ask before ending the run.
+  test("ESC in combat asks first: cancel keeps the fight, confirm reaches the debrief", async ({
+    page,
+  }) => {
+    const quitOpen = (): Promise<boolean> =>
+      page.evaluate(
+        () => (window as unknown as { wetrun?: { quitConfirm?: boolean } }).wetrun?.quitConfirm ?? false,
+      );
+    await boot(page, "en");
+    await openMissionSelect(page);
+    await launchRun(page);
+    await enterForRunPhase(page, "matrix");
+    await gotoIceNode(page); // BREACH → combat
+    // 1) ESC opens the prompt; the run is NOT over yet (a beat card may eat the
+    //    first key, so press until the prompt is up).
+    for (let i = 0; i < 5 && !(await quitOpen()); i += 1) {
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(200);
+    }
+    expect(await quitOpen()).toBe(true);
+    expect(await runPhaseOf(page)).toBe("combat"); // still alive
+    await shot(page, `quit-confirm-${test.info().project.name}-en.png`);
+    // 2) ESC again cancels — the fight resumes unchanged.
+    await page.keyboard.press("Escape");
+    await expect.poll(quitOpen).toBe(false);
+    expect(await runPhaseOf(page)).toBe("combat");
+    // 3) ESC → ENTER confirms → the existing death → debrief path.
+    await page.keyboard.press("Escape");
+    await expect.poll(quitOpen).toBe(true);
+    await page.keyboard.press("Enter");
+    await expect.poll(() => runPhaseOf(page), { timeout: 8000 }).toBe("dead");
+    for (let i = 0; i < 8 && (await screenOf(page)) !== "defeat_debrief"; i += 1) {
+      await page.keyboard.press("Enter");
+      await page.waitForTimeout(300);
+    }
+    await expect.poll(() => screenOf(page)).toBe("defeat_debrief");
+    expect(await causeOf(page)).toBe("flatline");
+  });
+
   // One extra shot: a long KEPT list on the NARROW (mobile) panel, where the
   // list overflows and must name its total rather than hide entries.
   test("renders a long KEPT list with the total named (screenshot, mobile)", async ({ page }) => {

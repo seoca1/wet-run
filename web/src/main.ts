@@ -109,6 +109,7 @@ import type { InfoMarket } from "./core/info_market";
 import { loadPersistedLanguage } from "./renderer/settings";
 import { drawPrep, drawPreGame } from "./app/pre_game_render";
 import type { DefeatDebrief } from "./core/state/defeat_debrief";
+import { overlayQuitConfirm } from "./renderer/quit_confirm";
 import { renderMissionIntermission } from "./renderer/between_contract";
 import { handleGameAction } from "./app/game_input";
 import { autosaveRun, continueRun, refreshSaveCache, startRun } from "./app/run_lifecycle";
@@ -270,6 +271,8 @@ class Game {
   runWalletSeed: Inventory | null = null;
   /** C2 (2026-12-11): the post-defeat debrief facts, captured before the run clears. */
   defeatDebrief: DefeatDebrief | null = null;
+  /** dispatch-26 (2026-12-13): combat "jack out?" prompt open (host state). */
+  quitConfirm = false;
   equipmentLoadout: EquipmentLoadout;
   recipes: ReadonlyArray<Recipe>;
   materials: ReadonlyArray<MaterialDef>;
@@ -873,7 +876,10 @@ class Game {
       ),
     };
     const combatView = composeCombatScreen(this.state, this.reducedMotion);
-    this.renderer.render(combatView.grid, combatView.hud, undefined, combatView.shake);
+    const combatGrid = this.quitConfirm
+      ? overlayQuitConfirm(combatView.grid, this.settingsState?.language ?? "en")
+      : combatView.grid;
+    this.renderer.render(combatGrid, combatView.hud, undefined, combatView.shake);
     updateProgramRow(
       this.state.phase === "combat" ? programAffordances(this.state) : [],
       this.state.phase === "combat"

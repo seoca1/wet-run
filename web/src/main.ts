@@ -447,6 +447,13 @@ class Game {
     const handler = (action: GameAction): void => handleGameAction(this, action);
     this.input.setHandler(handler);
     this.input.start();
+    // dispatch-26 item 4: the first frame can draw before JetBrains Mono loads,
+    // leaving a fallback face on screen. Redraw once the fonts are ready and on
+    // any later load.
+    if (typeof document !== "undefined" && "fonts" in document) {
+      void document.fonts.ready.then(() => this.draw());
+      document.fonts.addEventListener?.("loadingdone", () => this.draw());
+    }
     if (isTouchDevice()) {
       this.unmountTouch = mountVirtualGamepad(handler);
       this.touchOverlayMounted = true;

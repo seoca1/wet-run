@@ -57,7 +57,6 @@ export function createPlayer(options: {
           maxOrder: options.maxOrder ?? 8,
         })
       : loadSceneChain(options.mode, {
-          shuffle: true,
           seed: options.seed,
           ending,
           maxOrder: options.maxOrder,

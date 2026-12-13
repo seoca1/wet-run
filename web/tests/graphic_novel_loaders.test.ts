@@ -222,12 +222,14 @@ describe("loadPrologueChain", () => {
     expect(characters.size).toBeGreaterThan(1);
   });
 
-  it("shuffles character order", () => {
+  it("keeps a FIXED character order (dispatch-26: no per-run shuffle)", () => {
     const chain1 = loadPrologueChain({ seed: 1 });
     const chain2 = loadPrologueChain({ seed: 2 });
     if (chain1.length > 0 && chain2.length > 0) {
-      expect(chain1[0]?.character).not.toBe(chain2[0]?.character);
+      expect(chain1[0]?.character).toBe(chain2[0]?.character);
     }
+    // The order no longer depends on a seed (or on Math.random).
+    expect(loadPrologueChain().map((s) => s.id)).toEqual(loadPrologueChain().map((s) => s.id));
   });
 
   it("is deterministic with same seed", () => {

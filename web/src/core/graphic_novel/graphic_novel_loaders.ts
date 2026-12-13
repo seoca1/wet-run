@@ -60,7 +60,12 @@ export function loadSceneChain(
   return Object.freeze([...chain]);
 }
 
-/** Load prologue — characters × scenes, character order shuffled. */
+/** Load prologue — characters × scenes, in a FIXED canonical order.
+ *
+ * dispatch-26 (2026-12-13): the chapter order is the same every run. It used to
+ * shuffle the characters (seeded, else `Math.random`), so a new run — and a
+ * mid-prologue resume — could reorder the story. Variety belongs to the run,
+ * not to reordering the prologue. */
 export function loadPrologueChain(
   options: {
     readonly seed?: number;
@@ -71,9 +76,8 @@ export function loadPrologueChain(
   } = {},
 ): ReadonlyArray<SceneData> {
   const characters = options.characters ?? (Object.keys(CHAR_TO_DIR) as CharacterId[]);
-  const shuffled = seededShuffle(characters, options.seed);
   const out: SceneData[] = [];
-  for (const ch of shuffled) {
+  for (const ch of characters) {
     out.push(
       ...loadSceneChain(ch, {
         ending: options.ending,

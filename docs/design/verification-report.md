@@ -1,6 +1,6 @@
 # Wet-Run 검증 보고
 
-**시간**: 2026-12-13T01:46:02Z  
+**시간**: 2026-12-13T01:58:41Z  
 **버전**: 3.4.0 (ADR-0335/0336/0361)  
 **게이트**: 13/13 pass  
 
@@ -122,7 +122,7 @@
   "status": "pass",
   "exit": 0,
   "tail": [
-    "OK: 2345 user-facing strings, no 8-word run matches the quoted prose in Fiction/wiki."
+    "OK: 2348 user-facing strings, no 8-word run matches the quoted prose in Fiction/wiki."
   ]
 }
 
@@ -163,14 +163,14 @@
   "status": "pass",
   "exit": 0,
   "tail": [
-    "  ✓  139 [mobile-portrait-chromium] › e2e/tutorial.spec.ts:23:3 › tutorial first-boot progression › the first step advances on ENTER (the canvas changes) (1.4s)",
-    "  ✓  140 [mobile-portrait-chromium] › e2e/tutorial.spec.ts:33:3 › tutorial first-boot progression › the tutorial runs to the end and closes on ENTER (2.3s)",
-    "  ✓  141 [mobile-portrait-chromium] › e2e/tutorial.spec.ts:42:3 › tutorial first-boot progression › the pad's A advances the tutorial on touch (3.2s)",
-    "  ✓  142 [mobile-portrait-chromium] › e2e/vault_dive.spec.ts:21:3 › Data Vault dive (ADR-0359) › standing on a vault and pressing ENTER dives, and exiting returns to the run (2.1s)",
-    "  ✓  143 [mobile-portrait-chromium] › e2e/veteran_speed.spec.ts:92:3 › Veteran speed › resume costs one key: the cursor is already on CONTINUE (8.2s)",
-    "  ✓  144 [mobile-portrait-chromium] › e2e/veteran_speed.spec.ts:123:3 › Veteran speed › the next contract is three keys from the menu (1.6s)",
+    "  ✓  143 [mobile-portrait-chromium] › e2e/tutorial.spec.ts:23:3 › tutorial first-boot progression › the first step advances on ENTER (the canvas changes) (1.5s)",
+    "  ✓  144 [mobile-portrait-chromium] › e2e/tutorial.spec.ts:33:3 › tutorial first-boot progression › the tutorial runs to the end and closes on ENTER (2.3s)",
+    "  ✓  145 [mobile-portrait-chromium] › e2e/tutorial.spec.ts:42:3 › tutorial first-boot progression › the pad's A advances the tutorial on touch (2.5s)",
+    "  ✓  146 [mobile-portrait-chromium] › e2e/vault_dive.spec.ts:21:3 › Data Vault dive (ADR-0359) › standing on a vault and pressing ENTER dives, and exiting returns to the run (2.1s)",
+    "  ✓  147 [mobile-portrait-chromium] › e2e/veteran_speed.spec.ts:92:3 › Veteran speed › resume costs one key: the cursor is already on CONTINUE (8.2s)",
+    "  ✓  148 [mobile-portrait-chromium] › e2e/veteran_speed.spec.ts:123:3 › Veteran speed › the next contract is three keys from the menu (1.5s)",
     "  12 skipped",
-    "  132 passed (7.6m)"
+    "  136 passed (7.7m)"
   ]
 }
 

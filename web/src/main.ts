@@ -64,6 +64,7 @@ import {
 } from "./core/state/touch_feedback";
 import type { DungeonCrawler } from "./core/dungeon/dungeon_crawler";
 import { getInitialSettingsState } from "./renderer/settings";
+import { getStorageQuota } from "./save/storage_quota";
 import {
   loadColorblindMode,
   loadHighContrastOverride,
@@ -561,6 +562,11 @@ class Game {
           console.error("[Game] Failed to initialize settingsState on menu select:", e);
           this.settingsState = fallbackSettingsState();
         }
+        // dispatch-26 item 3: the sync state has a "not yet fetched" quota
+        // placeholder, which the STORAGE row renders as "unavailable". Fetch the
+        // real quota and redraw so a browser WITH the Storage API does not show
+        // it as unavailable.
+        this.refreshStorageQuota();
         this.draw();
         break;
       case "tutorial":
@@ -1235,6 +1241,19 @@ class Game {
     this.tutorialActive = true;
     this.tutorialOverlay = createTutorialOverlay();
     this.draw();
+  }
+
+  /** Fetch the live storage quota and fold it into the settings snapshot
+   *  (dispatch-26 item 3). Best-effort: a failure leaves the placeholder. */
+  private refreshStorageQuota(): void {
+    void getStorageQuota()
+      .then((quota) => {
+        if (this.settingsState !== null) {
+          this.settingsState = { ...this.settingsState, storageQuota: quota };
+        }
+        if (this.screen === "settings") this.draw();
+      })
+      .catch(() => undefined);
   }
 
   stop(): void {

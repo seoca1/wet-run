@@ -135,10 +135,26 @@ describe("PwaController — listener wiring", () => {
     expect(preventDefaultSpy).toHaveBeenCalledOnce();
   });
 
-  it("'controllerchange' flips hasUpdate=true", () => {
+  it("'controllerchange' does NOT flip hasUpdate when no worker controlled at boot", () => {
+    // dispatch-26 item 3: the first worker to take control also fires this; it
+    // is not an available update.
     expect(ctrl.state.hasUpdate).toBe(false);
     dispatchWindowEvent("controllerchange");
-    expect(ctrl.state.hasUpdate).toBe(true);
+    expect(ctrl.state.hasUpdate).toBe(false);
+  });
+
+  it("'controllerchange' flips hasUpdate=true when a worker already controlled", () => {
+    const original = (navigator as { serviceWorker?: unknown }).serviceWorker;
+    (navigator as { serviceWorker?: unknown }).serviceWorker = {
+      controller: {},
+      getRegistration: () => Promise.resolve(undefined),
+    };
+    const c = bootPwaController();
+    expect(c.state.hasUpdate).toBe(false);
+    dispatchWindowEvent("controllerchange");
+    expect(c.state.hasUpdate).toBe(true);
+    c.dispose();
+    (navigator as { serviceWorker?: unknown }).serviceWorker = original;
   });
 
   it("subscribe receives immutable state on every event", () => {
@@ -293,8 +309,11 @@ describe("PwaController — tryApplyUpdate", () => {
 
   it("clears hasUpdate when applyUpdate() succeeds and no concurrent probe is in flight", async () => {
     // Pre-seed hasUpdate=true via a fresh controller under a no-waiting stub.
+    // A worker must already control the page, or controllerchange is not an
+    // update (dispatch-26 item 3).
     const original = (navigator as { serviceWorker?: unknown }).serviceWorker;
-    (navigator as { serviceWorker?: { getRegistration: () => Promise<unknown> } }).serviceWorker = {
+    (navigator as { serviceWorker?: unknown }).serviceWorker = {
+      controller: {},
       getRegistration: vi.fn().mockResolvedValue({ waiting: null }),
     };
     const seedCtrl = bootPwaController();

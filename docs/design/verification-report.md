@@ -1,6 +1,6 @@
 # Wet-Run 검증 보고
 
-**시간**: 2026-12-13T01:23:45Z  
+**시간**: 2026-12-13T01:34:51Z  
 **버전**: 3.4.0 (ADR-0335/0336/0361)  
 **게이트**: 13/13 pass  
 
@@ -122,7 +122,7 @@
   "status": "pass",
   "exit": 0,
   "tail": [
-    "OK: 2344 user-facing strings, no 8-word run matches the quoted prose in Fiction/wiki."
+    "OK: 2345 user-facing strings, no 8-word run matches the quoted prose in Fiction/wiki."
   ]
 }
 
@@ -163,12 +163,12 @@
   "status": "pass",
   "exit": 0,
   "tail": [
-    "  ✓  133 [mobile-portrait-chromium] › e2e/touch_input.spec.ts:43:3 › mobile touch input › D-pad touch navigates menu options (1.5s)",
+    "  ✓  133 [mobile-portrait-chromium] › e2e/touch_input.spec.ts:43:3 › mobile touch input › D-pad touch navigates menu options (1.6s)",
     "  ✓  134 [mobile-portrait-chromium] › e2e/touch_input.spec.ts:56:3 › mobile touch input › A button touch confirms NEW_RUN → jockey_select (1.5s)",
     "  ✓  135 [mobile-portrait-chromium] › e2e/touch_input.spec.ts:72:3 › mobile touch input › program row touch uses a program in combat (6.8s)",
-    "  ✓  136 [mobile-portrait-chromium] › e2e/vault_dive.spec.ts:21:3 › Data Vault dive (ADR-0359) › standing on a vault and pressing ENTER dives, and exiting returns to the run (2.1s)",
-    "  ✓  137 [mobile-portrait-chromium] › e2e/veteran_speed.spec.ts:92:3 › Veteran speed › resume costs one key: the cursor is already on CONTINUE (8.2s)",
-    "  ✓  138 [mobile-portrait-chromium] › e2e/veteran_speed.spec.ts:123:3 › Veteran speed › the next contract is three keys from the menu (1.6s)",
+    "  ✓  136 [mobile-portrait-chromium] › e2e/vault_dive.spec.ts:21:3 › Data Vault dive (ADR-0359) › standing on a vault and pressing ENTER dives, and exiting returns to the run (1.9s)",
+    "  ✓  137 [mobile-portrait-chromium] › e2e/veteran_speed.spec.ts:92:3 › Veteran speed › resume costs one key: the cursor is already on CONTINUE (8.1s)",
+    "  ✓  138 [mobile-portrait-chromium] › e2e/veteran_speed.spec.ts:123:3 › Veteran speed › the next contract is three keys from the menu (1.5s)",
     "  11 skipped",
     "  127 passed (7.5m)"
   ]

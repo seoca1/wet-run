@@ -7,11 +7,12 @@
  * - cache-first fallback for offline scenarios
  */
 
-const CACHE_NAME = 'wetrun-v2';
+const CACHE_NAME = 'wetrun-v3';
 const STATIC_ASSETS = [
   './',
   './index.html',
   './manifest.json',
+  './fonts/JetBrainsMono.woff2',
   './icons/icon-192.png',
   './icons/icon-512.png',
 ];

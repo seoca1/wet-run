@@ -10,10 +10,18 @@
     <title>Wet Run — Web MVP</title>
     <link rel="manifest" href="./manifest.json" />
     <link rel="icon" type="image/png" href="./icons/icon-192.png" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" />
     <style>
+      /* dispatch-26 item 4: JetBrains Mono is self-hosted (SIL OFL — see
+       * fonts/OFL.txt). A Google Fonts link left an offline / blocked-network
+       * cold start on a fallback face whose glyphs read differently (E→F, I→T,
+       * y→v). Variable font, weight 400-700. */
+      @font-face {
+        font-family: "JetBrains Mono";
+        font-style: normal;
+        font-weight: 400 700;
+        font-display: swap;
+        src: url("./fonts/JetBrainsMono.woff2") format("woff2");
+      }
       * { margin: 0; padding: 0; box-sizing: border-box; }
       html, body {
         background: #000;

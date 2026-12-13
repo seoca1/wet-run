@@ -44,6 +44,20 @@ function hasServiceWorkerApi(): boolean {
   return hasNavigator() && "serviceWorker" in (navigator as { serviceWorker?: unknown });
 }
 
+/** Is a worker already controlling this page? (dispatch-26 item 3: the FIRST
+ *  worker to take control also fires `controllerchange`, which must not read as
+ *  an available update.) */
+function hasController(): boolean {
+  if (!hasServiceWorkerApi()) return false;
+  try {
+    return (
+      (navigator as { serviceWorker: { controller: unknown } }).serviceWorker.controller != null
+    );
+  } catch {
+    return false;
+  }
+}
+
 /** Wrap hasWaitingWorker in a try/catch — jsdom + partial stubs can throw. */
 async function probeWaitingWorker(): Promise<boolean> {
   try {
@@ -92,6 +106,8 @@ export function bootPwaController(): PwaController {
   const listeners = new Set<PwaListener>();
   let state: PwaState = buildInitialState();
   let booted = false;
+  // dispatch-26 item 3: captured once — the first controller is not an update.
+  const hadController = hasController();
 
   const setState = (patch: Partial<PwaState>): void => {
     // Frozen immutable update: spread + freeze.
@@ -143,8 +159,9 @@ export function bootPwaController(): PwaController {
   };
 
   const onControllerChange = (): void => {
-    // A new worker has taken control. The page should reload to use it.
-    setState({ hasUpdate: true });
+    // A new worker has taken control. The page should reload to use it — but the
+    // FIRST controller (no worker at boot) is not an update.
+    if (hadController) setState({ hasUpdate: true });
     // Best-effort refresh; result lands in a follow-up tick (fire and forget).
     if (hasServiceWorkerApi()) {
       void probeWaitingWorker().then((waiting) => {

@@ -1,6 +1,6 @@
 # Wet-Run 검증 보고
 
-**시간**: 2026-12-15T23:04:11Z  
+**시간**: 2026-12-15T23:12:13Z  
 **버전**: 3.5.0 (ADR-0335/0336/0361/0379)  
 **게이트**: 14/14 pass  
 
@@ -80,7 +80,7 @@
     " This row wears gear, so it is the runner ADR-0341 tuned against; the bare row is",
     " the historical baseline and reads worse at the top by design.",
     "GATE PASS: overall 75.7% (target 75.7%), worst grade delta 0.0pp, tolerance 8pp.",
-    "(node:50087) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.",
+    "(node:53349) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.",
     "(Use `node --trace-warnings ...` to show where the warning was created)"
   ]
 }
@@ -180,11 +180,11 @@
   "exit": 0,
   "tail": [
     "  ✓  147 [mobile-portrait-chromium] › e2e/tutorial.spec.ts:23:3 › tutorial first-boot progression › the first step advances on ENTER (the canvas changes) (1.2s)",
-    "  ✓  148 [mobile-portrait-chromium] › e2e/tutorial.spec.ts:33:3 › tutorial first-boot progression › the tutorial runs to the end and closes on ENTER (2.1s)",
-    "  ✓  149 [mobile-portrait-chromium] › e2e/tutorial.spec.ts:42:3 › tutorial first-boot progression › the pad's A advances the tutorial on touch (2.3s)",
+    "  ✓  148 [mobile-portrait-chromium] › e2e/tutorial.spec.ts:33:3 › tutorial first-boot progression › the tutorial runs to the end and closes on ENTER (2.0s)",
+    "  ✓  149 [mobile-portrait-chromium] › e2e/tutorial.spec.ts:42:3 › tutorial first-boot progression › the pad's A advances the tutorial on touch (2.5s)",
     "  ✓  150 [mobile-portrait-chromium] › e2e/vault_dive.spec.ts:21:3 › Data Vault dive (ADR-0359) › standing on a vault and pressing ENTER dives, and exiting returns to the run (1.7s)",
     "  ✓  151 [mobile-portrait-chromium] › e2e/veteran_speed.spec.ts:92:3 › Veteran speed › resume costs one key: the cursor is already on CONTINUE (7.9s)",
-    "  ✓  152 [mobile-portrait-chromium] › e2e/veteran_speed.spec.ts:123:3 › Veteran speed › the next contract is three keys from the menu (1.2s)",
+    "  ✓  152 [mobile-portrait-chromium] › e2e/veteran_speed.spec.ts:123:3 › Veteran speed › the next contract is three keys from the menu (1.3s)",
     "  12 skipped",
     "  140 passed (7.1m)"
   ]
@@ -192,12 +192,9 @@
 
 ## 9_jev_advisory
 {
-  "status": "advisory",
-  "answer": null,
-  "p": 0.12,
-  "calibration": "primary",
-  "source": "jev-call.sh (real, calibrated)",
-  "note": "ADVISORY ONLY — never gates this routine."
+  "status": "no_change",
+  "p": null,
+  "note": "no pending change to judge"
 }
 
 > 규약 준수: raw/ 미수정 · Jev 는 advisory(미보정, 게이트 아님)

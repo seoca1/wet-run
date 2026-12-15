@@ -4964,3 +4964,27 @@ HP 만으로는 매끄러운 gradient 불가 (transition band ~117±1). gradient
 [2026-12-11] design | ICE 패배→회복/성장→재도전 설계 개선안. as-is 청사진(재료 KEPT/런 RESET, 성장=재료→제작→착용, 누적 필요). 안 A훈련·B크롤·C1리매치기억·C2디브리프(Manus)·D하이브리드. 모델추정: C1 스텝당 최고(g5 ≤5런 15→55%·그라인드 0), deathWeight 전 안 0.00(Pillar 3). Manus 1콜(C2 우선)·Jev choice C 0.66·noul B0.15/C0.11. 권고=C1+C2 하이브리드, 첫 슬라이스 C2 최소판. docs/design/defeat-comeback/
 
 [2026-12-11] feat | 패배 디브리프(C2 최소판) — 순수 빌더(buildDefeatDebrief: LOST/KEPT/craftable 실제값) + 격자 렌더(EN/KO, 80×50/40×60) + i18n debrief.* 16키 + 테스트 + 캡처. 인게임 흐름 연결은 미구현(런 라이프사이클·골든 보호 이유로). docs/design/defeat-comeback/debrief/
+
+[2026-12-13] feat | 디브리프 폴리시 — KEPT 재료가 내부 id(`ice_shard 12`)가 아니라 제작 화면과 같은 표시명(`ICE Shard 12`)으로 나오도록 buildDefeatDebrief 에 materialNames 맵 추가. 긴 목록은 말ipsis로 항목을 통째로 삼키지 않고 ` +N` 로 총개수를 명시. 게임 규칙·정산·밸런스 변경 없음(Pillar 3 동일). KO 재료명 경로는 없음(materials.json 에 name_ko 없음) — 소유자 검토용으로 기록. 머지 67ccba3a.
+
+[2026-12-13] fix | 세로 화면 HUD ↔ 터치 D-pad 겹침(기존 알려진 이슈) — portrait 에서 레이어드 HUD 첫 줄(hud[0])이 좌하단 터치 D-pad 아래에 그려짐. 두 안 비교 후 (b) 채택: portrait 한정으로 레이어드 HUD 텍스트를 D-pad 열 너머로 인셋(canvas.ts drawLayeredHud + LAYERED_HUD_INSET). 렌더러 전용 변경, 터치 코드 무관, 44px 타깃 유지. 씬 무변·가로/데스크톱은 byte-identical(3/3 PNG 동일). KEPT 합계 문구도 함께 정리. 머지 1d4b5827.
+
+[2026-12-13] chore | 추적 PNG 오염 방지 — e2e/defeat_debrief.spec.ts 가 매 실행마다 추적 중인 docs/design/defeat-comeback/debrief/*.png 를 덮어써 트리가 계속 더러워짐. shot() 은 DEBRIEF_SHOTS=1 일 때만 쓰게 변경(단언은 동일), README 에 재생성 방법 기술. 다른 추적 문서 writer 는 전수 조사 결과 없음. e2e 전체가 git status clean. state.message 한국화는 감사·설계만(docs/design/message-i18n-audit-2026-12-13.md, 생산자 ≈83건/11 코어 파일) — 동작 변경 없음. 머지 f98e48f1.
+
+[2026-12-13] test | pre-commit 훅 임시 저장소 정리 — precommit_hook.test.ts 가 mkdtempSync 로 만든 throwaway git 저장소를 테스트마다 지우지 않아 ~/.openclaw/tmp 에 wetrun-hook-* 가 누적(284개 확인). afterEach 에 rmSync(recursive+force) 추가. 해당 파일만 실행해도 개수 불변(20→20), 테스트 4개 통과. 머지 6455eb04.
+
+[2026-12-13] feat | 전투 중 Jack-Out 확인 패널 (dispatch-26 item 1) — ESC/Q 와 패드 B 가 곧바로 런을 끝내 오조작 한 번이면 즉시 플랫라인. 이제 첫 jack_out 이 중앙 "JACK OUT?" 프롬프트를 열고, ENTER 확인(기존 사망→디브리프 경로 그대로, 미변경), jack_out 재입력 시 취소해 전투 복귀. quitConfirm 은 GameState 가 아닌 호스트 상태 플래그 — 리듀서 골든·세이브 포맷 무변. Pillar 3 / ADR-0264 / ADR-0263 온전(프롬프트는 기존 사망 경로를 게이트할 뿐 부활 없음). 키보드·가상 패드 공통 동작. i18n quit.* 키 추가만(EN/KO). 머지 88326b65.
+
+[2026-12-13] fix | Jack-Out 패널의 전투 프레임 잔상 제거 (dispatch-27) — 확인 패널이 전체 그리드 중앙이라 상단 테두리가 적 이름/HP 행과 겹치고, 자기 박스 내부만 덮어 "forcer"/"135"/"|5" 같은 잘린 글리프가 패널 옆에 남음. 패널을 이제 프레임 내부 영역(screenFrameRect / panelInnerRect) 중앙에 두고 덮인 행의 내부 폭을 통째로 지워, 반쯤 지워진 프레임 글리프가 남지 않고 외곽 레일도 유지. 스크린샷 갱신. playrun.golden.json 무변. 머지 88326b65.
+
+[2026-12-13] fix | 프롤로그 챕터 순서 (dispatch-26 item 2) — 그래픽 노벨 프롤로그가 캐릭터 순서를 섞어(시드 또는 Math.random) 새 런과 도중 이어하기 모두에서 이야기 순서가 바뀔 수 있었음. loadPrologueChain 이 이제 정규 순서(CHAR_TO_DIR) 사용, createPlayer 도 캐릭터 씬 체인 셔플 안 함(이어하기가 원래 섞지 않았음). 셔플 옵션은 API 에 유지. 이야기 내용·분기 선택 무변, 순서만 고정. tests/graphic_novel_order.test.ts 신설. 머지 773c805f.
+
+[2026-12-13] fix | 튜토리얼 1단계 진행 (dispatch-28) — 새 프로필에서 튜토리얼이 1/6 에서 멈춤: step 0("Welcome to Wet Run") 에 action 이 없어 ENTER 와 패드 A 가 모두 none 을 반환. 한 줄 수정: step 0 에 action: "Enter" 부여. 이제 모든 단계가 진행 키를 받고 ESC 는 여전히 건너뜀. 회귀: tests/tutorial_progress.test.ts, e2e/tutorial.spec.ts(신규 컨텍스트 첫 부팅). 머지 c5c9f56b.
+
+[2026-12-13] fix | Storage quota 배선 + PWA 표시 결함 (dispatch-26 item 3) — 설정의 STORAGE 행이 항상 "[ Storage API unavailable ]" 로 표시(동기 스냅샷의 "아직 미조회" 자리표시자, 비동기 getStorageQuota() 미호출). 화면이 quota 를 조회해 실제 사용량으로 재그리드. PWA 업데이트 행이 첫 서비스 워커의 controllerchange 에서 켜짐(업데이트 아님) — 이미 제어 중인 워커가 있을 때만 hasUpdate. manifest.json 이 앱을 landscape 로 고정했으나 폰은 portrait 우선 → portrait. 테스트: e2e/storage_pwa.spec.ts, tests/manifest.test.ts, tests/pwa_boot.test.ts. 머지 ddd5b10e.
+
+[2026-12-13] design | 폰트 자체호스팅 + 폰트 준비 후 재그리드 계획 (dispatch-26 item 4) — item 4 는 범위가 커서(자체 woff2 + 부트 대기 + 캔버스 글리프 감사) 설계만. JetBrains Mono 이 Google Fonts CDN 에서 오고 캔버스가 document.fonts 를 기다리지 않아 오프라인/PWA 콜드 스타트가 폴백 글리프로 그리고 재그리드되지 않음. 자체호스팅(OFL 라이선스), 첫 프레임 전 fonts.ready 대기 + loadingdone 재그리드, 박스드로잉 글리프 커버리지 감사 포함. docs/design/font-bundle-plan-2026-12-13.md
+
+[2026-12-13] feat | JetBrains Mono 자체호스팅 + 폰트 준비 후 재그리드 (dispatch-26 item 4) — 폰트가 Google Fonts CDN 경유라 오프라인/차단된 콜드 스타트가 다른 폰트로 폴백(E→F, I→T, y→v 로 읽히는 것이 그 폴백 글리프 모양 — 글리프 클리핑은 393x851@2.75·360x640@2.75·360x640@DPR1 에서 재현 안 됨). 캔버스도 document.fonts 를 기다리지 않아 폴백으로 그린 첫 프레임이 정정되지 않음. public/fonts/JetBrainsMono.woff2(variable 400-700, latin) + OFL.txt(SIL OFL), index.html 에서 Google preconnect/link 제거 후 ./fonts 인라인 @font-face, main.ts 에 fonts.ready·loadingdone 재그리드, sw.js 에 폰트 precache + 캐시 v3(오프라인 콜드 스타트). 테스트: e2e/font_bundle.spec.ts(CDN 차단 시 CDN 요청 0, 번들 폰트 same-origin 서빙·로드, 캔버스 fonts.ready 대기). 머지 89ffddbb.
+
+[2026-12-14] docs | sister 프로젝트 크로스링크 — wet_run README 에 자매 프로젝트 lingotype(외국어 타자 연습 게임) 링크 추가. dashboard 허브는 2026-12-14 아카이브로 이전됨. 커밋 20d78932.

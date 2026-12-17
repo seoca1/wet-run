@@ -1,6 +1,6 @@
 # Wet-Run 검증 보고
 
-**시간**: 2026-12-17T04:14:32Z  
+**시간**: 2026-12-17T04:38:39Z  
 **버전**: 3.5.0 (ADR-0335/0336/0361/0379)  
 **게이트**: 14/14 pass  
 
@@ -74,14 +74,14 @@
   "status": "pass",
   "exit": 0,
   "tail": [
+    "  6           60        14   23.3%    23.3%  +0.0",
+    "overall vs recorded target: 75.7% vs 75.7% (+0.0pp, tolerance 8pp)",
     "worst grade delta: +0.0pp",
     "NOTE (see ADR-0318 (e)/(f), ADR-0319, ADR-0339/0341): g4 contracts complete 100.0%",
     " and g5 33.9%, while g3 completes 100.0%.",
     " This row wears gear, so it is the runner ADR-0341 tuned against; the bare row is",
     " the historical baseline and reads worse at the top by design.",
-    "GATE PASS: overall 75.7% (target 75.7%), worst grade delta 0.0pp, tolerance 8pp.",
-    "(node:95157) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.",
-    "(Use `node --trace-warnings ...` to show where the warning was created)"
+    "GATE PASS: overall 75.7% (target 75.7%), worst grade delta 0.0pp, tolerance 8pp."
   ]
 }
 
@@ -91,13 +91,13 @@
   "exit": 0,
   "tail": [
     " ✓ tests/gamepad.test.ts  (6 tests) 1ms",
-    " ✓ tests/tutorial_progress.test.ts  (3 tests) 2ms",
+    " ✓ tests/tutorial_progress.test.ts  (3 tests) 1ms",
     " ✓ tests/tick_kill_loot.test.ts  (1 test) 3ms",
-    " ✓ tests/sustained_idle_balance.test.ts  (1 test) 1570ms",
-    " Test Files  287 passed (287)",
-    "      Tests  4921 passed (4921)",
-    "   Start at  13:07:16",
-    "   Duration  9.44s (transform 3.09s, setup 612ms, collect 18.24s, tests 31.10s, environment 3.62s, prepare 9.42s)"
+    " ✓ tests/sustained_idle_balance.test.ts  (1 test) 1633ms",
+    " Test Files  290 passed (290)",
+    "      Tests  4943 passed (4943)",
+    "   Start at  13:31:19",
+    "   Duration  10.60s (transform 3.29s, setup 676ms, collect 19.86s, tests 37.82s, environment 3.52s, prepare 9.82s)"
   ]
 }
 
@@ -138,7 +138,7 @@
   "status": "pass",
   "exit": 0,
   "tail": [
-    "OK: 2368 user-facing strings, no 8-word run matches the quoted prose in Fiction/wiki."
+    "OK: 2383 user-facing strings, no 8-word run matches the quoted prose in Fiction/wiki."
   ]
 }
 
@@ -183,7 +183,7 @@
     "  ✓  148 [mobile-portrait-chromium] › e2e/tutorial.spec.ts:33:3 › tutorial first-boot progression › the tutorial runs to the end and closes on ENTER (2.0s)",
     "  ✓  149 [mobile-portrait-chromium] › e2e/tutorial.spec.ts:42:3 › tutorial first-boot progression › the pad's A advances the tutorial on touch (2.7s)",
     "  ✓  150 [mobile-portrait-chromium] › e2e/vault_dive.spec.ts:21:3 › Data Vault dive (ADR-0359) › standing on a vault and pressing ENTER dives, and exiting returns to the run (1.7s)",
-    "  ✓  151 [mobile-portrait-chromium] › e2e/veteran_speed.spec.ts:92:3 › Veteran speed › resume costs one key: the cursor is already on CONTINUE (7.9s)",
+    "  ✓  151 [mobile-portrait-chromium] › e2e/veteran_speed.spec.ts:92:3 › Veteran speed › resume costs one key: the cursor is already on CONTINUE (7.8s)",
     "  ✓  152 [mobile-portrait-chromium] › e2e/veteran_speed.spec.ts:123:3 › Veteran speed › the next contract is three keys from the menu (1.2s)",
     "  12 skipped",
     "  140 passed (7.0m)"
@@ -194,7 +194,7 @@
 {
   "status": "advisory",
   "answer": null,
-  "p": 0.45,
+  "p": 0.36,
   "calibration": "primary",
   "source": "jev-call.sh (real, calibrated)",
   "note": "ADVISORY ONLY — never gates this routine."

@@ -23,6 +23,8 @@ import { advanceVfxListBy, WEB_TICK_MS, type CombatVfxInstance } from "./rendere
 import { hitStopActiveAt, hitStopDeadlineFor } from "./renderer/screen_shake";
 import { pickTransitionSfx } from "./core/combat/combat_sfx";
 import { takeSfxCues } from "./core/contract/sound";
+import type { CoreStorage } from "./core/contract/storage";
+import { browserStorage } from "./app/storage";
 import { programAffordances, rewardAffordances } from "./core/combat/program_affordance";
 import { idleAlarmAction } from "./core/combat/idle_alarm";
 import {
@@ -397,12 +399,12 @@ class Game {
     // ADR-0323: the hoard outlives the session.
     this.inventory = {
       credits: 0,
-      materials: readWalletMaterials(),
+      materials: readWalletMaterials(this.storagePort()),
       programs: [],
     };
     // ADR-0322: the menu's gear survives a reload and reaches the run.
-    this.equipmentLoadout = hydrateLoadout(DEFAULT_REGISTRY, readEquippedIds());
-    this.ownedEquipment = readOwnedIds();
+    this.equipmentLoadout = hydrateLoadout(DEFAULT_REGISTRY, readEquippedIds(this.storagePort()));
+    this.ownedEquipment = readOwnedIds(this.storagePort());
     const crafting = loadCraftingData();
     this.recipes = crafting.recipes;
     this.materials = crafting.materials;
@@ -426,7 +428,7 @@ class Game {
     this.applyAccessibilitySettings();
     // ADR-0213 Phase 2: load Far Grid unlock cache synchronously. localStorage
     // read is cheap and synchronous — no need for async refresh.
-    this.farGridUnlockedCache = isFarGridUnlocked();
+    this.farGridUnlockedCache = isFarGridUnlocked(this.storagePort());
     // ADR-0315 progressive disclosure, decided SYNCHRONOUSLY before the first
     // frame: a profile that has never started a run has nothing to continue and
     // nothing to archive, so the title menu is a wall of words between the
@@ -696,7 +698,7 @@ class Game {
   private encounterVoice(): DialogueBeat | null {
     const state = this.state;
     if (state?.runPhase !== "matrix" || state.encounterDecision?.probed !== true) return null;
-    const seen = seenIceIntros(typeof localStorage === "undefined" ? null : localStorage);
+    const seen = seenIceIntros(this.storagePort());
     const language = this.settingsState?.language ?? "en";
     for (const ice of encounterRoster(state)) {
       if (seen.has(ice.id)) continue;
@@ -707,8 +709,8 @@ class Game {
   }
 
   /** The profile's storage, or null where there is none (tests, SSR). */
-  storagePort(): Storage | null {
-    return typeof localStorage === "undefined" ? null : localStorage;
+  storagePort(): CoreStorage | null {
+    return browserStorage();
   }
 
   /** Queue a story card (ADR-0317 3b). One owns the screen at a time; the rest
@@ -1012,7 +1014,7 @@ class Game {
     ) {
       const tick = idleAlarmAction(this.state, this.idleSinceMs, Date.now());
       if (tick !== null) {
-        this.state = applyAction(this.state, tick);
+        this.state = applyAction(this.state, tick, this.storagePort());
         this.playQueuedCues();
         this.draw(false);
       }
@@ -1175,7 +1177,7 @@ class Game {
     this.idleSinceMs = Date.now();
     if (this.state === null || this.state.runPhase !== "loot") return;
     const previous = this.state;
-    this.state = applyAction(this.state, { type: "select_program", handIndex });
+    this.state = applyAction(this.state, { type: "select_program", handIndex }, this.storagePort());
     this.playQueuedCues();
     // ADR-0262: the touch reward path must stage the commit like the digit
     // path does, or a touch player gets the old colour-only change.
@@ -1238,7 +1240,7 @@ class Game {
     // CSS `:active` state (which vanishes as soon as the finger lifts).
     this.pressFeedback = pressProgramButton(this.pressFeedback, handIndex, Date.now());
     const previous = this.state;
-    this.state = applyAction(this.state, resolved);
+    this.state = applyAction(this.state, resolved, this.storagePort());
     if (previous.phase === "combat" && this.state.phase === "combat") {
       this._lastIceHp = this.state.ice.hp;
       this._lastPlayerHp = this.state.player.hp;

@@ -122,9 +122,9 @@ export function drawPrep(host: PreGameRenderHost, mission: Mission): void {
         missionTitle: mission.title,
         grade,
         cursor: host.prepCursor,
-        wallet: readPrepWallet(),
+        wallet: readPrepWallet(browserStorage()),
         options: PREP_OPTIONS.map((option) => {
-          const grant = prepGrantFor(grade, option.id, readPrepWallet());
+          const grant = prepGrantFor(grade, option.id, readPrepWallet(browserStorage()));
           return {
             id: option.id,
             label: option.label,
@@ -279,13 +279,9 @@ export function drawPreGame(host: PreGameRenderHost): void {
               gear: Object.values(host.equipmentLoadout.equipment).map((e) => e.name),
               factions: FACTION_IDS.map((f) => ({
                 label: f.toUpperCase(),
-                score: readPersistentProgress(
-                  typeof localStorage === "undefined" ? null : localStorage,
-                ).factionScores[f],
+                score: readPersistentProgress(browserStorage()).factionScores[f],
               })),
-              contractsCompleted: readPersistentProgress(
-                typeof localStorage === "undefined" ? null : localStorage,
-              ).contractsCompleted,
+              contractsCompleted: readPersistentProgress(browserStorage()).contractsCompleted,
             }
           : undefined,
       defeat: host.screen === "defeat_debrief" ? (host.defeatDebrief ?? undefined) : undefined,
@@ -306,3 +302,5 @@ export function drawPreGame(host: PreGameRenderHost): void {
   host.syncPhase("menu");
   return;
 }
+
+import { browserStorage } from "./storage";

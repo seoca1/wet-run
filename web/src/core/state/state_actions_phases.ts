@@ -55,6 +55,7 @@ import { isCrawlVaultNode } from "./crawl_vault";
 import { resolveEnding, type EndingContext, type ArcId } from "../combat/ending_resolver";
 import { onMissionComplete, type FactionId } from "./faction_reputation";
 import { recordMissionComplete, evaluateFarGridUnlock } from "../dungeon/far_grid_gate";
+import { storageOf } from "../contract/storage";
 
 /** Tier 5: matrix view actions (navigate, enter combat, jack out). */
 export function applyMatrixAction(state: GameState, action: GameAction): GameState {
@@ -264,9 +265,13 @@ function applyTerminalLoot(state: GameState, action: GameAction): GameState {
   // Grid. Always record the mission id; on Arc-1, route the unlock decision
   // through the helper (legacy flag short-circuits to keep already-unlocked
   // saves unlocked; otherwise the helper evaluates the full-clear rule).
-  recordMissionComplete(state.mission.id);
+  // The store rides on the state, so the reducer asks for it rather than
+  // naming one — a rule that reached for `localStorage` itself could not be
+  // reused by a shell that keeps its profile somewhere else.
+  const storage = storageOf(state);
+  recordMissionComplete(storage, state.mission.id);
   if (arc === 1) {
-    evaluateFarGridUnlock();
+    evaluateFarGridUnlock(storage);
   }
   const ctx: EndingContext = {
     arc,

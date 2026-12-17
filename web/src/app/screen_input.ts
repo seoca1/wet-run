@@ -75,9 +75,9 @@ export function handleCraftingInput(host: ScreenInputHost, action: GameAction): 
     const result = craftItem(host.recipes, recipe.itemId, host.inventory.materials);
     if (result.ok) {
       host.inventory = { ...host.inventory, materials: result.newInventory };
-      writeWalletMaterials(host.inventory.materials);
+      writeWalletMaterials(browserStorage(), host.inventory.materials);
       host.ownedEquipment = ownEquipment(host.ownedEquipment, recipe.itemId);
-      writeOwnedIds(host.ownedEquipment);
+      writeOwnedIds(browserStorage(), host.ownedEquipment);
       host._message = `Crafted ${recipe.name} — it's yours now.`;
     } else {
       host._message = `Failed to craft ${recipe.name}: ${result.reason}`;
@@ -118,7 +118,7 @@ export function handleEquipmentInput(host: ScreenInputHost, action: GameAction):
     }
     const result = equipOn(host.equipmentLoadout, candidate);
     host.equipmentLoadout = result.loadout;
-    writeEquippedIds(host.equipmentLoadout);
+    writeEquippedIds(browserStorage(), host.equipmentLoadout);
     host._message = `Equipped ${candidate.name} to ${slot}`;
     host.draw();
     return;
@@ -141,7 +141,7 @@ function bankAndLeaveCrawl(host: ScreenInputHost, message: string): void {
     const banked = bankCrawlYield(host.inventory, level);
     if (banked !== host.inventory) {
       host.inventory = banked;
-      writeWalletMaterials(banked.materials);
+      writeWalletMaterials(browserStorage(), banked.materials);
     }
     host._message = message;
   }
@@ -217,3 +217,5 @@ export function handleStubInput(host: ScreenInputHost, action: GameAction): void
     host.draw();
   }
 }
+
+import { browserStorage } from "./storage";

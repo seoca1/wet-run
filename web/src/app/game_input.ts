@@ -40,7 +40,7 @@ import {
   runFailed,
 } from "../core/state/run_end";
 import { pickTransitionSfx } from "../core/combat/combat_sfx";
-import { takeSfxCues } from "../core/contract/sound";
+import { takeSfxCues, withSfxCue } from "../core/contract/sound";
 import { PREP_OPTIONS, prepGrantFor } from "../core/state/prep";
 import { readPrepWallet, spendPrepWallet } from "../core/state/prep_wallet";
 import { missionGradeOf } from "../core/combat/ice_scaling";
@@ -273,7 +273,7 @@ export function handleGameAction(host: GameInputHost, action: GameAction): void 
   const previous = host.state;
   if (shouldShowMatrixEntryHint(host.matrixEntryHintShown, host.state))
     host.matrixEntryHintShown = true;
-  host.state = applyAction(host.state, resolved);
+  host.state = applyAction(host.state, resolved, browserStorage());
   // The reducer queues the sound cues it earned; the shell makes them. The
   // queue is drained here, right after the action, so a cue never replays.
   const queuedCues = takeSfxCues(host.state);
@@ -286,7 +286,7 @@ export function handleGameAction(host: GameInputHost, action: GameAction): void 
     revealed.encounterDecision?.probed === true
   ) {
     markIceIntrosSeen(
-      typeof localStorage === "undefined" ? null : localStorage,
+      browserStorage(),
       encounterRoster(revealed).map((ice) => ice.id),
     );
   }
@@ -294,7 +294,7 @@ export function handleGameAction(host: GameInputHost, action: GameAction): void 
   // construct is in the deck for the whole run, so she speaks when the
   // player first fights and when they first win, and never again.
   if (revealed !== null) {
-    const storage = typeof localStorage === "undefined" ? null : localStorage;
+    const storage = browserStorage();
     const language = host.settingsState?.language ?? "en";
     if (
       previous?.phase !== "combat" &&
@@ -468,11 +468,11 @@ export function handleGameAction(host: GameInputHost, action: GameAction): void 
         host._lastPlayerHp = host.state.player.hp;
       }
       if (previous.runPhase === "matrix" && host.state.runPhase === "combat") {
-        manager.playSfx(audio.SFX_IDS.COMBAT_HIT);
+        host.state = withSfxCue(host.state, audio.SFX_IDS.COMBAT_HIT);
       }
       const burnTickDmg = host.state.player.hp - previous.player.hp;
       if (burnTickDmg > 0 && previous.runPhase === "combat" && host.state.runPhase === "combat") {
-        manager.playSfx(audio.SFX_IDS.DEFEAT);
+        host.state = withSfxCue(host.state, audio.SFX_IDS.DEFEAT);
       }
     }
   });
@@ -498,9 +498,13 @@ function handleContractPrepInput(host: GameInputHost, action: GameAction): void 
   if (!spent) return;
   if (action.type === "confirm") {
     const choice: PrepChoice = PREP_OPTIONS[host.prepCursor]?.id ?? "stim";
-    const grant = prepGrantFor(missionGradeOf(state.mission), choice, readPrepWallet());
+    const grant = prepGrantFor(
+      missionGradeOf(state.mission),
+      choice,
+      readPrepWallet(browserStorage()),
+    );
     host.prepWalletOutlay = grant.fromWallet;
-    spendPrepWallet(grant.fromWallet);
+    spendPrepWallet(browserStorage(), grant.fromWallet);
     host.state = applyPrep(state, choice, host.prepWalletOutlay);
   }
   // ADR-0366: a finished leg is a choice point — the next leg, or the dungeon
@@ -512,7 +516,7 @@ function handleContractPrepInput(host: GameInputHost, action: GameAction): void 
   // ADR-0369: the door takes two inputs — the profile's finished-contract
   // count (ADR-0364, kept between runs) and the run's live standing. Early
   // profiles always get the dive; later ones need a faction at the threshold.
-  const profile = readPersistentProgress(typeof localStorage === "undefined" ? null : localStorage);
+  const profile = readPersistentProgress(browserStorage());
   host.dungeonAvailable = dungeonGateMet(afterAdvance.factionScores, profile.contractsCompleted);
   if (host.dungeonAvailable) {
     host.intermissionCursor = 0;
@@ -558,3 +562,5 @@ function handleIntermissionInput(host: GameInputHost, action: GameAction): void 
   host.screen = host.contractPrepReturn;
   host.draw();
 }
+
+import { browserStorage } from "./storage";

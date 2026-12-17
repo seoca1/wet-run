@@ -20,10 +20,10 @@
  *     satisfied. This keeps the existing `setFarGridUnlocked()` API intact
  *     (its tests still apply) and centralizes the rule here, not in callers.
  *
- * Single source of truth: this module owns read/write of both localStorage
- * keys. All other modules import the helpers here rather than touching
- * localStorage directly. Mirrors `filterMissionsByUniverse` convention (one
- * pure helper module per concern, frozen data, no UI imports).
+ * Single source of truth: this module owns read/write of both storage keys.
+ * All other modules import the helpers here rather than touching the store
+ * directly. Mirrors `filterMissionsByUniverse` convention (one pure helper
+ * module per concern, frozen data, no UI imports).
  *
  * Dynamic derivation: the required Sprawl Arc-1 id set comes from
  * `loadMissionsCatalog(missionsData)` — the same validated catalog `main.ts`
@@ -36,6 +36,7 @@
 import missionsData from "../../data/missions.json";
 import { loadMissionsCatalog } from "../data_loaders";
 import type { Mission } from "../types";
+import { safeGet, safeGetJson, safeRemove, safeSet, type CoreStorage } from "../contract/storage";
 
 /** Legacy unlock flag (Phase 2). Preserved for already-unlocked saves. */
 const FLAG_STORAGE_KEY = "wetrun_far_grid_unlocked";
@@ -65,12 +66,12 @@ const ARC_ONE_REQUIRED_IDS: ReadonlyArray<string> = Object.freeze(
  */
 export const FAR_GRID_LOCKED_MESSAGE = "Clear all Sprawl Arc 1 missions to unlock the Far Grid";
 
-/** Pure helper — read the legacy unlock flag from localStorage.
+/** Pure helper — read the legacy unlock flag from storage.
  *
  * Defaults to `false` (locked) when:
  * - the key is absent (brand-new save)
  * - the stored value is not `"1"` (defensive against corrupted/legacy state)
- * - `localStorage` is unavailable (SSR / non-browser test env)
+ * - the store is unavailable (SSR / non-browser test env)
  *
  * Side-effect-free: never throws, never writes. Safe to call from the
  * draw loop on every frame.
@@ -78,20 +79,15 @@ export const FAR_GRID_LOCKED_MESSAGE = "Clear all Sprawl Arc 1 missions to unloc
  * NOTE: this only reads the old `"1"` flag. For the new OR-semantics
  * (flag OR full-clear), use `farGridUnlocked()`.
  */
-export function isFarGridUnlocked(): boolean {
-  if (typeof localStorage === "undefined") return false;
-  try {
-    return localStorage.getItem(FLAG_STORAGE_KEY) === "1";
-  } catch {
-    return false;
-  }
+export function isFarGridUnlocked(storage: CoreStorage | null | undefined): boolean {
+  return safeGet(storage, FLAG_STORAGE_KEY) === "1";
 }
 
 /** Side-effecting helper — flip the legacy flag to unlocked.
  *
  * Called from `state_actions.ts:applyLootAction` via `evaluateFarGridUnlock()`
  * when an Arc 1 mission is cleared. Idempotent: re-setting is a no-op
- * (key already `"1"`). Silently no-ops if `localStorage` is unavailable.
+ * (key already `"1"`). Silently no-ops if the store is unavailable.
  *
  * Returns `true` when the flag was newly flipped this call, `false` if it
  * was already unlocked. Useful for tests + the `unlockedAchievements`
@@ -100,15 +96,10 @@ export function isFarGridUnlocked(): boolean {
  * Public so existing tests that exercise it directly stay green. New
  * callers should prefer `evaluateFarGridUnlock()` for the OR semantics.
  */
-export function setFarGridUnlocked(): boolean {
-  if (typeof localStorage === "undefined") return false;
-  try {
-    if (localStorage.getItem(FLAG_STORAGE_KEY) === "1") return false;
-    localStorage.setItem(FLAG_STORAGE_KEY, "1");
-    return true;
-  } catch {
-    return false;
-  }
+export function setFarGridUnlocked(storage: CoreStorage | null | undefined): boolean {
+  if (safeGet(storage, FLAG_STORAGE_KEY) === "1") return false;
+  safeSet(storage, FLAG_STORAGE_KEY, "1");
+  return true;
 }
 
 /** Reset the legacy unlock flag — test/admin escape hatch. Not wired to any UI.
@@ -120,13 +111,8 @@ export function setFarGridUnlocked(): boolean {
  * for that. This preserves an already-unlocked save's "unlocked" status
  * when only one is reset (matches the "never re-lock a set flag" invariant).
  */
-export function resetFarGridUnlocked(): void {
-  if (typeof localStorage === "undefined") return;
-  try {
-    localStorage.removeItem(FLAG_STORAGE_KEY);
-  } catch {
-    // ignore
-  }
+export function resetFarGridUnlocked(storage: CoreStorage | null | undefined): void {
+  safeRemove(storage, FLAG_STORAGE_KEY);
 }
 
 /** Pure helper — derive the FAR GRID entry's `available` field from the flag.
@@ -151,32 +137,27 @@ export function arcOneMissionIds(): ReadonlyArray<string> {
   return ARC_ONE_REQUIRED_IDS;
 }
 
-/** Pure-ish helper — read the completed-mission record from localStorage.
+/** Pure-ish helper — read the completed-mission record from storage.
  *
  * Default-fills to an empty array. Defensive against:
  *   - key absent (brand-new save)
  *   - non-array payload (corrupted/foreign key collision)
  *   - non-JSON payload (legacy/corrupted)
- *   - `localStorage` unavailable (SSR / non-browser test env)
+ *   - the store unavailable (SSR / non-browser test env)
  *
  * Returns a *fresh frozen array* on every call (caller cannot mutate the
  * internal store). Side-effect-free: never throws, never writes.
  */
-export function getCompletedMissions(): ReadonlyArray<string> {
-  if (typeof localStorage === "undefined") return Object.freeze([]);
-  try {
-    const raw = localStorage.getItem(COMPLETED_STORAGE_KEY);
-    if (raw === null) return Object.freeze([]);
-    const parsed = JSON.parse(raw) as unknown;
-    if (!Array.isArray(parsed)) return Object.freeze([]);
-    const ids: string[] = [];
-    for (const v of parsed) {
-      if (typeof v === "string" && v.length > 0) ids.push(v);
-    }
-    return Object.freeze(ids);
-  } catch {
-    return Object.freeze([]);
+export function getCompletedMissions(
+  storage: CoreStorage | null | undefined,
+): ReadonlyArray<string> {
+  const parsed = safeGetJson(storage, COMPLETED_STORAGE_KEY);
+  if (!Array.isArray(parsed)) return Object.freeze([]);
+  const ids: string[] = [];
+  for (const v of parsed) {
+    if (typeof v === "string" && v.length > 0) ids.push(v);
   }
+  return Object.freeze(ids);
 }
 
 /** Side-effecting helper — record a completed mission id.
@@ -186,24 +167,22 @@ export function getCompletedMissions(): ReadonlyArray<string> {
  * `evaluateFarGridUnlock`). Idempotent: recording the same id twice is a
  * no-op and returns `false`. Returns `true` when the id was newly added.
  *
- * Silently no-ops if `localStorage` is unavailable (defensive).
+ * Silently no-ops if the store is unavailable (defensive).
  *
  * The underlying store is a JSON-encoded array; on read (`getCompletedMissions`)
  * the helper re-parses and validates. Order is insertion order. Non-string /
  * empty entries are silently dropped on the next read.
  */
-export function recordMissionComplete(missionId: string): boolean {
-  if (typeof localStorage === "undefined") return false;
+export function recordMissionComplete(
+  storage: CoreStorage | null | undefined,
+  missionId: string,
+): boolean {
   if (typeof missionId !== "string" || missionId.length === 0) return false;
-  try {
-    const current = getCompletedMissions();
-    if (current.includes(missionId)) return false;
-    const next = [...current, missionId];
-    localStorage.setItem(COMPLETED_STORAGE_KEY, JSON.stringify(next));
-    return true;
-  } catch {
-    return false;
-  }
+  const current = getCompletedMissions(storage);
+  if (current.includes(missionId)) return false;
+  const next = [...current, missionId];
+  safeSet(storage, COMPLETED_STORAGE_KEY, JSON.stringify(next));
+  return true;
 }
 
 /** Pure helper — predicate: has the player cleared every required Sprawl Arc-1 mission?
@@ -214,12 +193,15 @@ export function recordMissionComplete(missionId: string): boolean {
  * Returns `true` when `required` is a subset of the completed set. Empty
  * `required` (catalog returned zero ids) is `true` vacuously — the gate
  * should never lock when there is nothing to clear. Robust against
- * non-array inputs from a corrupted localStorage payload (returns `false`
+ * non-array inputs from a corrupted payload (returns `false`
  * when the completion set cannot be read).
  */
-export function isArcOneCleared(required: ReadonlyArray<string> = ARC_ONE_REQUIRED_IDS): boolean {
+export function isArcOneCleared(
+  storage: CoreStorage | null | undefined,
+  required: ReadonlyArray<string> = ARC_ONE_REQUIRED_IDS,
+): boolean {
   if (required.length === 0) return true;
-  const completed = getCompletedMissions();
+  const completed = getCompletedMissions(storage);
   for (const id of required) {
     if (!completed.includes(id)) return false;
   }
@@ -243,10 +225,10 @@ export function isArcOneCleared(required: ReadonlyArray<string> = ARC_ONE_REQUIR
  * `setFarGridUnlocked()` still work (Phase 2 tests stay green); new wiring
  * goes through this helper so the OR semantics are centralized.
  */
-export function evaluateFarGridUnlock(): boolean {
-  if (isFarGridUnlocked()) return false;
-  if (!isArcOneCleared()) return false;
-  return setFarGridUnlocked();
+export function evaluateFarGridUnlock(storage: CoreStorage | null | undefined): boolean {
+  if (isFarGridUnlocked(storage)) return false;
+  if (!isArcOneCleared(storage)) return false;
+  return setFarGridUnlocked(storage);
 }
 
 /** Pure helper — read the FAR GRID unlock state using the OR semantics.
@@ -258,8 +240,8 @@ export function evaluateFarGridUnlock(): boolean {
  *
  * Side-effect-free.
  */
-export function farGridUnlocked(): boolean {
-  return isFarGridUnlocked() || isArcOneCleared();
+export function farGridUnlocked(storage: CoreStorage | null | undefined): boolean {
+  return isFarGridUnlocked(storage) || isArcOneCleared(storage);
 }
 
 /** Reset the completed-mission record — test/admin escape hatch.
@@ -267,11 +249,6 @@ export function farGridUnlocked(): boolean {
  * Mirrors `resetFarGridUnlocked()`. Safe to call in non-browser contexts
  * (no-op). Does NOT touch the legacy unlock flag.
  */
-export function resetCompletedMissions(): void {
-  if (typeof localStorage === "undefined") return;
-  try {
-    localStorage.removeItem(COMPLETED_STORAGE_KEY);
-  } catch {
-    // ignore
-  }
+export function resetCompletedMissions(storage: CoreStorage | null | undefined): void {
+  safeRemove(storage, COMPLETED_STORAGE_KEY);
 }

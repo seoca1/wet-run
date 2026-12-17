@@ -398,9 +398,9 @@ describe("rule 8: one confirmed move is one route action", () => {
 
   it("input during a traversal ends it: main.ts re-derives the travel on every action", () => {
     const src = readControllerSource();
-    const apply = src.indexOf(
-      "host.state = applyAction(host.state, resolved);",
-    );
+    // The reducer call now also hands it the storage port, so the assertion
+    // pins the call rather than the whole argument list.
+    const apply = src.indexOf("host.state = applyAction(host.state, resolved,");
     const begin = src.indexOf("host.matrixTravel = beginMatrixTravel(");
     expect(apply).toBeGreaterThan(0);
     expect(begin).toBeGreaterThan(apply);

@@ -250,7 +250,8 @@ SFX 어휘를 얻는다** → Howler 의존 0건.
 | **1** | `SFX_IDS`/`SoundEffectId` → `core/contract/sound.ts` | `a90f13cd` | vitest 285/4,901 · 게이트 **14/14** · 골든 diff 0 |
 | **2** | `renderer/combat_vfx_core.ts` → `core/contract/vfx.ts` | `c4d12f68` | vitest 285/4,902 · 게이트 **14/14** · 골든 diff 0 · core→renderer **타입** 경계 2→0 |
 | **3** | 리듀서의 `AudioManager.playSfx()` 2곳 → 큐 | `c4f429a2` | vitest 286/4,910 · 게이트 **14/14** · 골든 diff 0 · core→셸 경계 3→**1** |
-| **4** | `core/grid.ts` → `renderer/palette` 교차 제거 | (이 커밋) | vitest 287/4,921 · 게이트 **14/14** · 골든 diff 0 · core→셸 경계 1→**0** |
+| **4** | `core/grid.ts` → `renderer/palette` 교차 제거 | `76408ac1` | vitest 287/4,921 · 게이트 **14/14** · 골든 diff 0 · core→셸 경계 1→**0** |
+| **5** | `localStorage` 직접 호출 11파일 → `CoreStorage` 포트 | `the core asks for a store` | vitest 289/4,939 · 게이트 **14/14** · 골든 diff 0 · 코어 전역 0 |
 
 ### 7.2 3단계의 설계 — 리듀서는 소리를 *결정*하고, 셸이 소리를 *낸다*
 
@@ -362,3 +363,92 @@ core 9파일/참조 42건 영향이라 **후순위 유지** — 표시 데이터
 | C4 저장 | 1 | **확인만** | 이미 분리 완료, 이동 대상 없음 |
 | C5 HUD | 3 | **차단** | 셸 선택에 의존 |
 | C3 패키지 | 5 | **결정 완료** | B안(내부 폴더 + contract 층) 확정, 구현은 6단계 |
+
+### 7.6 5단계 — 저장 포트 (storage port)
+
+4단계까지 core→셸 **import** 경계는 0개가 되었다. 그러나 **import가 0이라는 것은
+"셸을 모른다"는 뜻이 아니다** — 코어가 *저장소 그 자체*를 알고 있었다.
+
+`core/` 11개 파일이 `localStorage`를 직접 불렀다. Godot 셸(프로필은 config 파일),
+헤드리스 러너(프로필 없음), 테스트(인메모리 스토어) 어느 것도 그 저장소를 쓸 수 없다.
+
+#### 설계
+
+`core/contract/storage.ts`를 신설했다.
+
+```ts
+export interface CoreStorage {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem?(key: string): void;   // 읽기 전용 저장소도 정당한 저장소다
+}
+```
+
+두 가지 규칙이 이 인터페이스의 전부다:
+
+- **저장소는 편의이지 요구사항이 아니다.** 못 읽는 프로필은 *깨진* 프로필이 아니라
+  *새로 시작한* 프로필이다. 모든 읽기는 기본값으로 degrade되고, 모든 쓰기는 조용히
+  실패할 수 있다. 차단된/용량 초과 저장소가 부팅을 깨뜨려서는 안 된다.
+- **`null`은 "저장소 없음"이다.** 헤드리스 호출자는 그것을 명시적으로 말한다.
+
+`safeGet`/`safeSet`/`safeGetJson`/`safeSetJson`/`safeRemove` 헬퍼가 이 규칙을
+**한 곳**에 둔다. 예전 중복 포트(`OnboardingStorage`, `ProgressStorage`)는
+`CoreStorage`의 별칭이 되었다.
+
+#### 리듀서 안에서 저장하는 두 규칙 — 3단계와 같은 해법
+
+`victory.ts:219`(승리 시 prep 비축금 적립)와 `state_actions_phases.ts:267-269`
+(전리 화면에서 완료 미션 기록)는 **리듀서가 직접 저장소를 호출한다.** 5단계의
+블로커였고, 해법은 3단계의 사운드 큐와 **정확히 같다**:
+
+```
+core/contract/storage.ts:
+  withStorage(state, port)  ← 포트를 심볼 키로 상태에 실어 나른다
+  storageOf(state)          ← 리듀서가 "어떤 포트인가"를 묻는다
+```
+
+심볼 키인 이유는 3단계와 동일하다 — `JSON.stringify`가 심볼 키를 무시하므로
+**런 골든 비용 0**, `save/slot_schema.ts`의 허용 목록이 *명시* 필드만 다루므로
+**저장 슬롯에도 안 들어간다.** 그리고 심볼은 **열거 가능**해야 한다(3단계의 실제
+버그): 리듀서는 `{ ...input, ...changes }`로 합성하므로, 비열거 심볼은 spread를
+통과하지 못해 포트가 조용히 사라진다.
+
+`applyAction(state, action, storage?)`는 세 번째 인자를 받는다. 셸은
+`applyAction(state, action, browserStorage())`를 호출하고, 포트는 **리듀서가 돌기
+전에** 입력 상태에 붙는다 → 리듀서의 spread를 타고 다음 상태까지 전달된다.
+
+#### 셸 쪽
+
+`src/app/storage.ts`를 신설했다. `typeof localStorage === "undefined" ? null :
+localStorage` 가드는 **한 곳에만** 존재한다 — 규칙이 전역에 직접 손을 뻗으면
+다른 저장소를 가진 셸은 그 규칙을 재사용할 수 없다.
+
+`main.ts`의 `storagePort()` 반환 타입을 `Storage`(DOM lib) → `CoreStorage`로 바꿨고,
+`graphic_novel_input.ts`의 호스트 인터페이스도 같이 맞췄다.
+
+#### 검증
+
+- `npm run typecheck` → 통과
+- `npx vitest run` → **289 파일 / 4,939 테스트 통과** (신규 2파일: `storage_contract.test.ts`,
+  `reducer_storage.test.ts`)
+- `npm run format:check` / `npm run lint` → 통과 (경고 1건은 기존)
+- `python3 scripts/wet_run_verify.py --full --tests` → **14/14 통과** (e2e 포함, 140 passed / 0 failed)
+- 골든(밸런스/기어/캠페인) → **diff 0** (재기록 안 함)
+
+**새 불변식** — `web/tests/core_purity.test.ts`에 추가:
+
+> **어떤 core 모듈도 브라우저 저장소 전역을 이름으로 부르지 않는다.**
+
+코멘트를 제거한 뒤 코드를 훑어 `localStorage`/`sessionStorage`이 나오면 실패한다.
+주석은 먼저 제거한다 — 규칙은 전역을 *이유 설명*으로 언급할 수 있다
+(저장소 계약 모듈이 정확히 그렇게 한다).
+
+#### 테스트가 처음 부딪힌 것
+
+3개의 테스트가 **소스 문자열**을 그대로 검사하고 있었다
+(`host.state = applyAction(host.state, resolved);` 등). 동작은 그대로인데 호출이
+`applyAction(host.state, resolved, browserStorage())`로 바뀌어 패턴이 깨졌다.
+검증(assertion)을 *호출 형태*에 맞게 느슨하게 바꿨다
+(`/host\.state=applyAction\(host\.state,resolved,[^)]*\)/`) — 행동을 고정하되
+인자 목록 전체를 고정하지 않는다.
+

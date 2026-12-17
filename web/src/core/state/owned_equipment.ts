@@ -9,11 +9,12 @@
  * starter (given, never crafted) or was crafted. The EQUIPMENT menu equips only
  * what is owned, so crafting finally buys something the player can wear.
  *
- * Storage mirrors `wallet.ts` / `equipment_store.ts`: one localStorage key,
- * tolerant reads (a malformed value is empty, never a throw), and no save-schema
- * change. Ownership is monotonic — nothing removes a piece.
+ * Storage mirrors `wallet.ts` / `equipment_store.ts`: one key in the core's
+ * storage port, tolerant reads (a malformed value is empty, never a throw), and
+ * no save-schema change. Ownership is monotonic — nothing removes a piece.
  */
 import { DEFAULT_REGISTRY } from "./equipment";
+import { safeGetJson, safeSetJson, type CoreStorage } from "../contract/storage";
 
 const STORAGE_KEY = "wetrun_owned_equipment";
 
@@ -27,33 +28,22 @@ export const STARTING_OWNED: ReadonlyArray<string> = Object.freeze(
 export type OwnedSet = Readonly<Record<string, true>>;
 
 /** The owned ids on disk. An unreadable value degrades to empty, never throws. */
-export function readOwnedIds(): OwnedSet {
-  if (typeof localStorage === "undefined") return {};
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw === null) return {};
-    const parsed: unknown = JSON.parse(raw);
-    if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
-      return {};
-    }
-    const out: Record<string, true> = {};
-    for (const [k, v] of Object.entries(parsed as Record<string, unknown>)) {
-      if (v === true) out[k] = true;
-    }
-    return Object.freeze(out);
-  } catch {
+export function readOwnedIds(storage: CoreStorage | null | undefined): OwnedSet {
+  const parsed = safeGetJson(storage, STORAGE_KEY);
+  if (parsed === undefined || parsed === null || typeof parsed !== "object") {
     return {};
   }
+  if (Array.isArray(parsed)) return {};
+  const out: Record<string, true> = {};
+  for (const [k, v] of Object.entries(parsed as Record<string, unknown>)) {
+    if (v === true) out[k] = true;
+  }
+  return Object.freeze(out);
 }
 
 /** Persist ownership. Storage is a convenience, so failure is silent. */
-export function writeOwnedIds(owned: OwnedSet): void {
-  if (typeof localStorage === "undefined") return;
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(owned));
-  } catch {
-    // Storage full or blocked.
-  }
+export function writeOwnedIds(storage: CoreStorage | null | undefined, owned: OwnedSet): void {
+  safeSetJson(storage, STORAGE_KEY, owned);
 }
 
 /** True when the piece is owned — a starter, or crafted and recorded. */

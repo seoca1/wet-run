@@ -35,6 +35,7 @@ import { defeatedIceName } from "./roster";
 import { COST_LIMIT } from "./program_affordance";
 import { isTerminalNode } from "../state/run_end";
 import { addPrepWallet, PREP_WALLET_BANK_SHARE } from "../state/prep_wallet";
+import { storageOf } from "../contract/storage";
 import { UNIQUE_MIN_ICE_TIER } from "../state/card_reward";
 import { victoryHealAmount } from "../state/loot_choice";
 import { missionGradeOf } from "./ice_scaling";
@@ -215,8 +216,9 @@ export function resolveVictory(
 
   // ADR-0285: the loot SALVAGE slot no longer pays credits (it patches now), so
   // the prep stockpile banks from what a win pays instead. Same precedent as the
-  // far-grid gate: the reducer already owns that localStorage write.
-  addPrepWallet(Math.floor(totalReward * PREP_WALLET_BANK_SHARE));
+  // far-grid gate: the reducer already owns that storage write. The store
+  // rides on the state, so the reducer asks for it rather than naming one.
+  addPrepWallet(storageOf(state), Math.floor(totalReward * PREP_WALLET_BANK_SHARE));
 
   const lootMessage =
     drops.length > 0 ? ` Loot: ${drops.map((d) => `${d.item} x${d.quantity}`).join(", ")}` : "";

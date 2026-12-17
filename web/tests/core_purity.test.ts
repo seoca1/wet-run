@@ -160,6 +160,38 @@ describe("core purity", () => {
     expect(code).not.toMatch(/from\s+["'][^"']*howler/i);
   });
 
+  it("no core module names the browser's storage global", () => {
+    // Stage 5's invariant. The core asks for a `CoreStorage` (see
+    // `core/contract/storage.ts`) and the shell hands it one. A core rule
+    // that reached for `localStorage` itself would bind every rule to the
+    // browser's store, and a native shell — which keeps its profile in a
+    // config file — could not run it.
+    //
+    // Comments are stripped first: a rule may *name* the global to explain
+    // why it does not depend on it (the storage contract does exactly that).
+    const offenders: string[] = [];
+    for (const file of listTsFiles(coreRoot)) {
+      const source = readFileSync(file, "utf-8");
+      const code = source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
+      if (/\blocalStorage\b/.test(code) || /\bsessionStorage\b/.test(code)) {
+        offenders.push(relative(srcRoot, file));
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  it("the storage contract is a port, not a browser binding", () => {
+    // The contract defines the interface and the safe helpers. It must not
+    // reach for the global itself — that is the shell's job (`app/storage.ts`).
+    const storage = readFileSync(join(coreRoot, "contract", "storage.ts"), "utf-8");
+    const code = storage.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
+    expect(code).not.toMatch(/\bdocument\b/);
+    expect(code).not.toMatch(/\bwindow\b/);
+    expect(code).not.toMatch(/\blocalStorage\b/);
+    expect(code).not.toMatch(/from\s+["'][^"']*renderer/);
+    expect(code).not.toMatch(/from\s+["'][^"']*app/);
+  });
+
   it("the platform modules still marked for shell extraction are listed", () => {
     // This list is the removal queue. Each entry is a core file that belongs
     // to a shell. The test fails if an entry no longer exists — the queue

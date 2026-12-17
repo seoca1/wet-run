@@ -10,7 +10,7 @@
  * reward it was seeded with. Jacking out on the first frame must not mint the
  * mission's reward into the hoard.
  */
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import type { Inventory } from "../src/core/types";
 import {
   addStacks,
@@ -20,6 +20,7 @@ import {
   seedRunWallet,
   writeWalletMaterials,
 } from "../src/core/state/wallet";
+import { memoryStorage, type MemoryStorage } from "./helpers/memory_storage";
 
 const inv = (
   credits: number,
@@ -93,37 +94,30 @@ describe("ADR-0323 · the merge back into the hoard", () => {
 });
 
 describe("ADR-0323 · the hoard survives a reload", () => {
-  let store: Map<string, string>;
+  // The wallet reads through the core's storage port rather than naming
+  // `localStorage` (see `src/core/contract/storage.ts`), so the test hands it
+  // an in-memory store instead of installing a global.
+  let store: MemoryStorage;
   beforeEach(() => {
-    store = new Map<string, string>();
-    (globalThis as { localStorage?: unknown }).localStorage = {
-      getItem: (k: string) => store.get(k) ?? null,
-      setItem: (k: string, v: string) => void store.set(k, v),
-      removeItem: (k: string) => void store.delete(k),
-      clear: () => store.clear(),
-    };
-  });
-  afterEach(() => {
-    delete (globalThis as { localStorage?: unknown }).localStorage;
+    store = memoryStorage();
   });
 
   it("round-trips the hoard", () => {
-    writeWalletMaterials({ data_fragment: 12, ice_shard: 5 });
-    expect(readWalletMaterials()).toEqual({ data_fragment: 12, ice_shard: 5 });
+    writeWalletMaterials(store, { data_fragment: 12, ice_shard: 5 });
+    expect(readWalletMaterials(store)).toEqual({ data_fragment: 12, ice_shard: 5 });
   });
 
   it("degrades to empty on a malformed store", () => {
-    store.set("wetrun_materials", "{not json");
-    expect(readWalletMaterials()).toEqual({});
-    store.set("wetrun_materials", '"data_fragment"');
-    expect(readWalletMaterials()).toEqual({});
-    store.set("wetrun_materials", '{"data_fragment":-3,"ice_shard":2}');
-    expect(readWalletMaterials()).toEqual({ ice_shard: 2 });
+    store.setItem("wetrun_materials", "{not json");
+    expect(readWalletMaterials(store)).toEqual({});
+    store.setItem("wetrun_materials", '"data_fragment"');
+    expect(readWalletMaterials(store)).toEqual({});
+    store.setItem("wetrun_materials", '{"data_fragment":-3,"ice_shard":2}');
+    expect(readWalletMaterials(store)).toEqual({ ice_shard: 2 });
   });
 
   it("does nothing when storage is unavailable", () => {
-    delete (globalThis as { localStorage?: unknown }).localStorage;
-    expect(readWalletMaterials()).toEqual({});
-    expect(() => writeWalletMaterials({ a: 1 })).not.toThrow();
+    expect(readWalletMaterials(null)).toEqual({});
+    expect(() => writeWalletMaterials(null, { a: 1 })).not.toThrow();
   });
 });

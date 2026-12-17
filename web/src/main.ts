@@ -22,6 +22,7 @@ import { FAR_GRID_LOCKED_MESSAGE, isFarGridUnlocked } from "./core/dungeon/far_g
 import { advanceVfxListBy, WEB_TICK_MS, type CombatVfxInstance } from "./renderer/combat_vfx";
 import { hitStopActiveAt, hitStopDeadlineFor } from "./renderer/screen_shake";
 import { pickTransitionSfx } from "./core/combat/combat_sfx";
+import { takeSfxCues } from "./core/contract/sound";
 import { programAffordances, rewardAffordances } from "./core/combat/program_affordance";
 import { idleAlarmAction } from "./core/combat/idle_alarm";
 import {
@@ -723,6 +724,22 @@ class Game {
     return endingSignoffBeat(this.settingsState?.language ?? "en");
   }
 
+  /** Play the sound cues the reducer queued, if any.
+   *
+   * The reducer decides *what* should sound; the shell decides *how*. The
+   * queue lives on the state and is drained here, right after an action.
+   */
+  private playQueuedCues(): void {
+    if (this.state === null) return;
+    const cues = takeSfxCues(this.state);
+    if (cues.length === 0) return;
+    void loadAudioSystem().then((audio) => {
+      if (!audio) return;
+      const manager = audio.AudioManager.getInstance();
+      for (const id of cues) manager.playSfx(id);
+    });
+  }
+
   /** Render the current state. `persist` is false for render-loop frames:
    * a redraw must not trigger the autosave side effect. */
   draw(persist: boolean = true): void {
@@ -996,6 +1013,7 @@ class Game {
       const tick = idleAlarmAction(this.state, this.idleSinceMs, Date.now());
       if (tick !== null) {
         this.state = applyAction(this.state, tick);
+        this.playQueuedCues();
         this.draw(false);
       }
       if (this.state.runPhase !== "combat" || this.state.phase !== "combat")
@@ -1158,6 +1176,7 @@ class Game {
     if (this.state === null || this.state.runPhase !== "loot") return;
     const previous = this.state;
     this.state = applyAction(this.state, { type: "select_program", handIndex });
+    this.playQueuedCues();
     // ADR-0262: the touch reward path must stage the commit like the digit
     // path does, or a touch player gets the old colour-only change.
     this.syncGrowthReveal(previous, this.state);
@@ -1226,11 +1245,16 @@ class Game {
     }
     const nextState = this.state;
     const layers = pickTransitionSfx(previous, nextState);
-    if (layers.length > 0) {
+    // Cues the reducer queued during the action — the program that was
+    // played, the step that was taken. The reducer names them; the shell
+    // plays them.
+    const queued = takeSfxCues(nextState);
+    const allCues = [...layers, ...queued];
+    if (allCues.length > 0) {
       void loadAudioSystem().then((audio) => {
         if (!audio) return;
         const manager = audio.AudioManager.getInstance();
-        for (const id of layers) manager.playSfx(id);
+        for (const id of allCues) manager.playSfx(id);
       });
     }
     this.draw();

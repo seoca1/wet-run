@@ -40,6 +40,7 @@ import {
   runFailed,
 } from "../core/state/run_end";
 import { pickTransitionSfx } from "../core/combat/combat_sfx";
+import { takeSfxCues } from "../core/contract/sound";
 import { PREP_OPTIONS, prepGrantFor } from "../core/state/prep";
 import { readPrepWallet, spendPrepWallet } from "../core/state/prep_wallet";
 import { missionGradeOf } from "../core/combat/ice_scaling";
@@ -273,6 +274,9 @@ export function handleGameAction(host: GameInputHost, action: GameAction): void 
   if (shouldShowMatrixEntryHint(host.matrixEntryHintShown, host.state))
     host.matrixEntryHintShown = true;
   host.state = applyAction(host.state, resolved);
+  // The reducer queues the sound cues it earned; the shell makes them. The
+  // queue is drained here, right after the action, so a cue never replays.
+  const queuedCues = takeSfxCues(host.state);
   // ADR-0317 (3b): the reveal is the one moment this ICE's voice is new.
   // Remember it so the tagline is spoken once per profile, not per node.
   const revealed = host.state;
@@ -438,6 +442,12 @@ export function handleGameAction(host: GameInputHost, action: GameAction): void 
     const nextState = host.state;
     if (nextState !== null) {
       for (const id of pickTransitionSfx(previous, nextState)) {
+        manager.playSfx(id);
+      }
+      // Cues the reducer queued during the action — the program that was
+      // played, the step that was taken. The reducer names them; the shell
+      // plays them.
+      for (const id of queuedCues) {
         manager.playSfx(id);
       }
     }

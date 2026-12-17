@@ -171,8 +171,9 @@ export function pickProgramVfxKind(
  *  - role === "support" → COMBAT_SKILL_SUPPORT
  *  - default → COMBAT_HIT (matches existing behavior for non-typed programs)
  *
- * Callers (main.ts / state_actions_programs.ts) dispatch AudioManager.playSfx()
- * with the returned id; if the audio file is missing the call no-ops gracefully.
+ * The reducer queues the returned id on the state (`withSfxCue`) and the
+ * shell drains the queue and plays it; if the audio file is missing the
+ * playback no-ops gracefully.
  */
 export function pickProgramSfxId(
   program: { role?: string; effect?: string },
@@ -197,8 +198,9 @@ export function pickProgramSfxId(
 
 /** Tier 5 SFX: pick the SFX id for a matrix movement (approach phase).
  *
- * Pure helper — returns one of the SFX_IDS strings. Callers dispatch
- * AudioManager.playSfx() with the returned id; missing files no-op gracefully.
+ * Pure helper — returns one of the SFX_IDS strings. The reducer queues the
+ * returned id on the state and the shell plays it; missing files no-op
+ * gracefully.
  *
  * Logic:
  *  - forwardMove = true → MOVEMENT_STEP (room-to-room transition)

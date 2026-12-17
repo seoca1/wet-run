@@ -38,8 +38,6 @@ const SHELL_DIRS = ["renderer", "audio", "input", "save", "app"];
  * comment, not a rule — the rule is that the list must shrink.
  */
 const KNOWN_CROSSINGS: Readonly<Record<string, string>> = {
-  "core/combat/state_actions_programs.ts|../../audio/manager": "stage 3 — reducer playSfx side-effect",
-  "core/state/state_actions_phases.ts|../../audio/manager": "stage 3 — reducer playSfx side-effect",
   "core/grid.ts|../renderer/palette": "stage 4 — PALETTE default colours",
 };
 
@@ -116,7 +114,7 @@ describe("core purity", () => {
   it("the ledger only shrinks", () => {
     // A crossing that reappears after being removed is a regression, not a
     // new finding — the ledger cannot be used to legalize a leak.
-    expect(Object.keys(KNOWN_CROSSINGS).length).toBeLessThanOrEqual(3);
+    expect(Object.keys(KNOWN_CROSSINGS).length).toBeLessThanOrEqual(1);
   });
 
   it("the sound contract is the core's own module, not the audio player", () => {

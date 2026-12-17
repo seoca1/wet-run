@@ -22,7 +22,7 @@ import {
   pickMovementSfxId,
 } from "./state_helpers";
 import { iceIntroPayload } from "../combat/combat_entry_vfx";
-import { AudioManager } from "../../audio/manager";
+import { withSfxCue } from "../contract/sound";
 import {
   applyEncounterDecision,
   encounterGateMessage,
@@ -81,23 +81,27 @@ export function applyMatrixAction(state: GameState, action: GameAction): GameSta
           };
         }
       }
-      void AudioManager.getInstance().playSfx(pickMovementSfxId(true));
-      return openArrivalEncounter({
-        ...state,
-        currentNodeIndex: destination,
-        selectedMatrixNodeIndex: null,
-        encounterDecision: null,
-        visitedNodes: state.visitedNodes.includes(destination)
-          ? state.visitedNodes
-          : [...state.visitedNodes, destination],
-        turnCount: state.turnCount + 1,
-        // ADR-0359: a Data Vault announces itself and how to dive, so the
-        // affordance is discoverable without a tutorial.
-        message:
-          isCrawlVaultNode(target) && !(state.divedVaults ?? []).includes(destination)
-            ? "Data Vault — ENTER to dive, ↑↓ to move on"
-            : `Moved to ${target.zone} — ↑↓ picks the next route`,
-      });
+      // The cue is queued, not played: the reducer decides *what* should
+      // sound, the shell decides *how*. See `core/contract/sound.ts`.
+      return withSfxCue(
+        openArrivalEncounter({
+          ...state,
+          currentNodeIndex: destination,
+          selectedMatrixNodeIndex: null,
+          encounterDecision: null,
+          visitedNodes: state.visitedNodes.includes(destination)
+            ? state.visitedNodes
+            : [...state.visitedNodes, destination],
+          turnCount: state.turnCount + 1,
+          // ADR-0359: a Data Vault announces itself and how to dive, so the
+          // affordance is discoverable without a tutorial.
+          message:
+            isCrawlVaultNode(target) && !(state.divedVaults ?? []).includes(destination)
+              ? "Data Vault — ENTER to dive, ↑↓ to move on"
+              : `Moved to ${target.zone} — ↑↓ picks the next route`,
+        }),
+        pickMovementSfxId(true),
+      );
     }
     // Enter with no route on the unresolved ICE you stand on enters it.
     if (encounterGates(state, state.currentNodeIndex)) {

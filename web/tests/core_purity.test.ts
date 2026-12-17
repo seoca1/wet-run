@@ -38,11 +38,9 @@ const SHELL_DIRS = ["renderer", "audio", "input", "save", "app"];
  * comment, not a rule — the rule is that the list must shrink.
  */
 const KNOWN_CROSSINGS: Readonly<Record<string, string>> = {
-  "core/combat/state_actions_programs.ts|../../audio/manager": "stage 4 — reducer playSfx side-effect",
-  "core/state/state_actions_phases.ts|../../audio/manager": "stage 4 — reducer playSfx side-effect",
-  "core/grid.ts|../renderer/palette": "stage 2 — PALETTE default colours",
-  "core/combat/state_actions_combat.ts|../../renderer/combat_vfx": "stage 3 — VFX type ownership",
-  "core/combat/state_actions_programs.ts|../../renderer/combat_vfx": "stage 3 — VFX type ownership",
+  "core/combat/state_actions_programs.ts|../../audio/manager": "stage 3 — reducer playSfx side-effect",
+  "core/state/state_actions_phases.ts|../../audio/manager": "stage 3 — reducer playSfx side-effect",
+  "core/grid.ts|../renderer/palette": "stage 4 — PALETTE default colours",
 };
 
 function listTsFiles(dir: string): string[] {
@@ -118,7 +116,7 @@ describe("core purity", () => {
   it("the ledger only shrinks", () => {
     // A crossing that reappears after being removed is a regression, not a
     // new finding — the ledger cannot be used to legalize a leak.
-    expect(Object.keys(KNOWN_CROSSINGS).length).toBeLessThanOrEqual(5);
+    expect(Object.keys(KNOWN_CROSSINGS).length).toBeLessThanOrEqual(3);
   });
 
   it("the sound contract is the core's own module, not the audio player", () => {
@@ -133,6 +131,19 @@ describe("core purity", () => {
     expect(code).not.toMatch(/\bwindow\b/);
     expect(code).not.toMatch(/\blocalStorage\b/);
     expect(code).not.toMatch(/from\s+["'][^"']*audio/);
+  });
+
+  it("the vfx contract is a rule file, not a display file", () => {
+    // The VFX taxonomy and instance model moved out of `renderer/` because
+    // the core state carries `vfxInstances`. A rule file that names a canvas
+    // would have been a shell file in the wrong place.
+    const vfx = readFileSync(join(coreRoot, "contract", "vfx.ts"), "utf-8");
+    const code = vfx.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
+    expect(code).not.toMatch(/\bdocument\b/);
+    expect(code).not.toMatch(/\bwindow\b/);
+    expect(code).not.toMatch(/\bcanvas\b/i);
+    expect(code).not.toMatch(/from\s+["'][^"']*renderer/);
+    expect(code).not.toMatch(/from\s+["'][^"']*howler/i);
   });
 
   it("the platform modules still marked for shell extraction are listed", () => {

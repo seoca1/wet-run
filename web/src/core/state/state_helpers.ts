@@ -18,13 +18,13 @@ export const COMBAT_LOG_CAP = 8;
  * key only and the renderer composites by array order.
  */
 export function import_vfx(
-  kind: import("../../renderer/combat_vfx.ts").CombatVfxKind,
+  kind: import("../contract/vfx.ts").CombatVfxKind,
   payload: string,
   duration: number,
   startRow?: number,
   targetRow?: number,
   payloadNum?: number,
-): import("../../renderer/combat_vfx.ts").CombatVfxInstance {
+): import("../contract/vfx.ts").CombatVfxInstance {
   const durationMs = Math.max(0, duration) * WEB_TICK_MS;
   return {
     id: deterministicVfxId(kind, payload, payloadNum, duration),
@@ -46,13 +46,13 @@ export function import_vfx(
  * (hashed over the clamped millisecond duration).
  */
 export function import_vfx_ms(
-  kind: import("../../renderer/combat_vfx.ts").CombatVfxKind,
+  kind: import("../contract/vfx.ts").CombatVfxKind,
   payload: string,
   durationMs: number,
   startRow?: number,
   targetRow?: number,
   payloadNum?: number,
-): import("../../renderer/combat_vfx.ts").CombatVfxInstance {
+): import("../contract/vfx.ts").CombatVfxInstance {
   const clampedMs = Math.max(0, durationMs);
   return {
     id: deterministicVfxId(kind, payload, payloadNum, clampedMs),
@@ -116,13 +116,13 @@ function deterministicVfxId(
  * only) and rendering composites by array order, not by id.
  */
 export function import_vfx_deterministic(
-  kind: import("../../renderer/combat_vfx.ts").CombatVfxKind,
+  kind: import("../contract/vfx.ts").CombatVfxKind,
   payload: string,
   duration: number,
   startRow?: number,
   targetRow?: number,
   payloadNum?: number,
-): import("../../renderer/combat_vfx.ts").CombatVfxInstance {
+): import("../contract/vfx.ts").CombatVfxInstance {
   const durationMs = Math.max(0, duration) * WEB_TICK_MS;
   return {
     id: deterministicVfxId(kind, payload, payloadNum, duration),
@@ -142,7 +142,7 @@ export function import_vfx_deterministic(
 export function pickProgramVfxKind(
   program: { tier: number; role?: string; effect?: string },
   damage: number,
-): import("../../renderer/combat_vfx.ts").CombatVfxKind {
+): import("../contract/vfx.ts").CombatVfxKind {
   // ADR-0320: a hit the armor ate is its own event. It must not look like the
   // same frame a real hit gets, or the player cannot tell growth from noise.
   if (damage <= 1 && program.role !== "guard" && program.role !== "support") {
@@ -213,9 +213,7 @@ export function pickMovementSfxId(
 }
 
 /** Canonical duration in ticks for a VFX kind. */
-export function durationForKind(
-  kind: import("../../renderer/combat_vfx.ts").CombatVfxKind,
-): number {
+export function durationForKind(kind: import("../contract/vfx.ts").CombatVfxKind): number {
   switch (kind) {
     case "attack":
       return 3;
@@ -277,9 +275,7 @@ export function durationForKind(
 }
 
 /** Canonical duration in milliseconds for a VFX kind. */
-export function durationMsForKind(
-  kind: import("../../renderer/combat_vfx.ts").CombatVfxKind,
-): number {
+export function durationMsForKind(kind: import("../contract/vfx.ts").CombatVfxKind): number {
   switch (kind) {
     case "attack":
       return 240;

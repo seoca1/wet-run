@@ -10,7 +10,7 @@
  */
 
 import type { GameState, Program, StatusEffectInstance } from "../types";
-import type { CombatVfxInstance } from "../../renderer/combat_vfx";
+import type { CombatVfxInstance } from "../contract/vfx";
 import {
   applyStatus,
   applyTickEffects,
@@ -353,7 +353,7 @@ export function useProgram(state: GameState, programId: string): GameState {
           ),
         ]
       : [];
-  const dotOrRegenVfx: import("../../renderer/combat_vfx.ts").CombatVfxInstance[] = [];
+  const dotOrRegenVfx: import("../contract/vfx.ts").CombatVfxInstance[] = [];
   if (tickResult.burnDamagePlayer > 0 || tickResult.burnDamageIce > 0) {
     dotOrRegenVfx.push(
       import_vfx(

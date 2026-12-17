@@ -15,7 +15,7 @@
  * the balance harness controls (ADR-0231).
  */
 import type { Grid } from "../core/types";
-import type { CombatVfxInstance } from "./combat_vfx_core";
+import type { CombatVfxInstance } from "../core/contract/vfx";
 import { floatingDamageKindFor, renderFloatingDamage } from "./floating_damage";
 import { shakeStateFor, type ShakeState } from "./screen_shake";
 

@@ -8,7 +8,7 @@
 import type { Grid } from "../core/types";
 import { setText } from "../core/grid";
 import { PALETTE, resolveColorHint } from "./palette";
-import type { VfxRenderCtx } from "./combat_vfx_core";
+import type { VfxRenderCtx } from "../core/contract/vfx";
 
 /** Render a scene / outcome / matrix VFX frame, or null if the kind is not
  * handled here (combat / damage / status kinds live in the combat renderer). */

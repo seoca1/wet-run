@@ -39,7 +39,7 @@
  * - data_acquired:         gold particle burst + flash (Tier 6 matrix)
  *
  * Module layout (ADR-0110 module-size split):
- * - combat_vfx_core.ts          — taxonomy, instance model, lifecycle
+ * - core/contract/vfx.ts        — taxonomy, instance model, lifecycle
  * - combat_vfx_render_combat.ts — combat / damage / status renderers
  * - combat_vfx_render_scene.ts  — ICE / boss / outcome / matrix renderers
  * This file is the public entry point: a thin re-export barrel plus the
@@ -47,11 +47,11 @@
  */
 import type { Grid } from "../core/types";
 import { makeGrid, setText } from "../core/grid";
-import type { CombatVfxInstance } from "./combat_vfx_core";
+import type { CombatVfxInstance } from "../core/contract/vfx";
 import { renderCombatHitVfx } from "./combat_vfx_render_combat";
 import { renderSceneVfx } from "./combat_vfx_render_scene";
 
-export * from "./combat_vfx_core";
+export * from "../core/contract/vfx";
 
 /** Render a single VFX frame into a grid overlay.
  *

@@ -14,7 +14,7 @@ import {
   resolveColorHint,
 } from "../src/renderer/palette";
 import { COLORBLIND_MODES } from "../src/renderer/accessibility_modes";
-import { getHighContrastColors } from "../src/core/state/accessibility";
+import { getHighContrastColors } from "../src/platform/accessibility";
 
 /** The pre-P10 palette, spelled out so a regression is visible. */
 const LEGACY_PALETTE: Readonly<Record<string, string>> = Object.freeze({

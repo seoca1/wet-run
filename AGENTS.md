@@ -301,7 +301,7 @@ npm run build && npm run preview
 
 - **`tsc --noEmit`**: 2026-09-19에 0개 에러로 청소 완료 (이전 79개). 신규 PR에서 strict-type 에러가 발생하지 않도록 주의.
 - **e2e specs (`web/e2e/*.spec.ts`)**: Playwright 브라우저 의존성. 단위 검증이 부족한 통합 경로 검증용.
-- **PWA (`web/src/core/pwa_manager.ts`)**: half-implemented (consumer only). beforeinstallprompt / controllerchange / online-offline 리스너 미연결 — 후속 작업.
+- **PWA (`web/src/platform/pwa_manager.ts`)**: half-implemented (consumer only). beforeinstallprompt / controllerchange / online-offline 리스너 미연결 — 후속 작업.
 
 ### CI / CD
 - GitHub Actions: macOS + Windows 매트릭스

@@ -251,7 +251,8 @@ SFX 어휘를 얻는다** → Howler 의존 0건.
 | **2** | `renderer/combat_vfx_core.ts` → `core/contract/vfx.ts` | `c4d12f68` | vitest 285/4,902 · 게이트 **14/14** · 골든 diff 0 · core→renderer **타입** 경계 2→0 |
 | **3** | 리듀서의 `AudioManager.playSfx()` 2곳 → 큐 | `c4f429a2` | vitest 286/4,910 · 게이트 **14/14** · 골든 diff 0 · core→셸 경계 3→**1** |
 | **4** | `core/grid.ts` → `renderer/palette` 교차 제거 | `76408ac1` | vitest 287/4,921 · 게이트 **14/14** · 골든 diff 0 · core→셸 경계 1→**0** |
-| **5** | `localStorage` 직접 호출 11파일 → `CoreStorage` 포트 | `the core asks for a store` | vitest 289/4,939 · 게이트 **14/14** · 골든 diff 0 · 코어 전역 0 |
+| **5** | `localStorage` 직접 호출 11파일 → `CoreStorage` 포트 | `623d2f4c` + `d1d57387` | vitest 289/4,939 · 게이트 **14/14** · 골든 diff 0 · 코어 전역 0 |
+| **6** | 플랫폼 6파일 `core/` → `platform/` | (this commit) | vitest 289/4,940 · 게이트 **14/14** · 골든 diff 0 · core→셸 경계 **0 유지** |
 
 ### 7.2 3단계의 설계 — 리듀서는 소리를 *결정*하고, 셸이 소리를 *낸다*
 
@@ -451,4 +452,96 @@ localStorage` 가드는 **한 곳에만** 존재한다 — 규칙이 전역에 �
 검증(assertion)을 *호출 형태*에 맞게 느슨하게 바꿨다
 (`/host\.state=applyAction\(host\.state,resolved,[^)]*\)/`) — 행동을 고정하되
 인자 목록 전체를 고정하지 않는다.
+
+### 7.7 6단계 — 플랫폼 파일을 `core/` 밖으로
+
+5단계까지 core→셸 **import** 경계는 0개, 저장소도 포트가 됐다. 남은 것은
+**core/라는 디렉토리 안의 플랫폼 파일 6개**였다.
+
+| 이전 | 이후 | 종류 |
+|---|---|---|
+| `core/layout.ts` | `platform/layout.ts` | 뷰포트 레이아웃 계산 (`window`/`matchMedia`) |
+| `core/responsive.ts` | `platform/responsive.ts` | 장치 판정 (`window`/`navigator`) |
+| `core/pwa_boot.ts` | `platform/pwa_boot.ts` | PWA 컨트롤러 부트 (`window`/`navigator`) |
+| `core/pwa_manager.ts` | `platform/pwa_manager.ts` | PWA 수명주기 리스너 |
+| `core/state/accessibility.ts` | `platform/accessibility.ts` | 접근성 설정 (`matchMedia`) |
+| `core/state/performance.ts` | `platform/performance.ts` | FPS 카운터 (`requestAnimationFrame`) |
+
+#### 왜 `renderer/`가 아니라 `platform/`인가
+
+`renderer/`는 **셸의 한 종류**다. Godot 셸은 캔버스를 그리지 않는다. 이 6개를
+`renderer/`로 옮기면 셸→셸 의존이 생기고, HTML 셸의 렌더러를 Godot 셸이
+끌어오게 된다. 그래서 **셸에 속하지만 특정 셸에 속하지 않는** 층을 `platform/`
+으로 따로 세웠다. `platform/`은 "브라우저가 하는 일"의 집합이다 — 기하 계산,
+PWA, 접근성, 성능 지표. Godot 셸은 이 층을 *사용하지 않아도 된다.*
+
+#### `core/state/`가 아니라 `platform/`으로 (flat)
+
+`core/state/`는 **코어의 상태**가 사는 자리다. `accessibility.ts`와
+`performance.ts`는 게임 상태가 아니라 **셸 상태**였다. `core/state/` 아래에
+있으면 "코어 상태와 셸 상태가 같은 디렉토리에 산다"는 혼선을 부른다. flat한
+`platform/` 6개 파일로 두는 게 가장 단순하다 — 6개짜리 디렉토리에 폴더를 더
+만들 이유가 없다.
+
+#### 순수 이동 — 내용 변경 0
+
+6개 파일은 **내용을 한 줄도 바꾸지 않고** 옮겼다 (git rename 100%, diff 0줄).
+가져온 것은 경로뿐이다:
+
+- `pwa_boot.ts`의 주석이 `core/pwa_manager.ts`를 가리키고 있었음 → `platform/pwa_manager.ts`
+- `tests/settings.test.ts`의 주석이 `src/core/layout.ts`를 가리키고 있었음 → `src/platform/layout.ts`
+
+`pwa_boot.ts` → `pwa_manager.ts`의 상대 임포트 `"./pwa_manager"`는 **그대로**
+살아 있다 — 두 파일이 같은 디렉토리로 함께 이동했기 때문에.
+
+#### 임포트 27곳 재작성
+
+| 위치 | 변경 |
+|---|---|
+| `src/main.ts` (3) | `./core/layout` → `./platform/layout`, `./core/pwa_boot` → `./platform/pwa_boot`, `./core/state/performance` → `./platform/performance` |
+| `src/renderer/` (5) | `../core/layout` (2), `../core/pwa_manager`, `../core/state/accessibility` (2) |
+| `src/app/` (3) | `../core/layout` (2), `../core/pwa_boot` |
+| `tests/` (16) | `../src/core/...` → `../src/platform/...` |
+
+#### 놓치기 쉬웠던 두 곳
+
+**`scripts/mutation_spike.ts:48`** — 이 상수는 mutation 테스트가 표적을 잡는
+파일 경로다. 옮겨놓고 안 고치면 **조용히 아무것도 안 하는(false green)** — 파일
+경로가 없으면 표적을 못 찾고, 게이트는 통과한 것처럼 보인다. 함께 옮겼다.
+(같은 파일의 `"src/core/dungeon/dungeon_layout.ts"`는 **다른 파일**이므로 손대지
+않았다.)
+
+**`tests/core_purity.test.ts`의 제거 대기열** — 이 테스트는 "아직 코어에 남아
+있는, 셸로 갈 파일 목록"을 고정한다. 6개를 옮기면 **설계상 실패한다.** 대기열이
+비었다는 사실 자체를 새 불변식으로 바꿨다:
+
+> **제거 대기열은 비어 있다 — 셸 소유 모듈은 전부 코어를 떠났다.**
+> 그리고 **어떤 core 모듈도 `platform/`를 import하지 않는다.**
+
+두 번째 불변식이 핵심이다. `platform/`은 브라우저의 절반이다 — 레이아웃
+계산, PWA 배선, 접근성 설정, FPS 카운터. 여기서 하나를 import하는 코어 규칙은
+**브라우저에서만 도는 규칙**이 된다.
+
+#### 검증
+
+- `npm run typecheck` → 통과
+- `npx vitest run` → **289 파일 / 4,940 테스트 통과** (순수 이동 + 불변식 1개 추가;
+  테스트 파일은 **하나도 지우지 않았다** — 경로만 바꿨다)
+- `npm run format:check` / `npm run lint` → 통과 (경고 1건은 기존 `keyboard.ts`)
+- `python3 scripts/wet_run_verify.py --full --tests` → **14/14 통과** (e2e 140 passed / 0 failed)
+- 골든(밸런스/기어/캠페인) → **diff 0** (재기록 안 함)
+- 코어 파일 수 **117 → 111**
+
+#### 남은 것
+
+- `platform/responsive.ts`는 **프로덕션 소비자가 0**이다 (테스트만). 이동 전에도
+  죽은 코드가었고 이동으로 달라지지 않았다. 지우면 테스트를 지워야 하므로
+  6단계는 손대지 않았다 — 삭제는 별건이다.
+- `platform/accessibility.ts`의 `getAriaLiveText()`도 **소비자 0**이다
+  (`docs/design/ui-overhaul-triage-2026-10-31.md`가 이미 "쓰는 코드 없음"으로
+  기록). 게임 이벤트 어휘를 담은 죽은 코드 — 다음 단계의 후보.
+- **C3 패키지 형태**(내부 폴더 + contract 층)는 6단계에서 **구조적으로 완성**되었다:
+  `core/`(규칙) + `core/contract/`(공통 어휘) + `platform/`(브라우저) + 나머지
+  셸 층. 패키지 하나로 더 만들면 npm 패키지가 Godot 셸을 JS 빌드 파이프라인에
+  묶어버리므로 **패키지화하지 않는다** — 이건 1.1의 B안 그대로다.
 

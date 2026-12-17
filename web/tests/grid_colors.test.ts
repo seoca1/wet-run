@@ -18,7 +18,7 @@ import { makeGrid as makeCoreGrid, setText as setCoreText } from "../src/core/gr
 import { makeGrid, setText } from "../src/renderer/grid";
 import { PALETTE, applyPaletteMode, paletteFor } from "../src/renderer/palette";
 import { CORE_PALETTE } from "../src/core/contract/color";
-import { getHighContrastColors } from "../src/core/state/accessibility";
+import { getHighContrastColors } from "../src/platform/accessibility";
 
 describe("grid colours (stage 4)", () => {
   beforeEach(() => {

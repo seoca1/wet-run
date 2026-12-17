@@ -14,7 +14,7 @@ import {
   formatScreenReaderText,
   type AccessibilityState,
   type ContrastMode,
-} from "../src/core/state/accessibility";
+} from "../src/platform/accessibility";
 
 describe("DEFAULT_ACCESSIBILITY_STATE", () => {
   it("is frozen", () => {

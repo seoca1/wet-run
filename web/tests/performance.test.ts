@@ -9,7 +9,7 @@ import {
   isWithinBudget,
   formatMetrics,
   type PerformanceMetrics,
-} from "../src/core/state/performance";
+} from "../src/platform/performance";
 
 describe("FpsCounter", () => {
   beforeEach(() => {

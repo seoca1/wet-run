@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { layoutForViewport } from "../src/core/layout";
+import { layoutForViewport } from "../src/platform/layout";
 import { canvasGeometry } from "../src/renderer/canvas_geometry";
 
 describe("viewport-first canvas geometry", () => {

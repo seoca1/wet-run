@@ -192,19 +192,54 @@ describe("core purity", () => {
     expect(code).not.toMatch(/from\s+["'][^"']*app/);
   });
 
-  it("the platform modules still marked for shell extraction are listed", () => {
-    // This list is the removal queue. Each entry is a core file that belongs
-    // to a shell. The test fails if an entry no longer exists — the queue
-    // must be pruned as the extraction lands, not left to rot.
+  it("the removal queue is empty — every shell-owned module has left the core", () => {
+    // Stage 6's invariant. The six platform modules (layout, responsive,
+    // pwa_boot, pwa_manager, accessibility, performance) used to sit under
+    // `core/`, where a native shell would have had to compile the browser's
+    // layout maths and the PWA controller to reach a single rule. They now
+    // live in `src/platform/`.
+    //
+    // The queue below is the removal list. It is **empty**, and the test
+    // fails the moment an entry reappears under `core/` — the queue must be
+    // pruned as the extraction lands, not left to rot.
+    const queue = [
+      "layout.ts",
+      "responsive.ts",
+      "pwa_boot.ts",
+      "pwa_manager.ts",
+      "accessibility.ts",
+      "performance.ts",
+    ];
+    for (const rel of queue) {
+      expect(() => statSync(join(coreRoot, rel))).toThrow();
+    }
+
+    // ...and each of them must actually be in the platform layer, under the
+    // name it now answers to.
     for (const rel of [
       "layout.ts",
       "responsive.ts",
       "pwa_boot.ts",
       "pwa_manager.ts",
-      "state/accessibility.ts",
-      "state/performance.ts",
+      "accessibility.ts",
+      "performance.ts",
     ]) {
-      expect(() => statSync(join(coreRoot, rel))).not.toThrow();
+      expect(() => statSync(join(srcRoot, "platform", rel))).not.toThrow();
     }
+  });
+
+  it("no core module imports the platform layer", () => {
+    // `platform/` is the browser half of the shell: layout maths, PWA
+    // wiring, accessibility prefs, the FPS counter. A core rule that
+    // imported one of these would be a rule that only runs in a browser.
+    const offenders: string[] = [];
+    for (const file of listTsFiles(coreRoot)) {
+      const source = readFileSync(file, "utf-8");
+      const code = source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
+      if (/from\s+["'][^"']*platform\//.test(code)) {
+        offenders.push(relative(srcRoot, file));
+      }
+    }
+    expect(offenders).toEqual([]);
   });
 });

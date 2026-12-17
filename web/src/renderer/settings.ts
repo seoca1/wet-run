@@ -22,7 +22,7 @@ import {
   type StorageQuota,
 } from "../save/storage_quota";
 import { isLanguageSupported, t, type Language } from "../core/i18n";
-import { INITIAL_PWA_STATE, type PwaState } from "../core/pwa_manager";
+import { INITIAL_PWA_STATE, type PwaState } from "../platform/pwa_manager";
 import {
   loadColorblindMode,
   loadHighContrastOverride,

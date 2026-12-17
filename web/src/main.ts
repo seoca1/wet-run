@@ -48,7 +48,7 @@ import { jockeyHandle } from "./core/state/jockey";
 import type { PlayMode } from "./core/graphic_novel/graphic_novel_types";
 import { tick as gnTick } from "./core/graphic_novel/graphic_novel_player";
 import type { ArcId } from "./core/combat/ending_resolver";
-import { FpsCounter, getMetrics } from "./core/state/performance";
+import { FpsCounter, getMetrics } from "./platform/performance";
 import { createTutorialOverlay, resetTutorial } from "./renderer/tutorial";
 import {
   combatEntryHintFits,
@@ -80,7 +80,7 @@ import {
   type TextScaleStep,
 } from "./renderer/accessibility_modes";
 import { applyPaletteMode } from "./renderer/palette";
-import { bootPwaController, type PwaController } from "./core/pwa_boot";
+import { bootPwaController, type PwaController } from "./platform/pwa_boot";
 import type {
   GameState,
   GameAction,
@@ -97,7 +97,7 @@ import { encounterRoster } from "./core/state/encounter_verbs";
 import type { PrepChoice } from "./core/state/prep";
 import { isTerminalNode } from "./core/state/run_end";
 import type { Grid } from "./core/grid";
-import { getLayout, watchLayout, type Layout } from "./core/layout";
+import { getLayout, watchLayout, type Layout } from "./platform/layout";
 import {
   makeRecipesFromData,
   makeMaterialsFromData,

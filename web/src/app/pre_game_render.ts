@@ -19,7 +19,7 @@ import type {
   Mission,
   ScreenKind,
 } from "../core/types";
-import type { Layout } from "../core/layout";
+import type { Layout } from "../platform/layout";
 import type { MenuEntry } from "../renderer/menu";
 import type { SettingsState } from "../renderer/settings";
 import type { InfoMarket } from "../core/info_market";

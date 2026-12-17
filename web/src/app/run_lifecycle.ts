@@ -20,7 +20,7 @@ import type {
 } from "../core/types";
 import type { ArcId } from "../core/combat/ending_resolver";
 import type { DialogueBeat } from "../core/state/event_beats";
-import type { Layout } from "../core/layout";
+import type { Layout } from "../platform/layout";
 import type { SettingsState } from "../renderer/settings";
 import type { InfoMarket } from "../core/info_market";
 import type { DungeonCrawler } from "../core/dungeon/dungeon_crawler";

@@ -21,7 +21,7 @@
  * `PALETTE` is mutable so `applyPaletteMode` can re-point it in place.
  */
 import type { ColorblindMode } from "./accessibility_modes";
-import { getHighContrastColors } from "../core/state/accessibility";
+import { getHighContrastColors } from "../platform/accessibility";
 import { CORE_PALETTE, type PaletteToken } from "../core/contract/color";
 
 export type { PaletteToken };

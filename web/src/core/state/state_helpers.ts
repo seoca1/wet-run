@@ -177,7 +177,7 @@ export function pickProgramVfxKind(
 export function pickProgramSfxId(
   program: { role?: string; effect?: string },
   damage: number,
-): import("../../audio/manager.ts").SoundEffectId {
+): import("../contract/sound.ts").SoundEffectId {
   if (damage <= 0 && program.role !== "guard" && program.role !== "support") {
     return "sounds/sfx/combat_block.wav" as const;
   }
@@ -206,7 +206,7 @@ export function pickProgramSfxId(
  */
 export function pickMovementSfxId(
   forwardMove: boolean,
-): import("../../audio/manager.ts").SoundEffectId {
+): import("../contract/sound.ts").SoundEffectId {
   return forwardMove
     ? ("sounds/sfx/movement_step.wav" as const)
     : ("sounds/sfx/movement_node.wav" as const);

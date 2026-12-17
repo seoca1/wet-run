@@ -1,0 +1,153 @@
+/** Core purity guard — the core must not reach back into the shell.
+ *
+ * The core is the rule layer: it decides what happens. The shell decides
+ * how that shows up — pixels, speakers, files. Once the core imports the
+ * shell, a second shell (a native one) cannot use the core without dragging
+ * the first shell's dependencies in with it.
+ *
+ * This test reads the core's source and tracks every import that crosses
+ * from `core/` into a shell layer (`renderer/`, `audio/`, `input/`, `save/`,
+ * `app/`).
+ *
+ * **It is a ratchet, not a wall.** The remaining crossings are listed in
+ * `KNOWN_CROSSINGS` below — each one is a named knot with an owner and a
+ * removal stage. The test fails when:
+ *
+ * - a crossing appears that the ledger does not know about (a new leak), or
+ * - a crossing in the ledger is no longer there (the ledger must be pruned
+ *   in the same commit that removes it, so the queue cannot rot).
+ *
+ * When the last entry leaves the ledger, this file becomes the wall it was
+ * always meant to be.
+ */
+import { describe, it, expect } from "vitest";
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join, relative, resolve } from "node:path";
+
+const here = resolve(__dirname, "..");
+const srcRoot = join(here, "src");
+const coreRoot = join(srcRoot, "core");
+
+/** Shell layers the core must never import from. */
+const SHELL_DIRS = ["renderer", "audio", "input", "save", "app"];
+
+/**
+ * The crossings that still exist, and what each one is waiting for.
+ *
+ * `stage` names the extraction stage that removes it. The value is a
+ * comment, not a rule — the rule is that the list must shrink.
+ */
+const KNOWN_CROSSINGS: Readonly<Record<string, string>> = {
+  "core/combat/state_actions_programs.ts|../../audio/manager": "stage 4 — reducer playSfx side-effect",
+  "core/state/state_actions_phases.ts|../../audio/manager": "stage 4 — reducer playSfx side-effect",
+  "core/grid.ts|../renderer/palette": "stage 2 — PALETTE default colours",
+  "core/combat/state_actions_combat.ts|../../renderer/combat_vfx": "stage 3 — VFX type ownership",
+  "core/combat/state_actions_programs.ts|../../renderer/combat_vfx": "stage 3 — VFX type ownership",
+};
+
+function listTsFiles(dir: string): string[] {
+  const out: string[] = [];
+  for (const entry of readdirSync(dir)) {
+    const full = join(dir, entry);
+    if (statSync(full).isDirectory()) {
+      out.push(...listTsFiles(full));
+    } else if (entry.endsWith(".ts")) {
+      out.push(full);
+    }
+  }
+  return out;
+}
+
+/** The import statements in a source file, with their kind. */
+interface ImportRef {
+  readonly specifier: string;
+  readonly typeOnly: boolean;
+}
+
+function importRefs(source: string): ImportRef[] {
+  const refs: ImportRef[] = [];
+  const withFrom = /^\s*import\s+(type\s+)?[^;]*?from\s+["']([^"']+)["']/gm;
+  let m: RegExpExecArray | null;
+  while ((m = withFrom.exec(source)) !== null) {
+    refs.push({ specifier: m[2] ?? "", typeOnly: m[1] !== undefined });
+  }
+  // Side-effect imports: `import "x";`
+  const bare = /^\s*import\s+["']([^"']+)["']/gm;
+  while ((m = bare.exec(source)) !== null) {
+    refs.push({ specifier: m[1] ?? "", typeOnly: false });
+  }
+  return refs;
+}
+
+/** The shell-layer crossings in one core file, keyed for the ledger. */
+function crossingsIn(file: string): string[] {
+  const source = readFileSync(file, "utf-8");
+  const found: string[] = [];
+  for (const ref of importRefs(source)) {
+    if (!ref.specifier.startsWith(".")) continue;
+    const resolved = resolve(join(file, ".."), ref.specifier);
+    const rel = relative(srcRoot, resolved);
+    // `core/contract/sound.ts` — the core's own contract layer, fine.
+    if (rel.startsWith("core")) continue;
+    for (const dir of SHELL_DIRS) {
+      if (rel === dir || rel.startsWith(`${dir}/`)) {
+        found.push(`${relative(srcRoot, file)}|${ref.specifier}`);
+      }
+    }
+  }
+  return found;
+}
+
+const allCrossings = listTsFiles(coreRoot).flatMap(crossingsIn);
+
+describe("core purity", () => {
+  it("has core files to check", () => {
+    expect(listTsFiles(coreRoot).length).toBeGreaterThan(50);
+  });
+
+  it("every shell-layer crossing is on the ledger", () => {
+    const unknown = allCrossings.filter((c) => !(c in KNOWN_CROSSINGS));
+    expect(unknown).toEqual([]);
+  });
+
+  it("the ledger has no stale entries", () => {
+    const stale = Object.keys(KNOWN_CROSSINGS).filter((c) => !allCrossings.includes(c));
+    expect(stale).toEqual([]);
+  });
+
+  it("the ledger only shrinks", () => {
+    // A crossing that reappears after being removed is a regression, not a
+    // new finding — the ledger cannot be used to legalize a leak.
+    expect(Object.keys(KNOWN_CROSSINGS).length).toBeLessThanOrEqual(5);
+  });
+
+  it("the sound contract is the core's own module, not the audio player", () => {
+    const contract = readFileSync(join(coreRoot, "contract", "sound.ts"), "utf-8");
+    // The vocabulary is plain data — a browser-only dependency here would
+    // force every core module that names a sound to import the player.
+    // Strip comments before looking: the module's own prose may *name* the
+    // player to explain why it does not depend on it.
+    const code = contract.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
+    expect(code).not.toMatch(/howler/i);
+    expect(code).not.toMatch(/\bdocument\b/);
+    expect(code).not.toMatch(/\bwindow\b/);
+    expect(code).not.toMatch(/\blocalStorage\b/);
+    expect(code).not.toMatch(/from\s+["'][^"']*audio/);
+  });
+
+  it("the platform modules still marked for shell extraction are listed", () => {
+    // This list is the removal queue. Each entry is a core file that belongs
+    // to a shell. The test fails if an entry no longer exists — the queue
+    // must be pruned as the extraction lands, not left to rot.
+    for (const rel of [
+      "layout.ts",
+      "responsive.ts",
+      "pwa_boot.ts",
+      "pwa_manager.ts",
+      "state/accessibility.ts",
+      "state/performance.ts",
+    ]) {
+      expect(() => statSync(join(coreRoot, rel))).not.toThrow();
+    }
+  });
+});

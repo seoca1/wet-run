@@ -14,86 +14,24 @@
  * `applyPaletteMode` re-points its properties at a variant. Every renderer
  * reads `PALETTE.X` at call time (never destructured at module scope), so
  * switching modes needs no call-site changes.
+ *
+ * The *default* colours now live in `core/contract/color.ts` — they are
+ * pure data, and the core needs them (`core/grid.ts` fills a cell's
+ * background). This module keeps the *live* palette and the mode switching:
+ * `PALETTE` is mutable so `applyPaletteMode` can re-point it in place.
  */
 import type { ColorblindMode } from "./accessibility_modes";
 import { getHighContrastColors } from "../core/state/accessibility";
+import { CORE_PALETTE, type PaletteToken } from "../core/contract/color";
 
-/** The palette token set — one entry per colour the renderer can emit. */
-export type PaletteToken =
-  | "BACKGROUND"
-  | "FOREGROUND"
-  | "GRAY_DARK"
-  | "GRAY_MID"
-  | "GRAY_LIGHT"
-  | "GRAY"
-  | "CYAN_LIGHT"
-  | "CYAN_DIM"
-  | "GREEN_NEON"
-  | "GREEN_DIM"
-  | "RED_DEEP"
-  | "RED_BRIGHT"
-  | "YELLOW_AMBER"
-  | "YELLOW"
-  | "MAGENTA_NEON"
-  | "MAGENTA_LIGHT"
-  | "BLUE_BRIGHT"
-  | "ICE_BLUE"
-  | "ALARM_RED"
-  | "PLAYER_CYAN"
-  | "HEAL_COLOR"
-  | "SHIELD_COLOR"
-  | "BUFF_COLOR"
-  | "DEBUFF_COLOR"
-  | "CRIT_COLOR"
-  | "DAMAGE_COLOR"
-  | "ICE_CYAN_DIM"
-  | "ICE_FADE_PURPLE"
-  | "ICE_GREEN_BRIGHT"
-  | "HIT_FLASH_COLOR"
-  | "ORANGE"
-  | "WARM"
-  | "OLIVE"
-  | "TIER_GOLD"
-  | "WHITE";
+export type { PaletteToken };
 
-/** The canonical Gibson palette — the default ("none") mode. */
-export const PALETTE: Record<PaletteToken, string> = {
-  BACKGROUND: "#000000",
-  FOREGROUND: "#d0d0d0",
-  GRAY_DARK: "#606060",
-  GRAY_MID: "#909090",
-  GRAY_LIGHT: "#c0c0c0",
-  GRAY: "#808080",
-  CYAN_LIGHT: "#00ffff",
-  CYAN_DIM: "#00a0a0",
-  GREEN_NEON: "#00ff41",
-  GREEN_DIM: "#008020",
-  RED_DEEP: "#a00020",
-  RED_BRIGHT: "#ff2030",
-  YELLOW_AMBER: "#ffa500",
-  YELLOW: "#ffff00",
-  MAGENTA_NEON: "#ff00ff",
-  MAGENTA_LIGHT: "#ff80ff",
-  BLUE_BRIGHT: "#4080ff",
-  ICE_BLUE: "#4080ff",
-  ALARM_RED: "#ff4040",
-  PLAYER_CYAN: "#40ffff",
-  HEAL_COLOR: "#80ff80",
-  SHIELD_COLOR: "#a0e0ff",
-  BUFF_COLOR: "#ffe080",
-  DEBUFF_COLOR: "#e080ff",
-  CRIT_COLOR: "#ffd700",
-  DAMAGE_COLOR: "#ff8060",
-  ICE_CYAN_DIM: "#00a0a0",
-  ICE_FADE_PURPLE: "#a050c0",
-  ICE_GREEN_BRIGHT: "#80ffa0",
-  HIT_FLASH_COLOR: "#ffe0e0",
-  ORANGE: "#ff8040",
-  WARM: "#e0a060",
-  OLIVE: "#a0a040",
-  TIER_GOLD: "#ffd040",
-  WHITE: "#ffffff",
-};
+/** The live palette — mutable so a colorblind mode can re-point it in place.
+ *
+ * Every renderer reads `PALETTE.X` at call time, never destructured at
+ * module scope, so switching modes needs no call-site changes.
+ */
+export const PALETTE: Record<PaletteToken, string> = { ...CORE_PALETTE };
 
 /** The immutable snapshot of the default ("none") palette. */
 const DEFAULT_PALETTE: Readonly<Record<PaletteToken, string>> = Object.freeze({

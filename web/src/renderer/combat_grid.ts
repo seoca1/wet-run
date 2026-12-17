@@ -11,7 +11,7 @@
  * placed relative to the inner rectangle; proportional rows/columns that would
  * land on a rail are clamped to it.
  */
-import { makeGrid, type Grid } from "../core/grid";
+import { makeGrid, type Grid } from "./grid";
 import type { GameState } from "../core/types";
 import { PALETTE, iceColor } from "./palette";
 import {

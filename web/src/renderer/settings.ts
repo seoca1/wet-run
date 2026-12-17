@@ -10,7 +10,7 @@
  * decrement/increment, M to toggle mute, ESC to back out).
  */
 import type { Grid } from "../core/types";
-import { makeGrid, setText } from "../core/grid";
+import { makeGrid, setText } from "./grid";
 import { PALETTE } from "./palette";
 import { drawPanel, panelInnerRect, screenFrameRect, setInnerText, type PanelRect } from "./panel";
 import { AudioManager } from "../audio/manager";

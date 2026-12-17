@@ -5,7 +5,7 @@
  * bypass minigame, and the hub-side black market vendor.
  */
 import type { Grid } from "../core/types";
-import { makeGrid, setText } from "../core/grid";
+import { makeGrid, setText } from "./grid";
 import { PALETTE } from "./palette";
 
 /** Render the data extraction screen (extract_data stage).

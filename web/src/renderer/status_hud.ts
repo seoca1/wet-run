@@ -9,7 +9,7 @@
  * each group as `[GLYPH<turns>]` and draws it onto the grid.
  */
 import type { StatusEffectInstance } from "../core/types";
-import { setText, type Grid } from "../core/grid";
+import { setText, type Grid } from "./grid";
 import { STATUS_GLYPHS } from "./vfx";
 
 /** One status effect reduced to what the HUD needs to draw it. */

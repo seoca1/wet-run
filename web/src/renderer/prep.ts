@@ -8,7 +8,7 @@
  * Two rows, so it needs no new key: ↑↓ moves, ENTER jacks in with the pick, ESC
  * goes back to the board.
  */
-import { makeGrid, setText } from "../core/grid";
+import { makeGrid, setText } from "./grid";
 import { PALETTE } from "./palette";
 import type { Grid } from "../core/types";
 import type { PrepChoice } from "../core/state/prep";

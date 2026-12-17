@@ -1,5 +1,5 @@
 import type { GameState } from "../core/types";
-import { makeGrid } from "../core/grid";
+import { makeGrid } from "./grid";
 import {
   ENCOUNTER_VERBS,
   ENCOUNTER_VERB_COSTS,

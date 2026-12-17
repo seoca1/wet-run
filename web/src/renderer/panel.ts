@@ -4,7 +4,7 @@
  * the requested frame; it never moves its borders or reflows its labels.
  */
 import type { Grid } from "../core/types";
-import { recordClippedText, setText } from "../core/grid";
+import { recordClippedText, setText } from "./grid";
 import { PALETTE } from "./palette";
 
 /** Grid-space rectangle; dimensions include the border when used as a frame. */

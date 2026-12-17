@@ -6,7 +6,7 @@
  * dispatcher can fall through.
  */
 import type { Grid } from "../core/types";
-import { setText } from "../core/grid";
+import { setText } from "./grid";
 import { PALETTE, resolveColorHint } from "./palette";
 import type { VfxRenderCtx } from "../core/contract/vfx";
 

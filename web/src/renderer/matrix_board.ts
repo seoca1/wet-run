@@ -5,7 +5,7 @@
  * NEW / SEEN / CLEAR, and three corridor styles for target / route / link.
  */
 import type { Grid, Matrix } from "../core/types";
-import { setText } from "../core/grid";
+import { setText } from "./grid";
 import { t, type Language } from "../core/i18n";
 import { PALETTE } from "./palette";
 import type { PanelRect } from "./panel";

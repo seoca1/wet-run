@@ -30,7 +30,7 @@ import type { OwnedSet } from "../core/state/owned_equipment";
 import type { PrepChoice } from "../core/state/prep";
 import type { LootCommit, MatrixArrival } from "../renderer/growth_reveal";
 import { makeInfoMarket } from "../core/state/crafting";
-import { makeGrid } from "../core/grid";
+import { makeGrid } from "../renderer/grid";
 import { startingDeck } from "../core/state/starting_deck";
 import { JOCKEYS } from "../core/state/jockey";
 import { applyPrep } from "../core/state/prep";

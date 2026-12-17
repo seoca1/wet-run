@@ -1,6 +1,6 @@
 # Wet-Run 검증 보고
 
-**시간**: 2026-12-15T23:12:13Z  
+**시간**: 2026-12-17T04:14:32Z  
 **버전**: 3.5.0 (ADR-0335/0336/0361/0379)  
 **게이트**: 14/14 pass  
 
@@ -80,7 +80,7 @@
     " This row wears gear, so it is the runner ADR-0341 tuned against; the bare row is",
     " the historical baseline and reads worse at the top by design.",
     "GATE PASS: overall 75.7% (target 75.7%), worst grade delta 0.0pp, tolerance 8pp.",
-    "(node:53349) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.",
+    "(node:95157) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.",
     "(Use `node --trace-warnings ...` to show where the warning was created)"
   ]
 }
@@ -90,14 +90,14 @@
   "status": "pass",
   "exit": 0,
   "tail": [
-    "    at HTMLAudioElement.load (/Users/emilio/projects/opencodework/Game/wet_run/web/node_modules/jsdom/lib/jsdom/living/generated/HTMLMediaElement.js:111:34)",
-    "    at Sound.create (/Users/emilio/projects/opencodework/Game/wet_run/web/node_modules/howler/dist/howler.js:2278:20)",
-    "    at Sound.init (/Users/emilio/projects/opencodework/Game/wet_run/web/node_modules/howler/dist/howler.js:2235:12)",
-    "    at Sound.init (/Users/emilio/projects/opencodework/Game/wet_run/web/node_modules/howler/dist/howler.js:3154:14)",
-    "    at new Sound (/Users/emilio/projects/opencodework/Game/wet_run/web/node_modules/howler/dist/howler.js:2207:10)",
-    "    at Howl._inactiveSound (/Users/emilio/projects/opencodework/Game/wet_run/web/node_modules/howler/dist/howler.js:2068:14)",
-    "    at Howl.play (/Users/emilio/projects/opencodework/Game/wet_run/web/node_modules/howler/dist/howler.js:776:51)",
-    "    at AudioManager.playSfx (/Users/emilio/projects/opencodework/Game/wet_run/web/src/audio/manager.ts:654:12) undefined"
+    " ✓ tests/gamepad.test.ts  (6 tests) 1ms",
+    " ✓ tests/tutorial_progress.test.ts  (3 tests) 2ms",
+    " ✓ tests/tick_kill_loot.test.ts  (1 test) 3ms",
+    " ✓ tests/sustained_idle_balance.test.ts  (1 test) 1570ms",
+    " Test Files  287 passed (287)",
+    "      Tests  4921 passed (4921)",
+    "   Start at  13:07:16",
+    "   Duration  9.44s (transform 3.09s, setup 612ms, collect 18.24s, tests 31.10s, environment 3.62s, prepare 9.42s)"
   ]
 }
 
@@ -138,7 +138,7 @@
   "status": "pass",
   "exit": 0,
   "tail": [
-    "OK: 2349 user-facing strings, no 8-word run matches the quoted prose in Fiction/wiki."
+    "OK: 2368 user-facing strings, no 8-word run matches the quoted prose in Fiction/wiki."
   ]
 }
 
@@ -181,20 +181,23 @@
   "tail": [
     "  ✓  147 [mobile-portrait-chromium] › e2e/tutorial.spec.ts:23:3 › tutorial first-boot progression › the first step advances on ENTER (the canvas changes) (1.2s)",
     "  ✓  148 [mobile-portrait-chromium] › e2e/tutorial.spec.ts:33:3 › tutorial first-boot progression › the tutorial runs to the end and closes on ENTER (2.0s)",
-    "  ✓  149 [mobile-portrait-chromium] › e2e/tutorial.spec.ts:42:3 › tutorial first-boot progression › the pad's A advances the tutorial on touch (2.5s)",
+    "  ✓  149 [mobile-portrait-chromium] › e2e/tutorial.spec.ts:42:3 › tutorial first-boot progression › the pad's A advances the tutorial on touch (2.7s)",
     "  ✓  150 [mobile-portrait-chromium] › e2e/vault_dive.spec.ts:21:3 › Data Vault dive (ADR-0359) › standing on a vault and pressing ENTER dives, and exiting returns to the run (1.7s)",
     "  ✓  151 [mobile-portrait-chromium] › e2e/veteran_speed.spec.ts:92:3 › Veteran speed › resume costs one key: the cursor is already on CONTINUE (7.9s)",
-    "  ✓  152 [mobile-portrait-chromium] › e2e/veteran_speed.spec.ts:123:3 › Veteran speed › the next contract is three keys from the menu (1.3s)",
+    "  ✓  152 [mobile-portrait-chromium] › e2e/veteran_speed.spec.ts:123:3 › Veteran speed › the next contract is three keys from the menu (1.2s)",
     "  12 skipped",
-    "  140 passed (7.1m)"
+    "  140 passed (7.0m)"
   ]
 }
 
 ## 9_jev_advisory
 {
-  "status": "no_change",
-  "p": null,
-  "note": "no pending change to judge"
+  "status": "advisory",
+  "answer": null,
+  "p": 0.45,
+  "calibration": "primary",
+  "source": "jev-call.sh (real, calibrated)",
+  "note": "ADVISORY ONLY — never gates this routine."
 }
 
 > 규약 준수: raw/ 미수정 · Jev 는 advisory(미보정, 게이트 아님)

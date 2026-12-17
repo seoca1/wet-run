@@ -4,7 +4,7 @@
  * - renderLootScreen: shows HEAL applied + reward credits between combats
  */
 import type { EndingChoice, Grid } from "../core/types";
-import { makeGrid, setText } from "../core/grid";
+import { makeGrid, setText } from "./grid";
 import { PALETTE } from "./palette";
 import { drawLootCommit, LOOT_COMMIT_MAX_LINES, type LootCommitFrame } from "./growth_reveal";
 import { ENDINGS } from "../core/combat/ending_resolver";

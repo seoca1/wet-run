@@ -1,4 +1,4 @@
-import { makeGrid } from "../core/grid";
+import { makeGrid } from "./grid";
 import type { ScreenKind, Mission } from "../core/types";
 import type { FactionScores } from "../core/state/faction_reputation";
 import { t, type Language } from "../core/i18n";

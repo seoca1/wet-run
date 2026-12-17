@@ -5,7 +5,7 @@
  * combat_vfx_render_scene.ts so the dispatcher can fall through.
  */
 import type { Grid } from "../core/types";
-import { setText } from "../core/grid";
+import { setText } from "./grid";
 import { PALETTE } from "./palette";
 import type { VfxRenderCtx } from "../core/contract/vfx";
 

@@ -249,7 +249,8 @@ SFX 어휘를 얻는다** → Howler 의존 0건.
 |---|---|---|---|
 | **1** | `SFX_IDS`/`SoundEffectId` → `core/contract/sound.ts` | `a90f13cd` | vitest 285/4,901 · 게이트 **14/14** · 골든 diff 0 |
 | **2** | `renderer/combat_vfx_core.ts` → `core/contract/vfx.ts` | `c4d12f68` | vitest 285/4,902 · 게이트 **14/14** · 골든 diff 0 · core→renderer **타입** 경계 2→0 |
-| **3** | 리듀서의 `AudioManager.playSfx()` 2곳 → 큐 | (이 커밋) | vitest 286/4,910 · 게이트 **14/14** · 골든 diff 0 · core→셸 경계 3→**1** |
+| **3** | 리듀서의 `AudioManager.playSfx()` 2곳 → 큐 | `c4f429a2` | vitest 286/4,910 · 게이트 **14/14** · 골든 diff 0 · core→셸 경계 3→**1** |
+| **4** | `core/grid.ts` → `renderer/palette` 교차 제거 | (이 커밋) | vitest 287/4,921 · 게이트 **14/14** · 골든 diff 0 · core→셸 경계 1→**0** |
 
 ### 7.2 3단계의 설계 — 리듀서는 소리를 *결정*하고, 셸이 소리를 *낸다*
 
@@ -299,14 +300,51 @@ spread를 통과하지 못한다.** 처음 구현은 `enumerable: false`였고, 
 게이트 스크립트는 baseURL을 주입하므로 `--full`은 원래부터 정상이다.
 §5-6에 기록함.
 
-### 7.4 남은 core → 셸 경계: 1개
+### 7.4 남은 core → 셸 경계: 0개 (4단계 이후)
+
+3단계까지 남은 1개였던 `core/grid.ts` → `renderer/palette.ts` 교차를 4단계가 제거했다.
 
 ```
-core/grid.ts ──import──> renderer/palette.ts   ← 4단계 대상
+core/grid.ts ──import──> renderer/palette.ts   ← 4단계에서 제거
 ```
 
-`renderer/palette.ts`의 `PALETTE`은 `core/grid.ts`가 셀 기본 색으로 쓴다.
-49개 `makeGrid` 호출이 렌더러에 있어, 이 한 줄이 **셸 독립성을 막는 마지막 벽**이다.
+**해결책**: 기본 색상 팔레트를 `core/contract/color.ts`(`CORE_PALETTE`, 동결)의
+데이터로 옮기고, `renderer/palette.ts`는 **살아있는** 팔레트(`PALETTE`, 가변 — 모드가
+런타임에 재지정함)와 모드 전환 machinery를 그대로 갖는다. 35개 색상값은
+**바이트 단위로 동일**하게 이동했다.
+
+**4단계에서 실제로 잡은 위험 — 접근성 모드 손실.** 처음 구현은 `core/grid.ts`가
+`CORE_PALETTE`를 기본값으로 쓰게 했다. 그런데 **고대비 모드는 `FOREGROUND`를
+바꾼다**(`#d0d0d0` → `#ffffff`). 즉 코어의 그리드가 플레이어의 접근성 선택을
+**무시**하게 되는 회귀 — 게이트가 잡지 못하는 종류였다(테스트는 기본 모드에서만 돌았다).
+
+해결: **코어는 색을 "결정"하지 않는다.** 코어는 "셀이가 전경/배경 색을 *가진다*"만
+안다. 그래서:
+
+- `core/grid.ts`의 `makeGrid`/`setText`는 색을 **매개변수**로 받는다
+  (`GridColors`, `bg`).
+- 새 모듈 `renderer/grid.ts`가 **살아있는 팔레트를 주입**한다. 렌더러 37개 파일의
+  import 경로만 `core/grid` → `renderer/grid`로 바뀌고, 호출부는 그대로다.
+- 코어 단독 호출(헤드리스 테스트·네이티브 셸)은 동결된 `CORE_PALETTE`를 기본값으로 쓴다.
+
+이제 **셸은 "무엇을 그릴지"를 정하고, 코어는 "어떻게 상태가 변하는지"만 안다.**
+`web/tests/grid_colors.test.ts`가 이 경계를 고정한다(고대비 모드가 셸 그리드에
+닿는가 / 코어 그리드는 모드를 따르지 않는가 / 기본 모드 복원).
+
+**남은 core→셸 경계: 0개.** `core/`는 이제 `renderer/`·`audio/`·`input/`·`save/`·`app/`
+중 어느 것도 import하지 않는다.
+
+**bare-Node 증명** — 브라우저 전역이 하나도 없는 상태에서:
+
+```
+document is undefined | window is undefined | localStorage is undefined
+OK  core/grid.ts        OK  core/contract/sound.ts   OK  core/contract/color.ts
+OK  core/contract/vfx.ts OK core/state/state.ts       OK  core/combat/...
+```
+
+`core/grid.ts`는 **셸 없이 단독으로** 격자를 만든다:
+`{"char":" ","fg":"#d0d0d0","bg":"#000000"}`. Godot 셸이 붙을 날, 이 코드가 그대로
+쓸 수 있다.
 
 ### 7.5 우선순위 역전 (C1 VFX → 2순위)
 

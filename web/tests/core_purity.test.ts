@@ -36,10 +36,14 @@ const SHELL_DIRS = ["renderer", "audio", "input", "save", "app"];
  *
  * `stage` names the extraction stage that removes it. The value is a
  * comment, not a rule — the rule is that the list must shrink.
+ *
+ * It is **empty**. Stage 4 removed the last one (`core/grid.ts` reaching
+ * for `renderer/palette`): the default colours became core data, and the
+ * shell injects the live palette through `renderer/grid.ts`. The ledger
+ * stays as the ratchet's arm — an entry that comes back is a regression,
+ * and a stale entry is rot.
  */
-const KNOWN_CROSSINGS: Readonly<Record<string, string>> = {
-  "core/grid.ts|../renderer/palette": "stage 4 — PALETTE default colours",
-};
+const KNOWN_CROSSINGS: Readonly<Record<string, string>> = {};
 
 function listTsFiles(dir: string): string[] {
   const out: string[] = [];
@@ -114,7 +118,19 @@ describe("core purity", () => {
   it("the ledger only shrinks", () => {
     // A crossing that reappears after being removed is a regression, not a
     // new finding — the ledger cannot be used to legalize a leak.
-    expect(Object.keys(KNOWN_CROSSINGS).length).toBeLessThanOrEqual(1);
+    expect(Object.keys(KNOWN_CROSSINGS).length).toBeLessThanOrEqual(0);
+  });
+
+  it("the colour contract is data, not a display file", () => {
+    // The default palette moved into the core so `core/grid.ts` could stop
+    // reaching for the renderer. A contract that named a canvas or a DOM
+    // global would have been a shell file in the wrong place again.
+    const color = readFileSync(join(coreRoot, "contract", "color.ts"), "utf-8");
+    const code = color.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
+    expect(code).not.toMatch(/\bdocument\b/);
+    expect(code).not.toMatch(/\bwindow\b/);
+    expect(code).not.toMatch(/\bcanvas\b/i);
+    expect(code).not.toMatch(/from\s+["'][^"']*renderer/);
   });
 
   it("the sound contract is the core's own module, not the audio player", () => {

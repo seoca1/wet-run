@@ -11,7 +11,7 @@
  * Static, like the rest of the title surfaces: no typing, one key to continue.
  */
 import type { Grid } from "../core/types";
-import { makeGrid } from "../core/grid";
+import { makeGrid } from "./grid";
 import { t, type Language } from "../core/i18n";
 import { intermissionChoices } from "../core/dungeon/intermission_gate";
 import { PALETTE } from "./palette";

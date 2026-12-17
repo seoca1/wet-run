@@ -5,7 +5,7 @@
  * travel transition, NPC construct dialogue, and the Loa ghost encounter.
  */
 import type { Grid } from "../core/types";
-import { makeGrid, setText } from "../core/grid";
+import { makeGrid, setText } from "./grid";
 import { PALETTE } from "./palette";
 
 /** Render the mission briefing: the job's file (ADR-0316, ADR-0317).

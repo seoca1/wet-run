@@ -1,4 +1,4 @@
-import { setText, type Grid } from "../core/grid";
+import { setText, type Grid } from "./grid";
 import { COMBAT_ENTRY_HINT_LINES, combatEntryHintRows } from "../core/state/onboarding";
 import { PALETTE } from "./palette";
 

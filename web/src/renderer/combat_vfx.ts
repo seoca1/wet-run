@@ -46,7 +46,7 @@
  * render dispatcher and grid compositor.
  */
 import type { Grid } from "../core/types";
-import { makeGrid, setText } from "../core/grid";
+import { makeGrid, setText } from "./grid";
 import type { CombatVfxInstance } from "../core/contract/vfx";
 import { renderCombatHitVfx } from "./combat_vfx_render_combat";
 import { renderSceneVfx } from "./combat_vfx_render_scene";

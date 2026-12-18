@@ -1,6 +1,6 @@
 # Wet-Run 검증 보고
 
-**시간**: 2026-12-18T00:19:41Z  
+**시간**: 2026-12-18T06:15:27Z  
 **버전**: 3.5.0 (ADR-0335/0336/0361/0379)  
 **게이트**: 14/14 pass  
 
@@ -93,11 +93,11 @@
     " ✓ tests/gamepad.test.ts  (6 tests) 2ms",
     " ✓ tests/tutorial_progress.test.ts  (3 tests) 1ms",
     " ✓ tests/tick_kill_loot.test.ts  (1 test) 4ms",
-    " ✓ tests/sustained_idle_balance.test.ts  (1 test) 1502ms",
+    " ✓ tests/sustained_idle_balance.test.ts  (1 test) 1616ms",
     " Test Files  289 passed (289)",
     "      Tests  4940 passed (4940)",
-    "   Start at  09:12:22",
-    "   Duration  9.98s (transform 3.02s, setup 545ms, collect 17.20s, tests 37.10s, environment 3.71s, prepare 9.98s)"
+    "   Start at  15:08:11",
+    "   Duration  10.21s (transform 3.21s, setup 697ms, collect 19.59s, tests 35.37s, environment 3.17s, prepare 9.71s)"
   ]
 }
 
@@ -181,20 +181,23 @@
   "tail": [
     "  ✓  147 [mobile-portrait-chromium] › e2e/tutorial.spec.ts:23:3 › tutorial first-boot progression › the first step advances on ENTER (the canvas changes) (1.2s)",
     "  ✓  148 [mobile-portrait-chromium] › e2e/tutorial.spec.ts:33:3 › tutorial first-boot progression › the tutorial runs to the end and closes on ENTER (2.0s)",
-    "  ✓  149 [mobile-portrait-chromium] › e2e/tutorial.spec.ts:42:3 › tutorial first-boot progression › the pad's A advances the tutorial on touch (2.7s)",
+    "  ✓  149 [mobile-portrait-chromium] › e2e/tutorial.spec.ts:42:3 › tutorial first-boot progression › the pad's A advances the tutorial on touch (2.6s)",
     "  ✓  150 [mobile-portrait-chromium] › e2e/vault_dive.spec.ts:21:3 › Data Vault dive (ADR-0359) › standing on a vault and pressing ENTER dives, and exiting returns to the run (1.7s)",
     "  ✓  151 [mobile-portrait-chromium] › e2e/veteran_speed.spec.ts:92:3 › Veteran speed › resume costs one key: the cursor is already on CONTINUE (7.8s)",
     "  ✓  152 [mobile-portrait-chromium] › e2e/veteran_speed.spec.ts:123:3 › Veteran speed › the next contract is three keys from the menu (1.2s)",
     "  12 skipped",
-    "  140 passed (7.0m)"
+    "  140 passed (6.9m)"
   ]
 }
 
 ## 9_jev_advisory
 {
-  "status": "no_change",
-  "p": null,
-  "note": "no pending change to judge"
+  "status": "advisory",
+  "answer": null,
+  "p": 0.12,
+  "calibration": "primary",
+  "source": "jev-call.sh (real, calibrated)",
+  "note": "ADVISORY ONLY — never gates this routine."
 }
 
 > 규약 준수: raw/ 미수정 · Jev 는 advisory(미보정, 게이트 아님)

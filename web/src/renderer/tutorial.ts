@@ -10,7 +10,7 @@
  * Skippable via ESC.
  */
 import type { Grid } from "../core/types";
-import { makeGrid, setText } from "../core/grid";
+import { makeGrid, setText } from "./grid";
 import { PALETTE } from "./palette";
 
 interface TutorialStep {

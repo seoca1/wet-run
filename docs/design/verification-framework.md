@@ -1,8 +1,9 @@
 # Wet-Run 검증 도구 (Verification Framework)
 
-> **버전**: 3.3.0 — 단일 진입점 `scripts/wet_run_verify.py` + 실 Jev · gear 골든 · prettier 게이트(루틴 편입)
+> **버전**: 3.5.0 — 단일 진입점 `scripts/wet_run_verify.py` + 실 Jev · gear 골든 · prettier 게이트 ·
+> **캠페인 게이트**(`1f_campaign`, ADR-0379)
 > (ADR-0335/0336). 2.x 는 도구 인벤토리를 세운 버전(ADR-0333/0334).
-> **최종 업데이트**: 2026-11-19
+> **최종 업데이트**: 2026-12-16
 > **관련**: `docs/design/core_loop.md`, `docs/design/balance/`, `AGENTS.md` §3·§6,
 > `docs/wiki/decisions/0333-verification-tools-must-verify-themselves.md`,
 > `docs/wiki/decisions/0334-a-checker-that-cannot-fail-is-not-a-checker.md`,
@@ -24,7 +25,7 @@
 실패하면 **exit 1** 을 낸다. Jev 는 **advisory**(로컬·미보정, 게이트 아님).
 
 ```bash
-python3 scripts/wet_run_verify.py --full          # 게이트 11종 + advisory Jev + npm test + e2e
+python3 scripts/wet_run_verify.py --full          # 게이트 14종 + advisory Jev + npm test + e2e
 python3 scripts/wet_run_verify.py                 # 빠르게: npm test 제외, Jev 제외
 python3 scripts/wet_run_verify.py --full --log    # log.md 에 한 줄 기록
 ```
@@ -34,6 +35,9 @@ python3 scripts/wet_run_verify.py --full --log    # log.md 에 한 줄 기록
 | 1 | balance | `npm run balance:check` (web) | ✅ |
 | 1b | gear | `npm run gear:check` (web) | ✅ |
 | 1c | format | `npm run format:check` (web) | ✅ |
+| 1d | typecheck | `npm run typecheck` (web) | ✅ |
+| 1e | lint | `npm run lint` (web) | ✅ |
+| 1f | campaign | `npm run campaign -- --gear T6 --gate` (web) | ✅ (ADR-0379) |
 | 2 | tests | `npm test` (web, `--tests`/`--full`) | ✅ |
 | 2b | e2e | `npm run build` + `vite preview :5195` + Playwright (`--e2e`/`--full`) | ✅ |
 | 3 | audit | `scripts/audit_vault.py` (루트) | ✅ |
@@ -78,7 +82,7 @@ python3 scripts/wet_run_verify.py --full --log    # log.md 에 한 줄 기록
 | 도구 | 명령 | 역할 |
 |---|---|---|
 | 생존 곡선 | `cd web && npm run survival -- --seeds 64 --cards best --loot value` | 64시드 생존률 (per-cell) |
-| 캠페인 + 엔딩 | `cd web && npm run campaign` | 3다리 승률 + **표시 엔딩 분포**(sacrifice/liberation/control — 최종 leg+사망만) + 완주 크레딧 분위수 — 엔딩의 권위 있는 측정 (ADR-0337) |
+| 캠페인 (진단 모드) | `cd web && npm run campaign` | 3다리 승률 + **표시 엔딩 분포**(sacrifice/liberation/control — 최종 leg+사망만) + 완주 크레딧 분위수 — 엔딩의 권위 있는 측정 (ADR-0337). **게이트 아님**(ADR-0379): `--gate` 없이 돌리면 exit 0 |
 | 크래프팅 도달 | `cd web && npm run crafting -- --seeds 12 --runs 3` | 재료 경로 도달률 |
 | 장비 착용 곡선 | `cd web && npm run gear` | 장비 티어별 곡선 |
 | 단일-미션 엔딩 | `cd web && npm run endings` | 단일-미션 모델(`missionsCompleted=1`)·단일 시드 — `control`/`liberation` 은 대표적이지 않다 (ADR-0337) |
@@ -88,7 +92,7 @@ python3 scripts/wet_run_verify.py --full --log    # log.md 에 한 줄 기록
 
 | 도구 | 상태 |
 |---|---|
-| `scripts/wet_run_verify.py` | 이제 **단일 진입점**이다(§0.5, ADR-0335) — 게이트 11종을 순서대로 돌리고 하나라도 실패하면 exit 1, Jev 는 advisory. 2.x 의 "연극"(하드코딩 p·수기 metrics) 문제는 ADR-0334 에서 제거됨. |
+| `scripts/wet_run_verify.py` | 이제 **단일 진입점**이다(§0.5, ADR-0335) — 게이트 14종을 순서대로 돌리고 하나라도 실패하면 exit 1, Jev 는 advisory. 2.x 의 "연극"(하드코딩 p·수기 metrics) 문제는 ADR-0334 에서 제거됨. |
 | ~~`web/src/game/metrics.json`~~ | **삭제됨**(ADR-0334). 2026-10-14 수기 stale 데이터, 소비자는 위 스크립트 하나뿐이었다. |
 | ~~`scripts/tools/audit_sprawl.py`~~ | **삭제됨**(ADR-0334). `sys.exit` 부재로 **항상 exit 0** — 실패할 수 없는 검사기는 게이트가 아니다. `find_broken_links.py` 와 중복. 고아 검사는 `audit_vault.py` 가 담당. |
 | ~~`web/scripts/balance_compare.ts`~~ | **삭제됨**(ADR-0333). 정규식이 harness 출력과 불일치 → 항상 "No regression". `npm run balance:compare` 는 `balance_baseline.ts --check --allow-improvement` 별칭. |
@@ -96,7 +100,7 @@ python3 scripts/wet_run_verify.py --full --log    # log.md 에 한 줄 기록
 ## 2. 실행 순서 (세션 마감 체크리스트)
 
 ```bash
-# 단일 명령 (루틴) — 게이트 11종 + advisory Jev, 실패 시 exit 1
+# 단일 명령 (루틴) — 게이트 14종 + advisory Jev, 실패 시 exit 1
 python3 scripts/wet_run_verify.py --full
 
 # 세부 게이트를 따로 돌릴 때
@@ -139,7 +143,9 @@ cd Game/wet_run/web && npm run smoke             # 배포 URL 대상 스모크
 5. **mutation 기본 셋은 여전히 좁다** — combat 중심. 2026-11-28 **51 anchor** (던전 alarm·전투·함정, 허브 서비스/방문, 대사 leaf·condition 경계).
    `npm run mutation:changed` 는 변경 파일의 anchor만 돌리는 반쪽 게이트로, 전체 실행 비용을 피한다.
    전체 실행은 릴리스 전 1회.
-6. **골든 커버리지** — bare(balance) + 장비(gear)는 고정. 엔딩/캠페인은 진단 도구일 뿐 게이트가 아니다.
+6. **골든 커버리지** — bare(balance) + 장비(gear)는 고정. 엔딩은 진단 도구일 뿐 게이트가 아니다.
+   **캠페인은 2026-12-16 부터 게이트다**(ADR-0379) — `1f_campaign`, 의도된 러너(gear T6) 기준,
+   `--gear T6 --gate` 로 스스로 판정한다(허용 오차 ±8pp + 중반 등급 하한 g3 80 / g4 50).
 7. **ROADMAP 은 수치만** — 역사 경로는 검사 밖(의도).
 8. **doc_claims 는 코드펜스 안 명령을 안 본다** — `FENCE.sub` 로 펜스를 지우고, 백틱 안 문자열은
    공백이 있으면 경로로 보지 않는다. 그래서 `python3 scripts/...` 같은 명령형 죽은 참조는 통과한다.
@@ -147,6 +153,11 @@ cd Game/wet_run/web && npm run smoke             # 배포 URL 대상 스모크
 
 ## 4. 변경 이력
 
+- 2026-12-16: **3.5.0** — `1f campaign` 게이트를 러틴에 편입(ADR-0379). 캠페인 프로브가 **게이트**가
+  됐다: 의도된 러너(gear T6) 기준 680 계약 곡선, 허용 오차 ±8pp + 중반 등급 하한(g3 80 / g4 50).
+  하네스가 스스로 판정(`--gear T6 --gate`)하고 bare 러너는 exit 2 로 거부한다. 문서 게이트 수 13→14.
+  캠페인의 목표 상수는 geared 측정값으로 재기록 — 이전 값(46.4%)은 bare 러너 측정이라 게이트로
+  쓸 수 없었다(bare 37.4% / geared 75.7% 둘 다 8pp 이탈).
 - 2026-11-28: **3.3.0** — `1c format` 게이트를 러틴에 편입(`npm run format:check`, CI parity).
   편입 즉시 13 파일 드리프트를 잡아 정규화했다. 문서 게이트 수 8→11 정정, 테스트 수 4459→4476.
   같은 날 mutation anchor **51** (던전 전투·함정, 허브 방문 중복, 대사 condition 경계 추가).

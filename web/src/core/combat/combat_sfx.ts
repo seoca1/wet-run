@@ -1,7 +1,7 @@
 /** P5 — combat SFX layering.
  *
  * `SFX_IDS.DAMAGE` / `SFX_IDS.ATTACK` / `SFX_IDS.ICE_BREAK` are defined in
- * `src/audio/manager.ts` and their WAV files exist under
+ * `src/core/contract/sound.ts` and their WAV files exist under
  * `web/public/sounds/sfx/`, but nothing ever played them — the
  * "built-but-unwired" class the proposal calls out as U13 (§1.2).
  *
@@ -17,8 +17,8 @@
  *   impact has thickness, with no duplicate ids in one transition;
  * - a defeated ICE gets `ICE_BREAK` on top of the hit.
  */
-import { SFX_IDS } from "../../audio/manager";
-import type { SoundEffectId } from "../../audio/manager";
+import { SFX_IDS } from "../contract/sound";
+import type { SoundEffectId } from "../contract/sound";
 import type { GameState } from "../types";
 
 /** Minimal shape the helper needs from a `GameState`. */

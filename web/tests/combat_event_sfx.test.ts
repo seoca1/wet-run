@@ -8,7 +8,7 @@
 
 import { describe, expect, it } from "vitest";
 import { pickEventSfx, pickTransitionSfx } from "../src/core/combat/combat_sfx";
-import { SFX_IDS } from "../src/audio/manager";
+import { SFX_IDS } from "../src/core/contract/sound";
 import { makeInitialState } from "../src/core/state/state";
 import type { GameState, Ice, Mission } from "../src/core/types";
 

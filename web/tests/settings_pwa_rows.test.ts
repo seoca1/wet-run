@@ -10,7 +10,7 @@ import {
   type SettingsField,
   type SettingsState,
 } from "../src/renderer/settings";
-import { INITIAL_PWA_STATE, type PwaState } from "../src/core/pwa_manager";
+import { INITIAL_PWA_STATE, type PwaState } from "../src/platform/pwa_manager";
 
 /** Grid sizes for the PWA-section tests: 40-row grids (the 60x40 preset and
  * 80x40), where the footer now follows the body in flow (ADR-0237 Open

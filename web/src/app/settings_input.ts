@@ -17,7 +17,7 @@
  *   manager's own current values, which is what writes the localStorage keys.
  */
 import type { GameAction, ScreenKind } from "../core/types";
-import type { PwaController } from "../core/pwa_boot";
+import type { PwaController } from "../platform/pwa_boot";
 import {
   adjustVolume,
   cycleLanguage,

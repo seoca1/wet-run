@@ -283,7 +283,7 @@ describe("Matrix affordance — one-time entry hint (reuses the ADR-0235 onboard
       /renderRunScreen\(this\.state,this\.layout\.cols,this\.layout\.sceneRows,shouldShowMatrixEntryHint\(this\.matrixEntryHintShown,this\.state\),[^)]*\)/,
     );
     expect(mainSource).toMatch(
-      /if\(shouldShowMatrixEntryHint\(host\.matrixEntryHintShown,host\.state\)\)host\.matrixEntryHintShown=true;[\s\S]{0,200}host\.state=applyAction\(host\.state,resolved\)/,
+      /if\(shouldShowMatrixEntryHint\(host\.matrixEntryHintShown,host\.state\)\)host\.matrixEntryHintShown=true;[\s\S]{0,200}host\.state=applyAction\(host\.state,resolved,[^)]*\)/,
     );
   });
 });

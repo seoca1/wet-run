@@ -229,7 +229,9 @@ describe("Growth reveal — controller wiring", () => {
   it("starts the commit from the card-taken transition, after the reducer", () => {
     // The field is public now: the run life cycle module writes it.
     expect(mainSource).toContain("lootCommit:LootCommit|null=null;");
-    expect(mainSource).toContain("this.state=applyAction(this.state,resolved);");
+    // The reducer call now also hands it the storage port, so the assertion
+    // pins the call rather than the whole argument list.
+    expect(mainSource).toMatch(/this\.state=applyAction\(this\.state,resolved,.+\);/);
     expect(mainSource).toContain("this.syncGrowthReveal(previous,this.state);");
   });
 

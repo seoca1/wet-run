@@ -9,7 +9,7 @@
  * what each jockey brings. Tagline and deck wrap; the old one-line slice cut
  * them mid-word at 40 columns.
  */
-import { makeGrid, setText, type Grid } from "../core/grid";
+import { makeGrid, setText, type Grid } from "./grid";
 import { JOCKEYS } from "../core/state/jockey";
 import { startingDeckIds } from "../core/state/starting_deck";
 import { PALETTE } from "./palette";

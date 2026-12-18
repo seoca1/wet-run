@@ -18,9 +18,9 @@
  *  - Far-Grid-tagged Arc-1 missions (source_universe=far-grid) never flip on
  *    their own — they are not part of the Sprawl Arc-1 required set
  */
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { applyLootAction } from "../src/core/state/state_actions";
-import { makeInitialState } from "../src/core/state/state";
+import { applyAction, makeInitialState } from "../src/core/state/state";
 import {
   arcOneMissionIds,
   farGridUnlocked,
@@ -29,10 +29,9 @@ import {
   resetCompletedMissions,
   resetFarGridUnlocked,
 } from "../src/core/dungeon/far_grid_gate";
+import { withStorage } from "../src/core/contract/storage";
 import type { GameState, Ice, Mission, Program } from "../src/core/types";
-
-const FLAG_STORAGE_KEY = "wetrun_far_grid_unlocked";
-const COMPLETED_STORAGE_KEY = "wetrun_completed_missions";
+import { memoryStorage, type MemoryStorage } from "./helpers/memory_storage";
 
 const mockProgram: Program = {
   id: "test_prog",
@@ -94,22 +93,14 @@ function withTerminatedMatrix(state: GameState): GameState {
   };
 }
 
-beforeEach(() => {
-  try {
-    localStorage.removeItem(FLAG_STORAGE_KEY);
-    localStorage.removeItem(COMPLETED_STORAGE_KEY);
-  } catch {
-    // ignore
-  }
-});
+// The gate reads through the core's storage port rather than naming
+// `localStorage` (see `src/core/contract/storage.ts`). The reducer reaches the
+// gate from inside the loot action, so the port rides on the state — which is
+// exactly the wiring this test pins.
+let store: MemoryStorage;
 
-afterEach(() => {
-  try {
-    localStorage.removeItem(FLAG_STORAGE_KEY);
-    localStorage.removeItem(COMPLETED_STORAGE_KEY);
-  } catch {
-    // ignore
-  }
+beforeEach(() => {
+  store = memoryStorage();
 });
 
 /** Drive `applyLootAction` on a fresh state for the given mission. */
@@ -120,18 +111,18 @@ function clearMission(missionId: string, arc: number): GameState {
     [mockProgram],
   );
   const state1 = withTerminatedMatrix(state0);
-  return applyLootAction(state1, { type: "confirm" });
+  return applyLootAction(withStorage(state1, store), { type: "confirm" });
 }
 
 describe("Full Sprawl Arc-1 clear → Far Grid unlock (ADR-0213 Phase 2 tightening)", () => {
   it("clearing ONE Arc-1 mission does NOT flip the flag (was: did)", () => {
-    expect(isFarGridUnlocked()).toBe(false);
+    expect(isFarGridUnlocked(store)).toBe(false);
     const next = clearMission("data_retrieval", 1);
     expect(next.runPhase).toBe("ending");
     // The mission id was logged for the completion record.
-    expect(getCompletedMissions()).toEqual(["data_retrieval"]);
+    expect(getCompletedMissions(store)).toEqual(["data_retrieval"]);
     // ...but the flag stays false because 5 more Arc-1 clears remain.
-    expect(isFarGridUnlocked()).toBe(false);
+    expect(isFarGridUnlocked(store)).toBe(false);
   });
 
   it("clearing FIVE of SIX Arc-1 missions keeps the flag locked", () => {
@@ -141,9 +132,9 @@ describe("Full Sprawl Arc-1 clear → Far Grid unlock (ADR-0213 Phase 2 tighteni
       const next = clearMission(ids[i] as string, 1);
       expect(next.runPhase).toBe("ending");
     }
-    expect(getCompletedMissions().length).toBe(5);
-    expect(isFarGridUnlocked()).toBe(false);
-    expect(farGridUnlocked()).toBe(false);
+    expect(getCompletedMissions(store).length).toBe(5);
+    expect(isFarGridUnlocked(store)).toBe(false);
+    expect(farGridUnlocked(store)).toBe(false);
   });
 
   it("clearing ALL SIX Sprawl Arc-1 missions flips the flag", () => {
@@ -153,58 +144,58 @@ describe("Full Sprawl Arc-1 clear → Far Grid unlock (ADR-0213 Phase 2 tighteni
       const next = clearMission(ids[i] as string, 1);
       expect(next.runPhase).toBe("ending");
       if (i < ids.length - 1) {
-        expect(isFarGridUnlocked()).toBe(false);
+        expect(isFarGridUnlocked(store)).toBe(false);
       }
     }
-    expect(getCompletedMissions().length).toBe(6);
-    expect(isFarGridUnlocked()).toBe(true);
-    expect(farGridUnlocked()).toBe(true);
+    expect(getCompletedMissions(store).length).toBe(6);
+    expect(isFarGridUnlocked(store)).toBe(true);
+    expect(farGridUnlocked(store)).toBe(true);
   });
 
   it("clearing an Arc 2 mission never flips the flag", () => {
-    expect(isFarGridUnlocked()).toBe(false);
+    expect(isFarGridUnlocked(store)).toBe(false);
     const next = clearMission("wigan_call", 2);
     expect(next.runPhase).toBe("ending");
-    expect(isFarGridUnlocked()).toBe(false);
+    expect(isFarGridUnlocked(store)).toBe(false);
   });
 
   it("clearing an Arc 5 mission never flips the flag", () => {
-    expect(isFarGridUnlocked()).toBe(false);
+    expect(isFarGridUnlocked(store)).toBe(false);
     const next = clearMission("final_choice", 5);
     expect(next.runPhase).toBe("ending");
-    expect(isFarGridUnlocked()).toBe(false);
+    expect(isFarGridUnlocked(store)).toBe(false);
   });
 
   it("non-confirm actions do NOT trigger the unlock (Arc-1 or otherwise)", () => {
-    expect(isFarGridUnlocked()).toBe(false);
+    expect(isFarGridUnlocked(store)).toBe(false);
     const state0 = makeInitialState(
       makeMission(1, "data_retrieval"),
       mockIce,
       [mockProgram],
     );
     const state1 = withTerminatedMatrix(state0);
-    const next = applyLootAction(state1, { type: "jack_out" });
+    const next = applyLootAction(withStorage(state1, store), { type: "jack_out" });
     expect(next.runPhase).toBe("loot");
-    expect(isFarGridUnlocked()).toBe(false);
-    expect(getCompletedMissions()).toEqual([]);
+    expect(isFarGridUnlocked(store)).toBe(false);
+    expect(getCompletedMissions(store)).toEqual([]);
   });
 
   it("recordMissionComplete persists across the auto-path — survives a manual reset of just the flag", () => {
     for (const id of arcOneMissionIds()) clearMission(id, 1);
-    expect(isFarGridUnlocked()).toBe(true);
+    expect(isFarGridUnlocked(store)).toBe(true);
     // Manual flag reset (admin escape hatch) — completion record intact.
-    resetFarGridUnlocked();
-    expect(isFarGridUnlocked()).toBe(false);
-    expect(getCompletedMissions().length).toBe(6);
+    resetFarGridUnlocked(store);
+    expect(isFarGridUnlocked(store)).toBe(false);
+    expect(getCompletedMissions(store).length).toBe(6);
     // farGridUnlocked (OR semantics) still returns true because the
     // full-clear predicate is satisfied.
-    expect(farGridUnlocked()).toBe(true);
+    expect(farGridUnlocked(store)).toBe(true);
   });
 
   it("clearing a Far-Grid-tagged Arc-1 mission does NOT count toward Sprawl clear", () => {
     // source_universe=far-grid missions are not in the Sprawl Arc-1 set.
-    expect(getCompletedMissions()).toEqual([]);
-    expect(isFarGridUnlocked()).toBe(false);
+    expect(getCompletedMissions(store)).toEqual([]);
+    expect(isFarGridUnlocked(store)).toBe(false);
     // Clear every Far-Grid Arc-1 mission (none are sprawl).
     for (const id of [
       "far_grid_prelude",
@@ -226,23 +217,46 @@ describe("Full Sprawl Arc-1 clear → Far Grid unlock (ADR-0213 Phase 2 tighteni
     }
     // 14 far-grid arc-1 clears: NONE unlock. The completion log captures
     // every clear, but the flag is gated by the Sprawl-Arc-1 set, not by raw count.
-    expect(isFarGridUnlocked()).toBe(false);
-    expect(getCompletedMissions().length).toBe(14);
+    expect(isFarGridUnlocked(store)).toBe(false);
+    expect(getCompletedMissions(store).length).toBe(14);
   });
 
   it("repeated Arc-1 clears are idempotent in the completion record", () => {
     clearMission("data_retrieval", 1);
     clearMission("data_retrieval", 1);
-    expect(getCompletedMissions()).toEqual(["data_retrieval"]);
-    expect(isFarGridUnlocked()).toBe(false);
+    expect(getCompletedMissions(store)).toEqual(["data_retrieval"]);
+    expect(isFarGridUnlocked(store)).toBe(false);
   });
 
   it("resetCompletedMissions clears the log without touching the flag", () => {
     for (const id of arcOneMissionIds()) clearMission(id, 1);
-    expect(isFarGridUnlocked()).toBe(true);
-    resetCompletedMissions();
-    expect(getCompletedMissions()).toEqual([]);
+    expect(isFarGridUnlocked(store)).toBe(true);
+    resetCompletedMissions(store);
+    expect(getCompletedMissions(store)).toEqual([]);
     // Already-unlocked save never re-locks (ADR invariant).
-    expect(isFarGridUnlocked()).toBe(true);
+    expect(isFarGridUnlocked(store)).toBe(true);
+  });
+});
+
+describe("the shell's path: applyAction hands the reducer its store", () => {
+  it("the mission record lands in the store the shell passes to applyAction", () => {
+    // The shell's call is `applyAction(state, action, browserStorage())`. The
+    // reducer reaches the gate from inside the loot action, so the port has
+    // to reach it — this is the wiring that makes the record land.
+    const state0 = makeInitialState(makeMission(1, "data_retrieval"), mockIce, [mockProgram]);
+    const state1 = withTerminatedMatrix(state0);
+    const next = applyAction(state1, { type: "confirm" }, store);
+    expect(next.runPhase).toBe("ending");
+    expect(getCompletedMissions(store)).toEqual(["data_retrieval"]);
+  });
+
+  it("without a store the record lands nowhere, and nothing breaks", () => {
+    // A headless caller has no storage. Saying so explicitly beats passing a
+    // stub that throws.
+    const state0 = makeInitialState(makeMission(1, "data_retrieval"), mockIce, [mockProgram]);
+    const state1 = withTerminatedMatrix(state0);
+    const next = applyAction(state1, { type: "confirm" }, null);
+    expect(next.runPhase).toBe("ending");
+    expect(store.entries.size).toBe(0);
   });
 });

@@ -12,7 +12,7 @@
  * property of the catalog, not of this module, so the tests below pin the
  * round-trip rather than a number.
  */
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { DEFAULT_REGISTRY } from "../src/core/state/equipment";
 import {
   hydrateLoadout,
@@ -26,6 +26,7 @@ import { loadProgramsCatalog } from "../src/core/data_loaders";
 import { startingDeck } from "../src/core/state/starting_deck";
 import type { GameState, Ice, Mission } from "../src/core/types";
 import programsJson from "../src/data/programs.json" with { type: "json" };
+import { memoryStorage, type MemoryStorage } from "./helpers/memory_storage";
 
 const programs = loadProgramsCatalog(programsJson);
 
@@ -62,29 +63,17 @@ function combatState(): GameState {
 
 const STORAGE_KEY = "wetrun_equipment";
 
-/** A minimal in-memory localStorage for the tests. */
-function installStorage(): Map<string, string> {
-  const store = new Map<string, string>();
-  (globalThis as { localStorage?: unknown }).localStorage = {
-    getItem: (k: string) => store.get(k) ?? null,
-    setItem: (k: string, v: string) => void store.set(k, v),
-    removeItem: (k: string) => void store.delete(k),
-    clear: () => store.clear(),
-  };
-  return store;
-}
-
-let store: Map<string, string>;
+// The equipment store reads through the core's storage port rather than
+// naming `localStorage` (see `src/core/contract/storage.ts`), so the test
+// hands it an in-memory store instead of installing a global.
+let store: MemoryStorage;
 beforeEach(() => {
-  store = installStorage();
-});
-afterEach(() => {
-  delete (globalThis as { localStorage?: unknown }).localStorage;
+  store = memoryStorage();
 });
 
 describe("ADR-0322 · the loadout round-trips", () => {
   it("starts empty and reports it", () => {
-    const loadout = hydrateLoadout(DEFAULT_REGISTRY, readEquippedIds());
+    const loadout = hydrateLoadout(DEFAULT_REGISTRY, readEquippedIds(store));
     expect(isEmptyLoadout(loadout)).toBe(true);
   });
 
@@ -94,16 +83,16 @@ describe("ADR-0322 · the loadout round-trips", () => {
     const equipped = equipOn(makeLoadout(), deck!).loadout;
     expect(isEmptyLoadout(equipped)).toBe(false);
 
-    writeEquippedIds(equipped);
-    const restored = hydrateLoadout(DEFAULT_REGISTRY, readEquippedIds());
+    writeEquippedIds(store, equipped);
+    const restored = hydrateLoadout(DEFAULT_REGISTRY, readEquippedIds(store));
     expect(restored.get("deck")?.id).toBe(deck!.id);
     expect(isEmptyLoadout(restored)).toBe(false);
   });
 
   it("keeps a slot empty rather than inventing gear", () => {
-    writeEquippedIds(makeLoadout());
-    expect(store.get(STORAGE_KEY)).toBe("{}");
-    expect(isEmptyLoadout(hydrateLoadout(DEFAULT_REGISTRY, readEquippedIds()))).toBe(
+    writeEquippedIds(store, makeLoadout());
+    expect(store.getItem(STORAGE_KEY)).toBe("{}");
+    expect(isEmptyLoadout(hydrateLoadout(DEFAULT_REGISTRY, readEquippedIds(store)))).toBe(
       true,
     );
   });
@@ -111,38 +100,37 @@ describe("ADR-0322 · the loadout round-trips", () => {
 
 describe("ADR-0322 · a malformed store degrades to empty", () => {
   it("ignores a value that is not JSON", () => {
-    store.set(STORAGE_KEY, "{not json");
-    expect(readEquippedIds()).toEqual({});
+    store.setItem(STORAGE_KEY, "{not json");
+    expect(readEquippedIds(store)).toEqual({});
   });
 
   it("ignores a value that is not an object", () => {
-    store.set(STORAGE_KEY, '"deck_basic"');
-    expect(readEquippedIds()).toEqual({});
-    store.set(STORAGE_KEY, "null");
-    expect(readEquippedIds()).toEqual({});
+    store.setItem(STORAGE_KEY, '"deck_basic"');
+    expect(readEquippedIds(store)).toEqual({});
+    store.setItem(STORAGE_KEY, "null");
+    expect(readEquippedIds(store)).toEqual({});
   });
 
   it("drops ids the registry no longer has", () => {
-    store.set(
+    store.setItem(
       STORAGE_KEY,
       JSON.stringify({ deck: "deck_deleted_in_2031", headware: "head_basic" }),
     );
-    const loadout = hydrateLoadout(DEFAULT_REGISTRY, readEquippedIds());
+    const loadout = hydrateLoadout(DEFAULT_REGISTRY, readEquippedIds(store));
     expect(loadout.get("deck")).toBeNull();
     expect(loadout.get("headware")?.id).toBe("head_basic");
   });
 
   it("drops a slot/id pair that disagrees about the slot", () => {
     // `deck_basic` is a deck; asking for it in `headware` must not equip it.
-    store.set(STORAGE_KEY, JSON.stringify({ headware: "deck_basic" }));
-    const loadout = hydrateLoadout(DEFAULT_REGISTRY, readEquippedIds());
+    store.setItem(STORAGE_KEY, JSON.stringify({ headware: "deck_basic" }));
+    const loadout = hydrateLoadout(DEFAULT_REGISTRY, readEquippedIds(store));
     expect(loadout.get("headware")).toBeNull();
   });
 
   it("does nothing when storage is unavailable", () => {
-    delete (globalThis as { localStorage?: unknown }).localStorage;
-    expect(readEquippedIds()).toEqual({});
-    expect(() => writeEquippedIds(makeLoadout())).not.toThrow();
+    expect(readEquippedIds(null)).toEqual({});
+    expect(() => writeEquippedIds(null, makeLoadout())).not.toThrow();
   });
 });
 

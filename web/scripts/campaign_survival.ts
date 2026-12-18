@@ -17,6 +17,9 @@
  *   npm run campaign -- --missions 2      # a shorter contract (the resolver's
  *                                         # liberation gate is 3, so 2 cannot
  *                                         # reach it — this is for probing)
+ *   npm run campaign -- --gear T6         # the INTENDED runner (ADR-0341)
+ *   npm run campaign -- --gear T6 --gate  # gate mode: exit 1 on a miss
+ *                                         # (ADR-0379)
  */
 import { loadIceCatalog, loadMissionsCatalog, loadProgramsCatalog } from "../src/core/data_loaders";
 import { missionGradeOf } from "../src/core/combat/ice_scaling";
@@ -57,6 +60,20 @@ const BASE_SEED = 20261106;
 const gearIdx = process.argv.indexOf("--gear");
 const GEAR = gearSetByPrefix(gearIdx >= 0 ? (process.argv[gearIdx + 1] ?? "") : "");
 
+/** Gate mode: exit non-zero when the curve misses its recorded target.
+ *
+ * The probe is a DIAGNOSTIC by default — it prints the table and the deltas and
+ * always exits 0, because a human reading the curve wants the numbers, not a
+ * red exit code. ADR-0379 makes it a GATE, and a gate that cannot fail is not a
+ * gate (ADR-0334): `--gate` is what turns the miss into an exit code. The
+ * routine runs `npm run campaign -- --gear T6 --gate`.
+ *
+ * Only the geared T6 runner is a gate. The bare row stays diagnostic: ADR-0341
+ * made the bare runner a historical baseline (it measures a runner the game no
+ * longer produces at the top), and a historical baseline is not a target. */
+const GATE = process.argv.includes("--gate");
+const GATE_GEAR = "T6";
+
 /** Thresholds reported for ADR-0337's control gate. `CONTROL_WEALTH` lives in
  * `ending_resolver.ts`; this table only says what each threshold WOULD produce. */
 const CONTROL_THRESHOLDS = [12000, 14000, 15000, 16000, 17000, 18000, 20000, 22000];
@@ -75,36 +92,79 @@ const CONTROL_THRESHOLDS = [12000, 14000, 15000, 16000, 17000, 18000, 20000, 220
  * (`ta_heist`) to 100% (`mollys_razor`), because each mission's map is fixed by
  * its `matrix_seed`.
  *
- * ADR-0339/0341 (2026-11-22) moved the late encounter HP cap, so this table is
- * now the **bare** runner's record only. It is a reference, not a gate: the routine
- * does not run `campaign`. Pass `--gear T6` to measure the runner the late grades
- * are tuned against.
+ * ADR-0339/0341 (2026-11-22) moved the late encounter HP cap, so the table that
+ * followed was the **bare** runner's record only. It was a reference, not a
+ * gate: the routine did not run `campaign`. Pass `--gear T6` to measure the
+ * runner the late grades are tuned against.
  *
  * ADR-0319 (a won fight heals the body to a floor) then split that finding in
  * two. Inside g4 the spread collapsed to 59%..100% — g4's difficulty was
  * ATTRITION, and a per-fight floor removes it (g4 contracts 2.5% -> 63.8%).
  * Inside g5 the spread did not move at all (1.6%..87.5%) — g5's difficulty is
  * the fight itself, and no between-fight recovery can reach it. The per-leg
- * table below is the measurement that shows which one a grade is. */
+ * table below is the measurement that shows which one a grade is.
+ *
+ * **ADR-0379 (2026-12-16) re-based this table on the GEARED T6 runner** and
+ * made it a gate. The bare record is kept in `docs/design/
+ * campaign-geared-baseline-2026-11-26.md`; what follows is the runner the game
+ * actually produces at the top of the ladder (ADR-0341 raised the late ICE to
+ * the gear the crafting hands out, so a bare runner no longer exists there).
+ *
+ * The old table was MEASURED, not chosen: the same discipline ADR-0318 set
+ * ("treating a recorded number as intent would freeze the current state
+ * forever"). So the new table is measured too: 20 seeds x 34 Sprawl starts =
+ * 680 contracts, `--gear T6`, carry on, cards "best", loot "value". The
+ * contract count is 680 because ADR-0365 added `maas_heist` (a g4 mission), so
+ * g4 carries 160 contracts where it carried 140 before.
+ *
+ * These are a **regression baseline**, not an aspiration: the gate compares the
+ * measured curve against them so a change that moves the campaign is caught.
+ * They say nothing about whether the shape is right: that is still the owner's
+ * call, and `CONTRACT_FLOORS` is what keeps the mid-grade question open. */
 export const CONTRACT_TARGETS: Readonly<Record<number, number>> = {
   1: 1.0,
-  2: 0.909,
-  3: 0.509,
-  4: 0.614,
-  5: 0.031,
-  6: 0.203,
+  2: 1.0,
+  3: 1.0,
+  4: 1.0,
+  5: 0.339,
+  6: 0.233,
 };
 
 /** Overall contract completion, recorded the same way.
  *
- * Re-recorded after ADR-0321 turned `cloak`'s evasion from a flat damage cut
- * into a MISS roll: the seeded stream moved, so the campaign moved with it
- * (overall 47.4% -> 46.4%, worst grade -4.0pp). Before that, ADR-0319's
- * per-fight recovery re-recorded it once already (30.3% -> 47.4%, g4 2.5% ->
- * 63.8%) — the recovery is worth most where the contract's difficulty was
- * attrition, and g5 barely moves because it loses a single fight.
- */
-export const CONTRACT_TARGET = 0.464;
+ * ADR-0379 re-recorded it on the geared T6 runner: 46.4% (bare, 2026-11-22)
+ * -> **75.7%** (geared T6, 680 contracts, 2026-12-16). The bare curve before
+ * it read: 30.3% (2026-11-17, 64 seeds) -> 47.4% (ADR-0319's per-fight
+ * recovery) -> 46.4% (ADR-0321's `cloak` MISS roll moved the seeded stream).
+ *
+ * It is the same discipline in a different place: a recorded number, so a
+ * change that moves the campaign is caught. */
+export const CONTRACT_TARGET = 0.757;
+
+/** One-sided floors: the mid-grade must not become a free ride.
+ *
+ * A target with a symmetric tolerance band cannot say "this grade is too
+ * EASY" — it only says "this grade moved". The geared T6 curve reads g3 and g4
+ * at 100.0%, which is the signal ADR-0319/0339/0341 left OPEN: the mid-grade
+ * carries no difficulty for the runner the late grades are tuned against
+ * (ADR-0341's own note: "the bare opening curve drops hard at the top ... the
+ * reference runner for the late grades is the one `npm run gear` measures").
+ *
+ * So g3 and g4 carry a floor — the MISSION-UNIT design targets (ADR-0315's
+ * `GRADE_TARGETS`: g3 80, g4 50), which is what the grade is supposed to
+ * cost. The measured geared values (100.0 / 100.0) sit far above them, and
+ * that overshoot is reported, not hidden: g4 reads +50pp over its floor,
+ * which is the mid-grade question stated as a number.
+ *
+ * A floor is one-sided and separate from the tolerance band: the band catches
+ * regression from the recorded baseline, the floor catches the mid-grade
+ * collapsing. Only g3 and g4 have one — g5/g6 difficulty is the fight itself
+ * (ADR-0319) and is already the open question, not a floor this table should
+ * pretend to settle. */
+export const CONTRACT_FLOORS: Readonly<Record<number, number>> = {
+  3: 0.8,
+  4: 0.5,
+};
 
 /** Tolerance before a sweep reports a miss, in percentage points. */
 const TOLERANCE_PP = 8;
@@ -364,16 +424,30 @@ function main(): void {
   console.log(" (g4), and unequal when it is the fight itself (g5) — ADR-0319)");
   console.log("");
   console.log("by start grade (contract completion)");
-  console.log("grade  contracts  finished  rate   target  delta");
+  console.log("grade  contracts  finished  rate   target  delta   floor");
   let worst = 0;
+  // The floors are read here as well as judged: the mid-grade overshoot is the
+  // open question, and a number that only appears when it FAILS is a number
+  // nobody looks at.
+  const floorMisses: string[] = [];
   for (const grade of [...byGrade.keys()].sort((a, b) => a - b)) {
     const g = byGrade.get(grade)!;
     const rate = (g.finished / g.contracts) * 100;
     const target = (CONTRACT_TARGETS[grade] ?? 0) * 100;
     const delta = rate - target;
     if (Math.abs(delta) > Math.abs(worst)) worst = delta;
+    const floor = CONTRACT_FLOORS[grade];
+    let floorText = "";
+    if (floor !== undefined) {
+      const floorPct = floor * 100;
+      const over = rate - floorPct;
+      floorText = `  ${floorPct.toFixed(1).padStart(5)}%  ${over >= 0 ? "+" : ""}${over.toFixed(1)}`;
+      if (rate < floorPct) {
+        floorMisses.push(`g${grade} ${rate.toFixed(1)}% below floor ${floorPct.toFixed(1)}%`);
+      }
+    }
     console.log(
-      `  ${grade}      ${String(g.contracts).padStart(7)}  ${String(g.finished).padStart(8)}  ${pct(g.finished, g.contracts)}   ${target.toFixed(1).padStart(5)}%  ${delta >= 0 ? "+" : ""}${delta.toFixed(1)}`,
+      `  ${grade}      ${String(g.contracts).padStart(7)}  ${String(g.finished).padStart(8)}  ${pct(g.finished, g.contracts)}   ${target.toFixed(1).padStart(5)}%  ${delta >= 0 ? "+" : ""}${delta.toFixed(1)}${floorText}`,
     );
   }
   const overall = (totals.finished / totals.contracts) * 100;
@@ -413,6 +487,47 @@ function main(): void {
     console.log(" This row wears gear, so it is the runner ADR-0341 tuned against; the bare row is");
     console.log(" the historical baseline and reads worse at the top by design.");
   }
+
+  // The gate verdict (ADR-0379). A gate that cannot fail is not a gate
+  // (ADR-0334), so the miss has to reach the exit code — but only in gate mode,
+  // and only for the runner the gate is written against. Everything else stays
+  // a diagnostic that prints the numbers and exits 0.
+  if (!GATE) return;
+  if (!GEAR.name.startsWith(GATE_GEAR)) {
+    console.log("");
+    console.error(
+      `GATE REFUSED: --gate is written against the ${GATE_GEAR} runner, but this run measured ` +
+        `"${GEAR.name}". Run: npm run campaign -- --gear ${GATE_GEAR} --gate`,
+    );
+    process.exit(2);
+  }
+  const overallMiss = Math.abs(overallDelta) > TOLERANCE_PP;
+  const worstMiss = Math.abs(worst) > TOLERANCE_PP;
+  if (!overallMiss && !worstMiss && floorMisses.length === 0) {
+    console.log("");
+    console.log(`GATE PASS: overall ${overall.toFixed(1)}% (target ${(CONTRACT_TARGET * 100).toFixed(1)}%), worst grade delta ${worst.toFixed(1)}pp, tolerance ${TOLERANCE_PP}pp.`);
+    return;
+  }
+  console.log("");
+  const reasons: string[] = [];
+  if (overallMiss) {
+    reasons.push(
+      `overall ${overall.toFixed(1)}% vs target ${(CONTRACT_TARGET * 100).toFixed(1)}% ` +
+        `(${overallDelta >= 0 ? "+" : ""}${overallDelta.toFixed(1)}pp, tolerance ${TOLERANCE_PP}pp)`,
+    );
+  }
+  if (worstMiss) {
+    reasons.push(`worst grade delta ${worst >= 0 ? "+" : ""}${worst.toFixed(1)}pp (tolerance ${TOLERANCE_PP}pp)`);
+  }
+  if (floorMisses.length > 0) {
+    reasons.push(`floor: ${floorMisses.join(", ")}`);
+  }
+  console.error(`GATE FAIL: ${reasons.join(" · ")}.`);
+  console.error(
+    "If the move is intended, re-record the target with the owner: this table is a recorded " +
+      "baseline, not an aspiration (ADR-0318).",
+  );
+  process.exit(1);
 }
 
 main();

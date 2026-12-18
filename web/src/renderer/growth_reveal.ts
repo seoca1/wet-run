@@ -17,7 +17,7 @@
  * final wording.
  */
 import type { Grid } from "../core/types";
-import { setText } from "../core/grid";
+import { setText } from "./grid";
 import { PALETTE } from "./palette";
 import type { PanelRect } from "./panel";
 import { suppressMotion } from "./accessibility_modes";

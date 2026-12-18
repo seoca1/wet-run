@@ -1,5 +1,5 @@
 /** Graphic novel composition from already-resolved story data. */
-import { makeGrid, setText, type Grid } from "../core/grid";
+import { makeGrid, setText, type Grid } from "./grid";
 import {
   computeTypedPageIndex,
   paginateLines,

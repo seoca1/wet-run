@@ -22,6 +22,9 @@ import { FAR_GRID_LOCKED_MESSAGE, isFarGridUnlocked } from "./core/dungeon/far_g
 import { advanceVfxListBy, WEB_TICK_MS, type CombatVfxInstance } from "./renderer/combat_vfx";
 import { hitStopActiveAt, hitStopDeadlineFor } from "./renderer/screen_shake";
 import { pickTransitionSfx } from "./core/combat/combat_sfx";
+import { takeSfxCues } from "./core/contract/sound";
+import type { CoreStorage } from "./core/contract/storage";
+import { browserStorage } from "./app/storage";
 import { programAffordances, rewardAffordances } from "./core/combat/program_affordance";
 import { idleAlarmAction } from "./core/combat/idle_alarm";
 import {
@@ -45,7 +48,7 @@ import { jockeyHandle } from "./core/state/jockey";
 import type { PlayMode } from "./core/graphic_novel/graphic_novel_types";
 import { tick as gnTick } from "./core/graphic_novel/graphic_novel_player";
 import type { ArcId } from "./core/combat/ending_resolver";
-import { FpsCounter, getMetrics } from "./core/state/performance";
+import { FpsCounter, getMetrics } from "./platform/performance";
 import { createTutorialOverlay, resetTutorial } from "./renderer/tutorial";
 import {
   combatEntryHintFits,
@@ -77,7 +80,7 @@ import {
   type TextScaleStep,
 } from "./renderer/accessibility_modes";
 import { applyPaletteMode } from "./renderer/palette";
-import { bootPwaController, type PwaController } from "./core/pwa_boot";
+import { bootPwaController, type PwaController } from "./platform/pwa_boot";
 import type {
   GameState,
   GameAction,
@@ -94,7 +97,7 @@ import { encounterRoster } from "./core/state/encounter_verbs";
 import type { PrepChoice } from "./core/state/prep";
 import { isTerminalNode } from "./core/state/run_end";
 import type { Grid } from "./core/grid";
-import { getLayout, watchLayout, type Layout } from "./core/layout";
+import { getLayout, watchLayout, type Layout } from "./platform/layout";
 import {
   makeRecipesFromData,
   makeMaterialsFromData,
@@ -396,12 +399,12 @@ class Game {
     // ADR-0323: the hoard outlives the session.
     this.inventory = {
       credits: 0,
-      materials: readWalletMaterials(),
+      materials: readWalletMaterials(this.storagePort()),
       programs: [],
     };
     // ADR-0322: the menu's gear survives a reload and reaches the run.
-    this.equipmentLoadout = hydrateLoadout(DEFAULT_REGISTRY, readEquippedIds());
-    this.ownedEquipment = readOwnedIds();
+    this.equipmentLoadout = hydrateLoadout(DEFAULT_REGISTRY, readEquippedIds(this.storagePort()));
+    this.ownedEquipment = readOwnedIds(this.storagePort());
     const crafting = loadCraftingData();
     this.recipes = crafting.recipes;
     this.materials = crafting.materials;
@@ -425,7 +428,7 @@ class Game {
     this.applyAccessibilitySettings();
     // ADR-0213 Phase 2: load Far Grid unlock cache synchronously. localStorage
     // read is cheap and synchronous — no need for async refresh.
-    this.farGridUnlockedCache = isFarGridUnlocked();
+    this.farGridUnlockedCache = isFarGridUnlocked(this.storagePort());
     // ADR-0315 progressive disclosure, decided SYNCHRONOUSLY before the first
     // frame: a profile that has never started a run has nothing to continue and
     // nothing to archive, so the title menu is a wall of words between the
@@ -695,7 +698,7 @@ class Game {
   private encounterVoice(): DialogueBeat | null {
     const state = this.state;
     if (state?.runPhase !== "matrix" || state.encounterDecision?.probed !== true) return null;
-    const seen = seenIceIntros(typeof localStorage === "undefined" ? null : localStorage);
+    const seen = seenIceIntros(this.storagePort());
     const language = this.settingsState?.language ?? "en";
     for (const ice of encounterRoster(state)) {
       if (seen.has(ice.id)) continue;
@@ -706,8 +709,8 @@ class Game {
   }
 
   /** The profile's storage, or null where there is none (tests, SSR). */
-  storagePort(): Storage | null {
-    return typeof localStorage === "undefined" ? null : localStorage;
+  storagePort(): CoreStorage | null {
+    return browserStorage();
   }
 
   /** Queue a story card (ADR-0317 3b). One owns the screen at a time; the rest
@@ -721,6 +724,22 @@ class Game {
   private endingSignoff(): DialogueBeat | null {
     if (this.state?.runPhase !== "ending") return null;
     return endingSignoffBeat(this.settingsState?.language ?? "en");
+  }
+
+  /** Play the sound cues the reducer queued, if any.
+   *
+   * The reducer decides *what* should sound; the shell decides *how*. The
+   * queue lives on the state and is drained here, right after an action.
+   */
+  private playQueuedCues(): void {
+    if (this.state === null) return;
+    const cues = takeSfxCues(this.state);
+    if (cues.length === 0) return;
+    void loadAudioSystem().then((audio) => {
+      if (!audio) return;
+      const manager = audio.AudioManager.getInstance();
+      for (const id of cues) manager.playSfx(id);
+    });
   }
 
   /** Render the current state. `persist` is false for render-loop frames:
@@ -995,7 +1014,8 @@ class Game {
     ) {
       const tick = idleAlarmAction(this.state, this.idleSinceMs, Date.now());
       if (tick !== null) {
-        this.state = applyAction(this.state, tick);
+        this.state = applyAction(this.state, tick, this.storagePort());
+        this.playQueuedCues();
         this.draw(false);
       }
       if (this.state.runPhase !== "combat" || this.state.phase !== "combat")
@@ -1157,7 +1177,8 @@ class Game {
     this.idleSinceMs = Date.now();
     if (this.state === null || this.state.runPhase !== "loot") return;
     const previous = this.state;
-    this.state = applyAction(this.state, { type: "select_program", handIndex });
+    this.state = applyAction(this.state, { type: "select_program", handIndex }, this.storagePort());
+    this.playQueuedCues();
     // ADR-0262: the touch reward path must stage the commit like the digit
     // path does, or a touch player gets the old colour-only change.
     this.syncGrowthReveal(previous, this.state);
@@ -1219,18 +1240,23 @@ class Game {
     // CSS `:active` state (which vanishes as soon as the finger lifts).
     this.pressFeedback = pressProgramButton(this.pressFeedback, handIndex, Date.now());
     const previous = this.state;
-    this.state = applyAction(this.state, resolved);
+    this.state = applyAction(this.state, resolved, this.storagePort());
     if (previous.phase === "combat" && this.state.phase === "combat") {
       this._lastIceHp = this.state.ice.hp;
       this._lastPlayerHp = this.state.player.hp;
     }
     const nextState = this.state;
     const layers = pickTransitionSfx(previous, nextState);
-    if (layers.length > 0) {
+    // Cues the reducer queued during the action — the program that was
+    // played, the step that was taken. The reducer names them; the shell
+    // plays them.
+    const queued = takeSfxCues(nextState);
+    const allCues = [...layers, ...queued];
+    if (allCues.length > 0) {
       void loadAudioSystem().then((audio) => {
         if (!audio) return;
         const manager = audio.AudioManager.getInstance();
-        for (const id of layers) manager.playSfx(id);
+        for (const id of allCues) manager.playSfx(id);
       });
     }
     this.draw();

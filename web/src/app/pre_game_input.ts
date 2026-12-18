@@ -166,9 +166,13 @@ export function handlePreGameInput(host: PreGameInputHost, action: GameAction): 
       // Spend the stockpile's share, then launch.
       const mission = host.missions[host.selectedMission];
       if (mission) {
-        const grant = prepGrantFor(missionGradeOf(mission), host.prepChoice, readPrepWallet());
+        const grant = prepGrantFor(
+          missionGradeOf(mission),
+          host.prepChoice,
+          readPrepWallet(browserStorage()),
+        );
         host.prepWalletOutlay = grant.fromWallet;
-        spendPrepWallet(grant.fromWallet);
+        spendPrepWallet(browserStorage(), grant.fromWallet);
       }
       host.launchSelected();
     } else if (action.type === "jack_out") {
@@ -198,7 +202,7 @@ export function handlePreGameInput(host: PreGameInputHost, action: GameAction): 
         // advance. ENTER there continues to prep; ESC comes back here.
         // ADR-0317 3b: the first time, he also introduces himself — the
         // screen is his office, and the game never opened it.
-        const storage = typeof localStorage === "undefined" ? null : localStorage;
+        const storage = browserStorage();
         if (!hasHeardBeat(storage, "met_the_finn")) {
           const intro = finnIntroBeat(host.settingsState?.language ?? "en");
           if (intro !== null) {
@@ -294,3 +298,5 @@ export function handlePreGameInput(host: PreGameInputHost, action: GameAction): 
     return;
   }
 }
+
+import { browserStorage } from "./storage";

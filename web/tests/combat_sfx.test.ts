@@ -1,7 +1,7 @@
 /** P5 — combat SFX layering (unit tests).
  *
  * `SFX_IDS.DAMAGE` / `SFX_IDS.ATTACK` / `SFX_IDS.ICE_BREAK` are defined in
- * `src/audio/manager.ts` and their WAV files exist under
+ * `src/core/contract/sound.ts` and their WAV files exist under
  * `web/public/sounds/sfx/`, but nothing ever played them (the "built but
  * unwired" class the proposal calls out as U13).
  *
@@ -11,7 +11,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { pickCombatSfxLayers } from "../src/core/combat/combat_sfx";
-import { SFX_IDS } from "../src/audio/manager";
+import { SFX_IDS } from "../src/core/contract/sound";
 import type { GameState } from "../src/core/types";
 import { makeInitialState } from "../src/core/state/state";
 

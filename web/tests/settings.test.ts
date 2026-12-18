@@ -13,7 +13,7 @@ import {
   settingsLayout,
   type SettingsState,
 } from "../src/renderer/settings";
-import { INITIAL_PWA_STATE } from "../src/core/pwa_manager";
+import { INITIAL_PWA_STATE } from "../src/platform/pwa_manager";
 import { PALETTE } from "../src/renderer/palette";
 import type { Grid } from "../src/core/types";
 
@@ -155,7 +155,7 @@ function gridToText(grid: ReturnType<typeof renderSettingsScreen>): string[] {
   return lines;
 }
 
-/** Every grid preset in `src/core/layout.ts` (cols x rows). */
+/** Every grid preset in `src/platform/layout.ts` (cols x rows). */
 const PRESETS: ReadonlyArray<readonly [number, number]> = [
   [32, 50],
   [40, 60],

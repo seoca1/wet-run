@@ -1,7 +1,7 @@
 ---
 date: 2026-11-26
-status: reference (gate unchanged)
-related: ADR-0318, ADR-0319, ADR-0337, ADR-0339, ADR-0341
+status: reference (bare table unchanged · geared became the gate — ADR-0379, 2026-12-16)
+related: ADR-0318, ADR-0319, ADR-0337, ADR-0339, ADR-0341, ADR-0379
 ---
 
 # Geared campaign baseline — `--gear T6`
@@ -60,3 +60,22 @@ npm run campaign -- --gear T6
 - geared 표는 "ADR-0341 이 튜닝한 러너가 실제로 어디에 있는가"를 볼 때 쓴다.
 
 후속(중반 난이도) 작업은 이 표의 g3/g4 100% 를 **입력**으로 삼아 레버를 측정한다.
+
+## 6. 2026-12-16 갱신 — 게이트가 된 것 (ADR-0379)
+
+위 §5 의 결정("`CONTRACT_TARGETS` 는 bare 로 유지하고 이 표는 별도 reference")은 **2026-12-16 에
+뒤집혔다**. 소유자가 "목표값 재정립 후 편입"을 결정했고, ADR-0379 가 이 표의 geared 수치를
+**그대로 목표값으로** 삼아 게이트에 넣었다.
+
+- **목표값 재기록**: `CONTRACT_TARGET` 0.464 → **0.757**, `CONTRACT_TARGETS` → g1–g4 1.0 ·
+  g5 0.339 · g6 0.233. 측정은 **680 계약**(20 seeds × 34 Sprawl — ADR-0365 의 `maas_heist` 추가분
+  반영), 곡선은 아래 §3 의 660 계약 기록과 동일.
+- **게이트 편입**: `scripts/wet_run_verify.py` 의 `1f_campaign` (게이트 13 → 14).
+  `npm run campaign -- --gear T6 --gate` 로 스스로 판정한다.
+- **중반 난이도 문제는 가려지지 않는다** — §5 의 우려(g3·g4 100% 가 "목표 달성"이 된다)에 대해
+  ADR-0379 는 `CONTRACT_FLOORS`(g3 80 · g4 50 — ADR-0315 의 미션 단위 설계 목표)를 더했다.
+  초과분은 실패가 아니라 **신호**로 표에 찍힌다(g3 +20.0 · g4 +50.0). 중반 난이도 문제는 여전히
+  열려 있고, 이 ADR 은 고친 것이 아니라 **숨기지 않게** 만들었다.
+- **bare 표는 그대로 여기 남는다** — 역사적 회귀 기준(골든과 같은 역할). 게이트는 geared 만 감시한다.
+
+의견: [ADR-0379](../wiki/decisions/0379-campaign-gate-on-the-geared-runner.md)

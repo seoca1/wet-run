@@ -11,7 +11,7 @@
 | 디렉토리 | 에이전트의 역할 | 절대 규칙 |
 | --- | --- | --- |
 | `web/` | **활성 코드베이스** | TypeScript + Vite + Vitest. 모든 변경은 `web/` 에서. 명령은 `cd web && npm ...`. |
-| `docs/` | 자유롭게 편집, 사용자 검토 영역 | 디자인 / ADR / 세션 요약 보관. 하위: `docs/wiki/`(ADR·lore·world) · `docs/design/`(활성 스펙·증거) · `docs/testcases/` · `docs/sessions/`(세션 요약) · `docs/dashboard/` · `docs/playtest/`(수동 플레이 기록) · `docs/architecture/`(redirect-only) · `docs/diagnostics/`(도구 진단 기록). **`docs/wiki/decisions/` 가 web/ ADR 단일 canonical 위치** (295 ADRs, 0001–0378). `docs/architecture/` 는 redirect-only (README.md만 존재). `docs/design/` 가 활성 스펙, `docs/wiki/` 가 LLM Wiki 계층, `docs/dashboard/` 가 파생 소설·콘텐츠 HTML 단일 진실 공급원. |
+| `docs/` | 자유롭게 편집, 사용자 검토 영역 | 디자인 / ADR / 세션 요약 보관. 하위: `docs/wiki/`(ADR·lore·world) · `docs/design/`(활성 스펙·증거) · `docs/testcases/` · `docs/sessions/`(세션 요약) · `docs/dashboard/` · `docs/playtest/`(수동 플레이 기록) · `docs/architecture/`(redirect-only) · `docs/diagnostics/`(도구 진단 기록). **`docs/wiki/decisions/` 가 web/ ADR 단일 canonical 위치** (296 ADRs, 0001–0379). `docs/architecture/` 는 redirect-only (README.md만 존재). `docs/design/` 가 활성 스펙, `docs/wiki/` 가 LLM Wiki 계층, `docs/dashboard/` 가 파생 소설·콘텐츠 HTML 단일 진실 공급원. |
 | `data/` | **삭제됨 (2026-10-20)** | 이전 prototype/ 잔재 (sounds_test WAVs, jockeys/deceased.json). 모든 게임 데이터는 `web/src/data/*.json` 과 `web/public/sounds/` 에 존재. |
 | `scripts/` | 자유롭게 편집 | 보조 도구 (`scripts/tools/` — find_broken_links.py, import_briefings.py, README.md). |
 | 루트 메타 파일 | 신중히 수정 | README, AGENTS, log, ROADMAP, CHANGELOG, MIGRATION, VALIDATION_SCENARIO, mkdocs.yml |
@@ -30,7 +30,7 @@
 3. 위키 페이지에 원문 인용 추가 (가능하면)
 4. 검증 (게이트) — 도구 지도·신뢰 등급: [`docs/design/verification-framework.md`](./docs/design/verification-framework.md)
    (ADR-0333~0336). **단일 러틴**으로 한 번에 돈다:
-   `python3 scripts/wet_run_verify.py --full` (opencodework 워크스페이스 루트에서 실행 — 이 저장소에는 없음) — 게이트 13종(balance·gear·format·typecheck·lint·tests·audit·doc_claims·prose·briefings·links·lang·e2e)
+   `python3 scripts/wet_run_verify.py --full` (opencodework 워크스페이스 루트에서 실행 — 이 저장소에는 없음) — 게이트 14종(balance·gear·format·typecheck·lint·campaign·tests·audit·doc_claims·prose·briefings·links·lang·e2e)
    + 격리 advisory Jev, 실패 시 exit 1. `--log` 를 주면 `log.md` 에 `[YYYY-MM-DD] verify | …` 한 줄을 남긴다.
    밸런스를 움직였으면 러틴의 `balance:check` 가 잡는다 — 의도된 변경이면 `npm run balance:golden` 으로 재기록.
    Jev 는 **advisory**(로컬·미보정)이며 게이트가 아니다.
@@ -184,7 +184,7 @@ npm run mutation       # mutation spike — 테스트가 상수 변이를 잡는
 npm run mutation:changed  # 변경된 파일의 anchor만 — 리팩터용 반쪽 게이트
 
 cd ../..               # 워크스페이스 루트에서 — 단일 검증 러틴
-python3 scripts/wet_run_verify.py --full   # (opencodework 루트에서) 게이트 13종 + advisory Jev, 실패 시 exit 1 (ADR-0335/0336)
+python3 scripts/wet_run_verify.py --full   # (opencodework 루트에서) 게이트 14종 + advisory Jev, 실패 시 exit 1 (ADR-0335/0336)
 ```
 
 > **사전 알림 (2026-09-15 감사, 2026-09-19 해소)**: `tsc --noEmit`이 pristine HEAD에서 79개 strict-type 에러를 보고했음. 2026-09-19 세션에서 모두 해소 — 정확한 seed/grade 필드명 사용 (state.ts), 미커밋된 매트릭스 테스트 fallback 타입 좁히기 (matrix_ice_bug.test.ts), 그리고 데이터 경계의 런타임 검증 추가 (data_loaders.ts). 0개 에러.
@@ -301,7 +301,7 @@ npm run build && npm run preview
 
 - **`tsc --noEmit`**: 2026-09-19에 0개 에러로 청소 완료 (이전 79개). 신규 PR에서 strict-type 에러가 발생하지 않도록 주의.
 - **e2e specs (`web/e2e/*.spec.ts`)**: Playwright 브라우저 의존성. 단위 검증이 부족한 통합 경로 검증용.
-- **PWA (`web/src/core/pwa_manager.ts`)**: half-implemented (consumer only). beforeinstallprompt / controllerchange / online-offline 리스너 미연결 — 후속 작업.
+- **PWA (`web/src/platform/pwa_manager.ts`)**: half-implemented (consumer only). beforeinstallprompt / controllerchange / online-offline 리스너 미연결 — 후속 작업.
 
 ### CI / CD
 - GitHub Actions: macOS + Windows 매트릭스

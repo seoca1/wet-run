@@ -15,12 +15,10 @@ import { isTutorialCompleted, runsFinished } from "../core/state/onboarding";
 import { readWalletMaterials } from "../core/state/wallet";
 import { ownedIds, readOwnedIds } from "../core/state/owned_equipment";
 import { readEquippedIds } from "../core/state/equipment_store";
+import type { CoreStorage } from "../core/contract/storage";
 
 /** The storage surface the profile needs. `localStorage` satisfies it. */
-export interface MenuProfileStorage {
-  getItem(key: string): string | null;
-  setItem(key: string, value: string): void;
-}
+export type MenuProfileStorage = CoreStorage;
 
 export interface MenuProfileSaveMeta {
   readonly missionId: string;
@@ -49,8 +47,8 @@ export interface MenuProfile {
   readonly lastOutcome: LastRunOutcome;
 }
 
-function totalMaterials(): number {
-  const materials = readWalletMaterials();
+function totalMaterials(storage: CoreStorage | null | undefined): number {
+  const materials = readWalletMaterials(storage);
   let total = 0;
   for (const count of Object.values(materials)) {
     if (Number.isFinite(count) && count > 0) total += count;
@@ -58,10 +56,10 @@ function totalMaterials(): number {
   return total;
 }
 
-function unequippedGear(): number {
-  const owned = ownedIds(readOwnedIds());
+function unequippedGear(storage: CoreStorage | null | undefined): number {
+  const owned = ownedIds(readOwnedIds(storage));
   if (owned.length === 0) return 0;
-  const equipped = new Set(Object.values(readEquippedIds()));
+  const equipped = new Set(Object.values(readEquippedIds(storage)));
   let count = 0;
   for (const id of owned) {
     if (!equipped.has(id)) count += 1;
@@ -83,8 +81,8 @@ export function readMenuProfile(
     farGridUnlocked,
     runsFinished: runsFinished(storage),
     tutorialCompleted: isTutorialCompleted(storage),
-    materials: totalMaterials(),
-    unequippedGear: unequippedGear(),
+    materials: totalMaterials(storage),
+    unequippedGear: unequippedGear(storage),
     deadJockeys: 0,
     endingsSeen: last.outcome === "ending" ? 1 : 0,
     lastOutcome: last.outcome,

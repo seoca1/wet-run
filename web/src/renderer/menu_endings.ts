@@ -5,7 +5,7 @@
  * unrecoverable flatline screen.
  */
 import type { Grid } from "../core/types";
-import { makeGrid, setText } from "../core/grid";
+import { makeGrid, setText } from "./grid";
 import { PALETTE } from "./palette";
 
 /** Render the death restart screen (death_restart stage).

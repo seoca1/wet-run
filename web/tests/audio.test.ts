@@ -12,7 +12,8 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { readFileSync, statSync } from "fs";
 import { join } from "path";
-import { AudioManager, BGM_IDS, SFX_IDS } from "../src/audio/manager";
+import { AudioManager, BGM_IDS } from "../src/audio/manager";
+import { SFX_IDS } from "../src/core/contract/sound";
 
 const PUBLIC_DIR = join(import.meta.dirname, "../public");
 

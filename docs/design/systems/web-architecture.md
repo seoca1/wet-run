@@ -88,7 +88,7 @@ async function listSlots(): Promise<readonly SlotMeta[]>
 
 ### 4.1 결정
 
-`core/layout.ts` 가 viewport 기반 그리드 사이징을 결정한다.
+`platform/layout.ts` 가 viewport 기반 그리드 사이징을 결정한다.
 
 | Viewport | Orientation | Grid (cols × rows) | HUD |
 |---|---|---|---|

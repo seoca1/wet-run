@@ -1,6 +1,6 @@
 # Wet-Run 검증 보고
 
-**시간**: 2026-12-17T05:14:26Z  
+**시간**: 2026-12-18T00:19:41Z  
 **버전**: 3.5.0 (ADR-0335/0336/0361/0379)  
 **게이트**: 14/14 pass  
 
@@ -90,14 +90,14 @@
   "status": "pass",
   "exit": 0,
   "tail": [
-    " ✓ tests/gamepad.test.ts  (6 tests) 4ms",
+    " ✓ tests/gamepad.test.ts  (6 tests) 2ms",
     " ✓ tests/tutorial_progress.test.ts  (3 tests) 1ms",
     " ✓ tests/tick_kill_loot.test.ts  (1 test) 4ms",
-    " ✓ tests/sustained_idle_balance.test.ts  (1 test) 1632ms",
+    " ✓ tests/sustained_idle_balance.test.ts  (1 test) 1502ms",
     " Test Files  289 passed (289)",
     "      Tests  4940 passed (4940)",
-    "   Start at  14:07:10",
-    "   Duration  9.82s (transform 3.14s, setup 618ms, collect 18.56s, tests 32.92s, environment 3.75s, prepare 9.51s)"
+    "   Start at  09:12:22",
+    "   Duration  9.98s (transform 3.02s, setup 545ms, collect 17.20s, tests 37.10s, environment 3.71s, prepare 9.98s)"
   ]
 }
 
@@ -181,8 +181,8 @@
   "tail": [
     "  ✓  147 [mobile-portrait-chromium] › e2e/tutorial.spec.ts:23:3 › tutorial first-boot progression › the first step advances on ENTER (the canvas changes) (1.2s)",
     "  ✓  148 [mobile-portrait-chromium] › e2e/tutorial.spec.ts:33:3 › tutorial first-boot progression › the tutorial runs to the end and closes on ENTER (2.0s)",
-    "  ✓  149 [mobile-portrait-chromium] › e2e/tutorial.spec.ts:42:3 › tutorial first-boot progression › the pad's A advances the tutorial on touch (2.4s)",
-    "  ✓  150 [mobile-portrait-chromium] › e2e/vault_dive.spec.ts:21:3 › Data Vault dive (ADR-0359) › standing on a vault and pressing ENTER dives, and exiting returns to the run (1.6s)",
+    "  ✓  149 [mobile-portrait-chromium] › e2e/tutorial.spec.ts:42:3 › tutorial first-boot progression › the pad's A advances the tutorial on touch (2.7s)",
+    "  ✓  150 [mobile-portrait-chromium] › e2e/vault_dive.spec.ts:21:3 › Data Vault dive (ADR-0359) › standing on a vault and pressing ENTER dives, and exiting returns to the run (1.7s)",
     "  ✓  151 [mobile-portrait-chromium] › e2e/veteran_speed.spec.ts:92:3 › Veteran speed › resume costs one key: the cursor is already on CONTINUE (7.8s)",
     "  ✓  152 [mobile-portrait-chromium] › e2e/veteran_speed.spec.ts:123:3 › Veteran speed › the next contract is three keys from the menu (1.2s)",
     "  12 skipped",
@@ -192,12 +192,9 @@
 
 ## 9_jev_advisory
 {
-  "status": "advisory",
-  "answer": null,
-  "p": 0.37,
-  "calibration": "primary",
-  "source": "jev-call.sh (real, calibrated)",
-  "note": "ADVISORY ONLY — never gates this routine."
+  "status": "no_change",
+  "p": null,
+  "note": "no pending change to judge"
 }
 
 > 규약 준수: raw/ 미수정 · Jev 는 advisory(미보정, 게이트 아님)

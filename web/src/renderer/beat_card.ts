@@ -10,7 +10,7 @@
  * nothing is saved and a resumed run does not replay a card it already read.
  */
 import type { DialogueBeat } from "../core/state/event_beats";
-import { makeGrid, setText } from "../core/grid";
+import { makeGrid, setText } from "./grid";
 import type { Grid } from "../core/types";
 import { PALETTE } from "./palette";
 import { runIntroWidth, wrapIntroLines } from "./run_intro";

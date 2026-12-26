@@ -10,7 +10,7 @@
  * decrement/increment, M to toggle mute, ESC to back out).
  */
 import type { Grid } from "../core/types";
-import { makeGrid, setText } from "../core/grid";
+import { makeGrid, setText } from "./grid";
 import { PALETTE } from "./palette";
 import { drawPanel, panelInnerRect, screenFrameRect, setInnerText, type PanelRect } from "./panel";
 import { AudioManager } from "../audio/manager";
@@ -22,7 +22,7 @@ import {
   type StorageQuota,
 } from "../save/storage_quota";
 import { isLanguageSupported, t, type Language } from "../core/i18n";
-import { INITIAL_PWA_STATE, type PwaState } from "../core/pwa_manager";
+import { INITIAL_PWA_STATE, type PwaState } from "../platform/pwa_manager";
 import {
   loadColorblindMode,
   loadHighContrastOverride,

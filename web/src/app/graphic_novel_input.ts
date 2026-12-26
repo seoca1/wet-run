@@ -13,6 +13,7 @@ import type { GameAction, GraphicNovelState, ScreenKind } from "../core/types";
 import type { GraphicNovelPlayer } from "../core/graphic_novel/graphic_novel";
 import type { Language } from "../core/graphic_novel/graphic_novel_types";
 import { markPrologueSeen } from "../core/state/prologue_seen";
+import type { CoreStorage } from "../core/contract/storage";
 
 /** What the prologue's keys need from the game controller. */
 export interface GraphicNovelInputHost {
@@ -21,7 +22,7 @@ export interface GraphicNovelInputHost {
   graphicNovelPlayer: GraphicNovelPlayer | null;
   graphicNovelState: GraphicNovelState | null;
   gnLanguage: Language;
-  storagePort(): Storage | null;
+  storagePort(): CoreStorage | null;
   draw(): void;
   /** Lazy story system, the same loader the renderer uses. */
   loadStory(): Promise<typeof import("../core/graphic_novel/graphic_novel")>;

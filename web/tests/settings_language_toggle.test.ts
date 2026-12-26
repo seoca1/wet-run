@@ -28,7 +28,7 @@ import {
 import { renderMainMenu } from "../src/renderer/menu_main";
 import { renderFarGridHub } from "../src/renderer/far_grid_hub";
 import type { Cell, Mission, MissionRewards } from "../src/core/types";
-import { INITIAL_PWA_STATE } from "../src/core/pwa_manager";
+import { INITIAL_PWA_STATE } from "../src/platform/pwa_manager";
 
 
 import { gridText } from "./view_fixtures";

@@ -12,7 +12,7 @@
  * option highlighted with ▸ marker (matches mission select convention).
  */
 import type { Grid } from "../core/types";
-import { makeGrid, setText } from "../core/grid";
+import { makeGrid, setText } from "./grid";
 import { t, type Language } from "../core/i18n";
 import { PALETTE } from "./palette";
 import { formatNavIndex } from "./nav_index";

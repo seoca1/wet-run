@@ -10,13 +10,14 @@
  * registry, so a renamed or removed id degrades to "not equipped" instead of
  * producing a half-built loadout.
  *
- * Storage model mirrors `prep_wallet.ts` and `far_grid_gate.ts`: localStorage,
- * a single key, tolerant reads (a malformed value is treated as empty rather
- * than thrown), and no save-schema change.
+ * Storage model mirrors `prep_wallet.ts` and `far_grid_gate.ts`: the core's
+ * storage port, a single key, tolerant reads (a malformed value is treated as
+ * empty rather than thrown), and no save-schema change.
  */
 import type { Equipment } from "./equipment";
 import { EQUIP_SLOTS } from "./equipment";
 import { makeLoadout, equipOn, type EquipmentLoadout } from "./loadout";
+import { safeGetJson, safeSetJson, type CoreStorage } from "../contract/storage";
 
 const STORAGE_KEY = "wetrun_equipment";
 
@@ -26,37 +27,30 @@ export interface LoadoutRegistry {
 }
 
 /** The equipped ids, by slot. Empty when storage is unavailable or malformed. */
-export function readEquippedIds(): Readonly<Record<string, string>> {
-  if (typeof localStorage === "undefined") return {};
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw === null) return {};
-    const parsed: unknown = JSON.parse(raw);
-    if (parsed === null || typeof parsed !== "object") return {};
-    const out: Record<string, string> = {};
-    for (const slot of EQUIP_SLOTS) {
-      const value = (parsed as Record<string, unknown>)[slot];
-      if (typeof value === "string" && value !== "") out[slot] = value;
-    }
-    return out;
-  } catch {
-    return {};
+export function readEquippedIds(
+  storage: CoreStorage | null | undefined,
+): Readonly<Record<string, string>> {
+  const parsed = safeGetJson(storage, STORAGE_KEY);
+  if (parsed === undefined || parsed === null || typeof parsed !== "object") return {};
+  const out: Record<string, string> = {};
+  for (const slot of EQUIP_SLOTS) {
+    const value = (parsed as Record<string, unknown>)[slot];
+    if (typeof value === "string" && value !== "") out[slot] = value;
   }
+  return out;
 }
 
 /** Persist what is equipped. Unknown slots are dropped, so the key stays small. */
-export function writeEquippedIds(loadout: EquipmentLoadout): void {
-  if (typeof localStorage === "undefined") return;
-  try {
-    const ids: Record<string, string> = {};
-    for (const slot of EQUIP_SLOTS) {
-      const item = loadout.get(slot);
-      if (item !== null) ids[slot] = item.id;
-    }
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(ids));
-  } catch {
-    // Storage full or blocked — the loadout is a convenience, never a gate.
+export function writeEquippedIds(
+  storage: CoreStorage | null | undefined,
+  loadout: EquipmentLoadout,
+): void {
+  const ids: Record<string, string> = {};
+  for (const slot of EQUIP_SLOTS) {
+    const item = loadout.get(slot);
+    if (item !== null) ids[slot] = item.id;
   }
+  safeSetJson(storage, STORAGE_KEY, ids);
 }
 
 /** Build a loadout from stored ids, skipping anything the registry no longer has. */

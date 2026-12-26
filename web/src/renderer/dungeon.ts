@@ -12,7 +12,7 @@ import { Grid } from "../core/types";
 import { PALETTE } from "./palette";
 import { TileType, EntityType, ItemType, MonsterType } from "../core/dungeon/dungeon_crawler";
 import { DungeonCrawler } from "../core/dungeon/dungeon_crawler";
-import { makeGrid, setCell } from "../core/grid";
+import { makeGrid, setCell } from "./grid";
 import { drawPanel, panelInnerRect, screenFrameRect, type PanelRect } from "./panel";
 
 /** Inset Green Grid frame of the dungeon screen (ADR-0237 §2): a one-cell

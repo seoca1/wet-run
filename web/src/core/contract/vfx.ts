@@ -4,9 +4,16 @@
  * the canonical effect taxonomy (ADR-0210, declared in src/data/effects.d.ts),
  * the per-instance animation model, and the spawn/advance/tick lifecycle.
  *
- * Rendering lives in combat_vfx_render_combat.ts (combat / damage / status)
- * and combat_vfx_render_scene.ts (ICE / boss / outcome / matrix). The public
- * entry point is the combat_vfx.ts barrel, which re-exports this module.
+ * This is a rule file, not a shell file: it names no canvas, no DOM node and
+ * no pixel. It used to live at `renderer/combat_vfx_core.ts`, but the core
+ * state carries `vfxInstances`, so the core had to reach into the renderer
+ * for two type names. A type a rule depends on has to be owned by the rule
+ * layer — so the file moved here, to the core's contract layer.
+ *
+ * Rendering lives in renderer/combat_vfx_render_combat.ts (combat / damage /
+ * status) and renderer/combat_vfx_render_scene.ts (ICE / boss / outcome /
+ * matrix). The renderer barrel `renderer/combat_vfx.ts` re-exports this
+ * module, so shell code that already imported it keeps working.
  */
 
 export type CombatVfxKind =

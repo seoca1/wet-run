@@ -9,7 +9,7 @@
  * the Green Grid frame's vertical rails intact.
  */
 import type { Grid } from "../core/types";
-import { setText } from "../core/grid";
+import { setText } from "./grid";
 import { t, type Language } from "../core/i18n";
 import { PALETTE } from "./palette";
 import { panelInnerRect, screenFrameRect } from "./panel";

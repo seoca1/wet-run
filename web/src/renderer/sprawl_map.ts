@@ -12,7 +12,7 @@
  */
 import type { Grid, Position } from "../core/types";
 import type { FactionScores } from "../core/state/faction_reputation";
-import { makeGrid, setText, setCell } from "../core/grid";
+import { makeGrid, setText, setCell } from "./grid";
 import { type Language } from "../core/i18n";
 import { PALETTE } from "./palette";
 import { wrapText } from "./panel";

@@ -8,7 +8,7 @@ import {
   layoutForViewport,
   watchLayout,
   type Layout,
-} from "../src/core/layout";
+} from "../src/platform/layout";
 
 interface MatchMediaStub {
   matches: boolean;

@@ -14,9 +14,11 @@
  *     offered" at grades 1-2 turn into something.
  *
  * Using prep **spends** the stockpile: it is a hoard, not a permanent bonus.
- * Stored in localStorage, like the far-grid unlock and the completion record —
- * not in `SaveSlot`, so there is no save-schema change.
+ * Stored through the core's storage port — like the far-grid unlock and the
+ * completion record — not in `SaveSlot`, so there is no save-schema change.
  */
+import { safeGet, safeSet, type CoreStorage } from "../contract/storage";
+
 const WALLET_STORAGE_KEY = "wetrun_prep_wallet";
 
 /** Most the stockpile can contribute to one prep, as a share of the table.
@@ -42,39 +44,24 @@ export const PREP_WALLET_FLOOR_SHIELD = 30;
 export const PREP_WALLET_BANK_SHARE = 0.5;
 
 /** Read the stockpile. Returns 0 when storage is unavailable or malformed. */
-export function readPrepWallet(): number {
-  if (typeof localStorage === "undefined") return 0;
-  try {
-    const raw = localStorage.getItem(WALLET_STORAGE_KEY);
-    if (raw === null) return 0;
-    const value = Number.parseInt(raw, 10);
-    return Number.isFinite(value) && value > 0 ? value : 0;
-  } catch {
-    return 0;
-  }
+export function readPrepWallet(storage: CoreStorage | null | undefined): number {
+  const raw = safeGet(storage, WALLET_STORAGE_KEY);
+  if (raw === null) return 0;
+  const value = Number.parseInt(raw, 10);
+  return Number.isFinite(value) && value > 0 ? value : 0;
 }
 
 /** Add to the stockpile; returns the new balance. */
-export function addPrepWallet(amount: number): number {
-  const next = readPrepWallet() + Math.max(0, Math.floor(amount));
-  if (typeof localStorage === "undefined") return next;
-  try {
-    localStorage.setItem(WALLET_STORAGE_KEY, String(next));
-  } catch {
-    // Storage full or blocked: the stockpile is a bonus, never a blocker.
-  }
+export function addPrepWallet(storage: CoreStorage | null | undefined, amount: number): number {
+  const next = readPrepWallet(storage) + Math.max(0, Math.floor(amount));
+  safeSet(storage, WALLET_STORAGE_KEY, String(next));
   return next;
 }
 
 /** Spend from the stockpile; returns the new balance. */
-export function spendPrepWallet(amount: number): number {
-  const next = Math.max(0, readPrepWallet() - Math.max(0, Math.floor(amount)));
-  if (typeof localStorage === "undefined") return next;
-  try {
-    localStorage.setItem(WALLET_STORAGE_KEY, String(next));
-  } catch {
-    // ignore
-  }
+export function spendPrepWallet(storage: CoreStorage | null | undefined, amount: number): number {
+  const next = Math.max(0, readPrepWallet(storage) - Math.max(0, Math.floor(amount)));
+  safeSet(storage, WALLET_STORAGE_KEY, String(next));
   return next;
 }
 

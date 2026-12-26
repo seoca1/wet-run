@@ -12,7 +12,7 @@
  * and have no headroom. So the stockpile does not stack on a tuned grant: it
  * fills the grades the advance skips, where "nothing offered" used to be.
  */
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import {
   addPrepWallet,
   PREP_WALLET_BANK_SHARE,
@@ -22,29 +22,36 @@ import {
   spendPrepWallet,
 } from "../src/core/state/prep_wallet";
 import { prepGrantFor, PREP_HP_BY_GRADE, PREP_SHIELD_BY_GRADE } from "../src/core/state/prep";
+import { memoryStorage, type MemoryStorage } from "./helpers/memory_storage";
 
 const KEY = "wetrun_prep_wallet";
 
+// The stockpile reads through the core's storage port rather than naming
+// `localStorage` (see `src/core/contract/storage.ts`), so the test hands it
+// an in-memory store.
+let store: MemoryStorage;
+
 describe("ADR-0284 · the prep stockpile", () => {
-  beforeEach(() => localStorage.removeItem(KEY));
-  afterEach(() => localStorage.removeItem(KEY));
+  beforeEach(() => {
+    store = memoryStorage();
+  });
 
   it("starts empty and banks, spends, and floors at zero", () => {
     // Given / When / Then
-    expect(readPrepWallet()).toBe(0);
-    expect(addPrepWallet(120)).toBe(120);
-    expect(readPrepWallet()).toBe(120);
-    expect(spendPrepWallet(50)).toBe(70);
-    expect(spendPrepWallet(999)).toBe(0);
-    expect(readPrepWallet()).toBe(0);
+    expect(readPrepWallet(store)).toBe(0);
+    expect(addPrepWallet(store, 120)).toBe(120);
+    expect(readPrepWallet(store)).toBe(120);
+    expect(spendPrepWallet(store, 50)).toBe(70);
+    expect(spendPrepWallet(store, 999)).toBe(0);
+    expect(readPrepWallet(store)).toBe(0);
   });
 
   it("ignores a malformed or negative stored value", () => {
     // Given
-    localStorage.setItem(KEY, "not a number");
-    expect(readPrepWallet()).toBe(0);
-    localStorage.setItem(KEY, "-40");
-    expect(readPrepWallet()).toBe(0);
+    store.setItem(KEY, "not a number");
+    expect(readPrepWallet(store)).toBe(0);
+    store.setItem(KEY, "-40");
+    expect(readPrepWallet(store)).toBe(0);
   });
 
   it("never stacks on a grade the advance already covers", () => {

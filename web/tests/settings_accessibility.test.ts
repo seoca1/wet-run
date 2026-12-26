@@ -17,7 +17,7 @@ import {
   type SettingsField,
   type SettingsState,
 } from "../src/renderer/settings";
-import { INITIAL_PWA_STATE } from "../src/core/pwa_manager";
+import { INITIAL_PWA_STATE } from "../src/platform/pwa_manager";
 
 const baseState: SettingsState = {
   selectedField: "audio",

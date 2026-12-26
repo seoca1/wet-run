@@ -9,7 +9,7 @@
  * the last-run record. The renderer only draws what `menuColdOpen` returns.
  */
 import type { Grid } from "../core/types";
-import { makeGrid } from "../core/grid";
+import { makeGrid } from "./grid";
 import { t, type Language } from "../core/i18n";
 import { PALETTE } from "./palette";
 import { drawPanel, panelInnerRect, screenFrameRect, setInnerText } from "./panel";

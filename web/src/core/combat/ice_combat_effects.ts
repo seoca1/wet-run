@@ -87,7 +87,7 @@ export interface IceEffectOutcome {
   readonly message: string | null;
   /** VFX instances the effect spawned — display only, never read by the
    * combat math. Empty when the effect was inert. */
-  readonly vfx: ReadonlyArray<import("../../renderer/combat_vfx.ts").CombatVfxInstance>;
+  readonly vfx: ReadonlyArray<import("../contract/vfx.ts").CombatVfxInstance>;
 }
 
 export function replaceEffect(

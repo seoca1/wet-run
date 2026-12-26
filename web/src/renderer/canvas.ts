@@ -7,7 +7,7 @@
  * in Commit 2. Visual fidelity matters more than performance here.
  */
 import type { Cell, Grid } from "../core/types";
-import type { Layout } from "../core/layout";
+import type { Layout } from "../platform/layout";
 import { canvasGeometry, sanitizeTextScale } from "./canvas_geometry";
 import { PALETTE } from "./palette";
 

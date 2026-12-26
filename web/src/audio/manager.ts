@@ -7,6 +7,15 @@
 
 import type { Howl as HowlType } from "howler";
 
+import { SFX_IDS } from "../core/contract/sound";
+import type { SoundEffectId } from "../core/contract/sound";
+
+/** The sound-effect id vocabulary now lives in `core/contract/sound` — the
+ *  core side of the audio port. Re-exported here so every existing importer
+ *  of `audio/manager` keeps working unchanged. */
+export { SFX_IDS };
+export type { SoundEffectId };
+
 export const BGM_IDS = {
   TITLE: "sounds/bgm/title.wav",
   MENU: "sounds/bgm/menu.wav",
@@ -30,35 +39,7 @@ export const BGM_IDS = {
   INDUSTRIAL: "sounds/theme_industrial.mp3",
 } as const;
 
-export const SFX_IDS = {
-  CLICK: "sounds/sfx/click.wav",
-  CONFIRM: "sounds/sfx/confirm.wav",
-  BACK: "sounds/sfx/back.wav",
-  EQUIP: "sounds/sfx/equip.wav",
-  HEAL: "sounds/sfx/heal.wav",
-  DAMAGE: "sounds/sfx/damage.wav",
-  ATTACK: "sounds/sfx/attack.wav",
-  ICE_BREAK: "sounds/sfx/ice_break.wav",
-  LOOT_DROP: "sounds/sfx/loot_drop.wav",
-  CREDIT_GAIN: "sounds/sfx/credit_gain.wav",
-  CREDIT_SPEND: "sounds/sfx/credit_spend.wav",
-  DEATH: "sounds/sfx/death.wav",
-  VICTORY: "sounds/sfx/victory.wav",
-  BOSS_INTRO: "sounds/sfx/boss_intro.wav",
-  PHASE_CHANGE: "sounds/sfx/phase_change.wav",
-  COMBAT_HIT: "sounds/sfx_combat_hit.wav",
-  DEFEAT: "sounds/sfx_defeat.wav",
-  COMBAT_BLOCK: "sounds/sfx/combat_block.wav",
-  COMBAT_SKILL_STRIKE: "sounds/sfx/combat_skill_strike.wav",
-  COMBAT_SKILL_BURST: "sounds/sfx/combat_skill_burst.wav",
-  COMBAT_SKILL_GUARD: "sounds/sfx/combat_skill_guard.wav",
-  COMBAT_SKILL_SUPPORT: "sounds/sfx/combat_skill_support.wav",
-  MOVEMENT_STEP: "sounds/sfx/movement_step.wav",
-  MOVEMENT_NODE: "sounds/sfx/movement_node.wav",
-} as const;
-
 export type SoundId = (typeof BGM_IDS)[keyof typeof BGM_IDS];
-export type SoundEffectId = (typeof SFX_IDS)[keyof typeof SFX_IDS];
 
 const PHASE_TO_SOUND: Readonly<Record<string, SoundId | null>> = {
   menu: BGM_IDS.MENU,

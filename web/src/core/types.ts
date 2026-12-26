@@ -253,7 +253,7 @@ export interface GameState {
   readonly bossPhase: BossPhase; // 0 = no boss active, 1..4 = boss phase
   readonly endingChoice: EndingChoice | null;
   // Tier 5.5: active combat VFX (animation overlay).
-  readonly vfxInstances: ReadonlyArray<import("../renderer/combat_vfx.ts").CombatVfxInstance>;
+  readonly vfxInstances: ReadonlyArray<import("./contract/vfx.ts").CombatVfxInstance>;
   // Combat engine state (Python parity damage system)
   readonly playerCombo: number;
   readonly comboLastHitMs: number;

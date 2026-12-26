@@ -22,6 +22,7 @@
  */
 
 import { combatHandRow } from "../combat/program_affordance";
+import { safeGet, safeSet, type CoreStorage } from "../contract/storage";
 
 /** localStorage key the tutorial overlay writes on completion. */
 export const TUTORIAL_COMPLETED_KEY = "wetrun_tutorial_completed";
@@ -29,31 +30,21 @@ export const TUTORIAL_COMPLETED_KEY = "wetrun_tutorial_completed";
 /** localStorage key written when the player has started a run at least once. */
 export const HAS_PLAYED_KEY = "wetrun_has_played";
 
-/** Minimal storage port — `localStorage` in the browser, a stub in tests. */
-export interface OnboardingStorage {
-  getItem(key: string): string | null;
-  setItem(key: string, value: string): void;
-}
+/** The storage port the onboarding flags are read through.
+ *
+ * @deprecated Use `CoreStorage` from `core/contract/storage.ts` — this alias
+ *   stays so existing importers keep working.
+ */
+export type OnboardingStorage = CoreStorage;
 
 /** Read the tutorial-completed flag. Returns `false` when storage is absent. */
 export function isTutorialCompleted(storage: OnboardingStorage | null | undefined): boolean {
-  if (!storage) return false;
-  try {
-    return storage.getItem(TUTORIAL_COMPLETED_KEY) === "true";
-  } catch {
-    // A blocked / quota-exceeded localStorage must never break the boot.
-    return false;
-  }
+  return safeGet(storage, TUTORIAL_COMPLETED_KEY) === "true";
 }
 
 /** Mark the tutorial as completed. Silently no-ops when storage is absent. */
 export function markTutorialCompleted(storage: OnboardingStorage | null | undefined): void {
-  if (!storage) return;
-  try {
-    storage.setItem(TUTORIAL_COMPLETED_KEY, "true");
-  } catch {
-    // ignore — the tutorial is a nicety, never a hard requirement.
-  }
+  safeSet(storage, TUTORIAL_COMPLETED_KEY, "true");
 }
 
 /** localStorage key: how many runs this profile has finished (ADR-0315). */
@@ -61,44 +52,24 @@ export const RUNS_FINISHED_KEY = "wetrun_runs_finished";
 
 /** Runs finished — deaths and endings both count. 0 on a fresh profile. */
 export function runsFinished(storage: OnboardingStorage | null | undefined): number {
-  if (!storage) return 0;
-  try {
-    const raw = storage.getItem(RUNS_FINISHED_KEY);
-    const n = raw === null ? 0 : Number(raw);
-    return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
-  } catch {
-    return 0;
-  }
+  const raw = safeGet(storage, RUNS_FINISHED_KEY);
+  const n = raw === null ? 0 : Number(raw);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
 }
 
 /** Record a finished run. No-ops without storage. */
 export function markRunFinished(storage: OnboardingStorage | null | undefined): void {
-  if (!storage) return;
-  try {
-    storage.setItem(RUNS_FINISHED_KEY, String(runsFinished(storage) + 1));
-  } catch {
-    // ignore
-  }
+  safeSet(storage, RUNS_FINISHED_KEY, String(runsFinished(storage) + 1));
 }
 
 /** Has this profile started a run at least once? (ADR-0315) */
 export function hasPlayedBefore(storage: OnboardingStorage | null | undefined): boolean {
-  if (!storage) return false;
-  try {
-    return storage.getItem(HAS_PLAYED_KEY) === "true";
-  } catch {
-    return false;
-  }
+  return safeGet(storage, HAS_PLAYED_KEY) === "true";
 }
 
 /** Record that a run has been started. No-ops without storage. */
 export function markPlayed(storage: OnboardingStorage | null | undefined): void {
-  if (!storage) return;
-  try {
-    storage.setItem(HAS_PLAYED_KEY, "true");
-  } catch {
-    // ignore
-  }
+  safeSet(storage, HAS_PLAYED_KEY, "true");
 }
 
 /**

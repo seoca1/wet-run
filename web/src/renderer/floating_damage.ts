@@ -19,7 +19,7 @@
  * grid*, not as a DOM overlay (proposal §R6 rejected sprite/DOM numbers).
  */
 import type { Grid } from "../core/types";
-import { setText } from "../core/grid";
+import { setText } from "./grid";
 import { PALETTE } from "./palette";
 
 /** The damage-number branches. */

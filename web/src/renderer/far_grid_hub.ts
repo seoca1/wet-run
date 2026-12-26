@@ -11,7 +11,7 @@
  * short to fit even one line of detail.
  */
 import type { Grid, Mission } from "../core/types";
-import { makeGrid, setText } from "../core/grid";
+import { makeGrid, setText } from "./grid";
 import { t, type Language } from "../core/i18n";
 import { PALETTE } from "./palette";
 

@@ -3,7 +3,7 @@
  * Framed like the other screens (ADR-0237 §2): an inset Green Grid frame,
  * content written through `setInnerText`, frame drawn last.
  */
-import { makeGrid, type Grid } from "../core/grid";
+import { makeGrid, type Grid } from "./grid";
 import type { Inventory } from "../core/types";
 import type { MaterialDef, Recipe } from "../core/state/crafting";
 import { PALETTE } from "./palette";

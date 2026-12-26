@@ -7,7 +7,7 @@
  * The reducer's arrow / Enter semantics are unchanged; this only draws them.
  */
 import type { Grid, Matrix, Ice } from "../core/types";
-import { makeGrid } from "../core/grid";
+import { makeGrid } from "./grid";
 import type { Language } from "../core/i18n";
 import { PALETTE } from "./palette";
 import { CARD_ROWS, matrixCardLines, type MatrixPosition } from "./matrix_nodes";

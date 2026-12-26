@@ -1,5 +1,5 @@
 /** Viewport-first presentation geometry (ADR-0237 §3–4). No DOM or game state. */
-import { layeredRows, type Layout, type LayoutBase } from "../core/layout";
+import { layeredRows, type Layout, type LayoutBase } from "../platform/layout";
 
 export interface CanvasViewport {
   readonly width: number;

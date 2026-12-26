@@ -1,76 +1,32 @@
 # Auto-label config
-# PR/Issue 제목 또는 본문에 키워드 매칭 → 라벨 자동 적용
+#
+# Format: actions/labeler v5 (the workflow pins `actions/labeler` to the v5
+# release). v5 matches **changed files** and **branch names** — it cannot match
+# PR title/body keywords the way the pre-v5 config did. The previous file here
+# was the v1 format, which made the action fail on every PR with
+# "found unexpected type for label 'phase-1' (should be array of config
+# options)".
+#
+# Only labels that actually exist in this repository are used. The old config
+# named a set of project labels (phase-1..6, prologue, combat, sound, i18n,
+# dashboard, equipment, ...) that were never created in the repo, so they could
+# not be applied. `dashboard` and `enhancement` are the two that the issue
+# templates use.
 
-phase-1:
-  - phase-1
-  - "Phase 1"
-  - 소설 문서
-phase-2:
-  - phase-2
-  - "Phase 2"
-  - 데모
-phase-3:
-  - phase-3
-  - "Phase 3"
-  - 게임 구조
-phase-4:
-  - phase-4
-  - "Phase 4"
-  - 사운드
-phase-5:
-  - phase-5
-  - "Phase 5"
-  - 통합
-phase-6:
-  - phase-6
-  - "Phase 6"
-  - 엔딩 확장
+documentation:
+  - changed-files:
+      - any-glob-to-any-file:
+          - '**/*.md'
+          - 'docs/**'
 
-prologue:
-  - prologue
-  - 프롤로그
-event:
-  - event-dialogue
-  - event_dialogue
-  - 이벤트
-stage:
-  - stage
-  - 스테이지
-  - 진행
+enhancement:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'web/src/**'
+          - 'web/e2e/**'
+
 dashboard:
-  - dashboard
-  - 대시보드
-combat:
-  - combat
-  - 전투
-  - RT-MS
-cyberspace:
-  - cyberspace
-  - 사이버스페이스
-  - 매트릭스
-equipment:
-  - equipment
-  - 장비
-  - 인벤토리
-sound:
-  - sound
-  - 사운드
-  - audio
-i18n:
-  - i18n
-  - 번역
-  - 한영
-
-python:
-  - "*.py"
-  - "src/wet_run/"
-html:
-  - "*.html"
-  - "dashboard/"
-  - "*.css"
-json:
-  - "*.json"
-  - "design/"
-markdown:
-  - "*.md"
-  - "docs/"
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'dashboard/**'
+          - 'web/src/app/dashboard/**'

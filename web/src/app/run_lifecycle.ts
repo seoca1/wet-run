@@ -20,7 +20,7 @@ import type {
 } from "../core/types";
 import type { ArcId } from "../core/combat/ending_resolver";
 import type { DialogueBeat } from "../core/state/event_beats";
-import type { Layout } from "../core/layout";
+import type { Layout } from "../platform/layout";
 import type { SettingsState } from "../renderer/settings";
 import type { InfoMarket } from "../core/info_market";
 import type { DungeonCrawler } from "../core/dungeon/dungeon_crawler";
@@ -30,7 +30,7 @@ import type { OwnedSet } from "../core/state/owned_equipment";
 import type { PrepChoice } from "../core/state/prep";
 import type { LootCommit, MatrixArrival } from "../renderer/growth_reveal";
 import { makeInfoMarket } from "../core/state/crafting";
-import { makeGrid } from "../core/grid";
+import { makeGrid } from "../renderer/grid";
 import { startingDeck } from "../core/state/starting_deck";
 import { JOCKEYS } from "../core/state/jockey";
 import { applyPrep } from "../core/state/prep";
@@ -122,7 +122,7 @@ export function startRun(host: RunLifecycleHost): void {
   // ADR-0317 (3b): the construct introduces herself on the first jack-in, and
   // only then — a profile that has finished a run has already met her.
   host.runIntroBeat = runOpeningBeat(
-    runsFinished(typeof localStorage === "undefined" ? null : localStorage),
+    runsFinished(browserStorage()),
     host.settingsState?.language ?? "en",
   );
   const programs = host.programs;
@@ -130,9 +130,7 @@ export function startRun(host: RunLifecycleHost): void {
   const deck = startingDeck(programs, JOCKEYS[host.selectedJockey]?.id ?? null);
   const ice = missionIce(mission, host.iceTypes);
   const initial = makeInitialState(mission, ice, deck);
-  const progress = readPersistentProgress(
-    typeof localStorage === "undefined" ? null : localStorage,
-  );
+  const progress = readPersistentProgress(browserStorage());
   host.state = openArrivalEncounter({
     // ADR-0284: whatever the stockpile paid for is spent here, so it is a
     // hoard rather than a permanent bonus.
@@ -232,14 +230,14 @@ export function settleRun(host: RunLifecycleHost): void {
   const run = host.state?.inventory ?? null;
   host.inventory = mergeRunIntoWallet(host.inventory, run, host.runWalletSeed);
   host.runWalletSeed = null;
-  writeWalletMaterials(host.inventory.materials);
+  writeWalletMaterials(browserStorage(), host.inventory.materials);
   // ADR-0329 / ADR-0346: gear salvaged during the run becomes owned when it
   // ends. The fold lives in `owned_equipment.ts` (tested); the same record is
   // returned when nothing was added, so the write is skipped then.
   const owned = mergeDroppedEquipment(host.ownedEquipment, host.state?.droppedEquipment ?? []);
   if (owned !== host.ownedEquipment) {
     host.ownedEquipment = owned;
-    writeOwnedIds(owned);
+    writeOwnedIds(browserStorage(), owned);
   }
 }
 
@@ -291,11 +289,12 @@ export function noteRunFinished(
    *  cleared. Optional; missing keeps the stored standing. */
   runFactionScores?: import("../core/state/faction_reputation").FactionScores,
 ): void {
-  if (typeof localStorage === "undefined") return;
-  markRunFinished(localStorage);
+  const storage = browserStorage();
+  if (storage === null) return;
+  markRunFinished(storage);
   // ADR-0315 slice 1: the title needs to know how the last run ended. The
   // jockey is still selected on the host; the grade is not carried this far.
-  writeLastRun(localStorage, {
+  writeLastRun(storage, {
     outcome,
     jockey: JOCKEYS[host.selectedJockey]?.id ?? null,
     grade: null,
@@ -303,9 +302,9 @@ export function noteRunFinished(
   });
   // Meta progression (owner-confirmed 2026-12-06): the profile keeps its faction
   // standing into the next run and advances the run count the ICE curve reads.
-  const progress = readPersistentProgress(localStorage);
+  const progress = readPersistentProgress(storage);
   writePersistentProgress(
-    localStorage,
+    storage,
     noteContractCompleted(progress, runFactionScores ?? progress.factionScores),
   );
   host.menuSelectionNormalized = false;
@@ -320,3 +319,5 @@ export async function refreshSaveCache(host: RunLifecycleHost): Promise<void> {
   // autosave and loop on every write.
   if (host.screen === "menu" && host.state === null) host.draw();
 }
+
+import { browserStorage } from "./storage";

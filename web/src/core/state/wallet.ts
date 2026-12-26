@@ -16,6 +16,7 @@
  * the merge subtracts the seed rather than assigning the run's wallet back.
  */
 import type { Inventory, Program } from "../types";
+import { safeGetJson, safeSetJson, type CoreStorage } from "../contract/storage";
 
 /** Material stacks: add, dropping anything that nets to zero or less. */
 export function addStacks(
@@ -137,30 +138,23 @@ export function mergeRunIntoWallet(
 const STORAGE_KEY = "wetrun_materials";
 
 /** The stored hoard. An unreadable value degrades to empty, never throws. */
-export function readWalletMaterials(): Readonly<Record<string, number>> {
-  if (typeof localStorage === "undefined") return {};
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw === null) return {};
-    const parsed: unknown = JSON.parse(raw);
-    if (parsed === null || typeof parsed !== "object") return {};
-    const out: Record<string, number> = {};
-    for (const [k, v] of Object.entries(parsed as Record<string, unknown>)) {
-      const n = Math.floor(Number(v));
-      if (Number.isFinite(n) && n > 0) out[k] = n;
-    }
-    return out;
-  } catch {
-    return {};
+export function readWalletMaterials(
+  storage: CoreStorage | null | undefined,
+): Readonly<Record<string, number>> {
+  const parsed = safeGetJson(storage, STORAGE_KEY);
+  if (parsed === undefined || parsed === null || typeof parsed !== "object") return {};
+  const out: Record<string, number> = {};
+  for (const [k, v] of Object.entries(parsed as Record<string, unknown>)) {
+    const n = Math.floor(Number(v));
+    if (Number.isFinite(n) && n > 0) out[k] = n;
   }
+  return out;
 }
 
 /** Persist the hoard. Storage is a convenience, so failure is silent. */
-export function writeWalletMaterials(materials: Readonly<Record<string, number>>): void {
-  if (typeof localStorage === "undefined") return;
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(addStacks(materials, {})));
-  } catch {
-    // Storage full or blocked.
-  }
+export function writeWalletMaterials(
+  storage: CoreStorage | null | undefined,
+  materials: Readonly<Record<string, number>>,
+): void {
+  safeSetJson(storage, STORAGE_KEY, addStacks(materials, {}));
 }

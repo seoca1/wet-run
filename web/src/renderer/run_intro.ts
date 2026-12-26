@@ -12,9 +12,9 @@
  */
 import type { ArcId } from "../core/combat/ending_resolver";
 import type { DialogueBeat } from "../core/state/event_beats";
-import { setText } from "../core/grid";
+import { setText } from "./grid";
 import type { Grid } from "../core/types";
-import { makeGrid } from "../core/grid";
+import { makeGrid } from "./grid";
 import { t, type Language } from "../core/i18n";
 import { PALETTE } from "./palette";
 

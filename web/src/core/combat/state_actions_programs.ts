@@ -10,7 +10,7 @@
  */
 
 import type { GameState, Program, StatusEffectInstance } from "../types";
-import type { CombatVfxInstance } from "../../renderer/combat_vfx";
+import type { CombatVfxInstance } from "../contract/vfx";
 import {
   applyStatus,
   applyTickEffects,
@@ -20,7 +20,7 @@ import {
   endedStatuses,
   statusEventLines,
 } from "../status";
-import { AudioManager } from "../../audio/manager";
+import { withSfxCue } from "../contract/sound";
 import { calculateDamage, countRoleSynergy, programPowerArmorBypassPct } from "./combat_engine";
 import { absorbIceDamage } from "./ice_combat_effects";
 import { programEffect, type ProgramEffect } from "./program_effects";
@@ -288,7 +288,9 @@ export function useProgram(state: GameState, programId: string): GameState {
   // combat_skill_*) based on the actual damage the program delivered.
   // damage === 0 with a non-support/guard program → COMBAT_BLOCK; role-driven
   // dispatch otherwise; falls back to legacy COMBAT_HIT default.
-  void AudioManager.getInstance().playSfx(pickProgramSfxId(program, damage));
+  // The cue is queued, not played: the reducer decides *what* should sound,
+  // the shell decides *how*. See `core/contract/sound.ts`.
+  const programSfxCue = pickProgramSfxId(program, damage);
 
   const slowIdx = state.statusEffects.findIndex((e) => e.kind === "slow" && e.target === "ice");
   const slowReduction = slowIdx >= 0 ? (state.statusEffects[slowIdx]?.magnitude ?? 0) : 0;
@@ -353,7 +355,7 @@ export function useProgram(state: GameState, programId: string): GameState {
           ),
         ]
       : [];
-  const dotOrRegenVfx: import("../../renderer/combat_vfx.ts").CombatVfxInstance[] = [];
+  const dotOrRegenVfx: import("../contract/vfx.ts").CombatVfxInstance[] = [];
   if (tickResult.burnDamagePlayer > 0 || tickResult.burnDamageIce > 0) {
     dotOrRegenVfx.push(
       import_vfx(
@@ -403,27 +405,30 @@ export function useProgram(state: GameState, programId: string): GameState {
       },
       { defeated: newlyDefeated, drops: lootDrops, kind: "program" },
     );
-    return victory;
+    return withSfxCue(victory, programSfxCue);
   }
   const activeIceNewHp = finalState.iceRoster[targetIdx]?.hp ?? 0;
   const shieldNote = shieldAbsorbed > 0 ? ` (${shieldAbsorbed} absorbed)` : "";
   const programMessage = isAoe
     ? `${program.name} → ${damage} dmg ALL (roster hit)${shieldNote}`
     : `${program.name} → ${damage} dmg (ICE HP: ${activeIceNewHp})${shieldNote}`;
-  return {
-    ...stateWithLoot,
-    iceRoster: stateWithLoot.iceRoster,
-    deck: newDeck,
-    discardPile: discard,
-    player: { ...stateWithLoot.player, alarm: newAlarm },
-    message: programMessage,
-    combatLog: [programMessage, ...statusLines, ...stateWithLoot.combatLog].slice(
-      0,
-      COMBAT_LOG_CAP,
-    ),
-    vfxInstances: vfxNew,
-    unlockedAchievements: stateWithLoot.unlockedAchievements,
-    achievementCredits: stateWithLoot.achievementCredits,
-    factionScores: stateWithLoot.factionScores,
-  };
+  return withSfxCue(
+    {
+      ...stateWithLoot,
+      iceRoster: stateWithLoot.iceRoster,
+      deck: newDeck,
+      discardPile: discard,
+      player: { ...stateWithLoot.player, alarm: newAlarm },
+      message: programMessage,
+      combatLog: [programMessage, ...statusLines, ...stateWithLoot.combatLog].slice(
+        0,
+        COMBAT_LOG_CAP,
+      ),
+      vfxInstances: vfxNew,
+      unlockedAchievements: stateWithLoot.unlockedAchievements,
+      achievementCredits: stateWithLoot.achievementCredits,
+      factionScores: stateWithLoot.factionScores,
+    },
+    programSfxCue,
+  );
 }

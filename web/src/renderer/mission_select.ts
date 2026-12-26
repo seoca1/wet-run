@@ -7,7 +7,7 @@
  */
 import type { Grid } from "../core/types";
 import type { State } from "../core/types";
-import { makeGrid } from "../core/grid";
+import { makeGrid } from "./grid";
 import { PALETTE } from "./palette";
 import {
   drawPanel,

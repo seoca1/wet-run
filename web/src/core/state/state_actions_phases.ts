@@ -22,7 +22,7 @@ import {
   pickMovementSfxId,
 } from "./state_helpers";
 import { iceIntroPayload } from "../combat/combat_entry_vfx";
-import { AudioManager } from "../../audio/manager";
+import { withSfxCue } from "../contract/sound";
 import {
   applyEncounterDecision,
   encounterGateMessage,
@@ -55,6 +55,7 @@ import { isCrawlVaultNode } from "./crawl_vault";
 import { resolveEnding, type EndingContext, type ArcId } from "../combat/ending_resolver";
 import { onMissionComplete, type FactionId } from "./faction_reputation";
 import { recordMissionComplete, evaluateFarGridUnlock } from "../dungeon/far_grid_gate";
+import { storageOf } from "../contract/storage";
 
 /** Tier 5: matrix view actions (navigate, enter combat, jack out). */
 export function applyMatrixAction(state: GameState, action: GameAction): GameState {
@@ -81,23 +82,27 @@ export function applyMatrixAction(state: GameState, action: GameAction): GameSta
           };
         }
       }
-      void AudioManager.getInstance().playSfx(pickMovementSfxId(true));
-      return openArrivalEncounter({
-        ...state,
-        currentNodeIndex: destination,
-        selectedMatrixNodeIndex: null,
-        encounterDecision: null,
-        visitedNodes: state.visitedNodes.includes(destination)
-          ? state.visitedNodes
-          : [...state.visitedNodes, destination],
-        turnCount: state.turnCount + 1,
-        // ADR-0359: a Data Vault announces itself and how to dive, so the
-        // affordance is discoverable without a tutorial.
-        message:
-          isCrawlVaultNode(target) && !(state.divedVaults ?? []).includes(destination)
-            ? "Data Vault — ENTER to dive, ↑↓ to move on"
-            : `Moved to ${target.zone} — ↑↓ picks the next route`,
-      });
+      // The cue is queued, not played: the reducer decides *what* should
+      // sound, the shell decides *how*. See `core/contract/sound.ts`.
+      return withSfxCue(
+        openArrivalEncounter({
+          ...state,
+          currentNodeIndex: destination,
+          selectedMatrixNodeIndex: null,
+          encounterDecision: null,
+          visitedNodes: state.visitedNodes.includes(destination)
+            ? state.visitedNodes
+            : [...state.visitedNodes, destination],
+          turnCount: state.turnCount + 1,
+          // ADR-0359: a Data Vault announces itself and how to dive, so the
+          // affordance is discoverable without a tutorial.
+          message:
+            isCrawlVaultNode(target) && !(state.divedVaults ?? []).includes(destination)
+              ? "Data Vault — ENTER to dive, ↑↓ to move on"
+              : `Moved to ${target.zone} — ↑↓ picks the next route`,
+        }),
+        pickMovementSfxId(true),
+      );
     }
     // Enter with no route on the unresolved ICE you stand on enters it.
     if (encounterGates(state, state.currentNodeIndex)) {
@@ -260,9 +265,13 @@ function applyTerminalLoot(state: GameState, action: GameAction): GameState {
   // Grid. Always record the mission id; on Arc-1, route the unlock decision
   // through the helper (legacy flag short-circuits to keep already-unlocked
   // saves unlocked; otherwise the helper evaluates the full-clear rule).
-  recordMissionComplete(state.mission.id);
+  // The store rides on the state, so the reducer asks for it rather than
+  // naming one — a rule that reached for `localStorage` itself could not be
+  // reused by a shell that keeps its profile somewhere else.
+  const storage = storageOf(state);
+  recordMissionComplete(storage, state.mission.id);
   if (arc === 1) {
-    evaluateFarGridUnlock();
+    evaluateFarGridUnlock(storage);
   }
   const ctx: EndingContext = {
     arc,

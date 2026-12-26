@@ -4,9 +4,15 @@
  * web MVP, we use an immutable Grid (Cells[][]) so each frame is a
  * pure function of GameState. This enables easy save/restore and
  * eliminates render-order bugs.
+ *
+ * The grid records *which* colour a character wears; it does not decide
+ * what the colours are. The colours belong to the shell — a colorblind
+ * mode re-points them at runtime — so the shell passes them in. The core
+ * keeps the default palette as a fallback for headless callers, but a
+ * shell that cares about accessibility passes the live palette.
  */
 import type { Cell, Position } from "./types";
-import { PALETTE } from "../renderer/palette";
+import { CORE_PALETTE } from "./contract/color";
 
 /** A 2D grid of cells with immutable operations. */
 export interface Grid {
@@ -15,6 +21,14 @@ export interface Grid {
   readonly cells: ReadonlyArray<ReadonlyArray<Cell>>;
   get(x: number, y: number): Cell | null;
   readonly [x: number]: ReadonlyArray<Cell> | undefined;
+}
+
+/** The colours a shell hands the core when it builds a grid. */
+export interface GridColors {
+  /** The colour of an empty cell's character. */
+  readonly foreground?: string;
+  /** The colour behind a character. */
+  readonly background?: string;
 }
 
 /** Get a cell at position, or null if out of bounds. */
@@ -29,13 +43,27 @@ export function getCell(
   return cells[y]?.[x] ?? null;
 }
 
-/** Build an empty grid filled with background cells. */
-export function makeGrid(width: number, height: number, bgColor = PALETTE.BACKGROUND): Grid {
+/**
+ * Build an empty grid filled with background cells.
+ *
+ * `colors` is how the shell keeps its accessibility modes working: a
+ * colorblind or high-contrast palette re-points the colours at runtime, and
+ * a grid built from the frozen default palette would ignore that. The
+ * default (no `colors`) is the frozen core palette, which is right for a
+ * headless caller that has no shell and no mode to honour.
+ */
+export function makeGrid(
+  width: number,
+  height: number,
+  bgColor = CORE_PALETTE.BACKGROUND,
+  colors: GridColors = {},
+): Grid {
+  const fg = colors.foreground ?? CORE_PALETTE.FOREGROUND;
   const cells: Cell[][] = [];
   for (let y = 0; y < height; y++) {
     const row: Cell[] = [];
     for (let x = 0; x < width; x++) {
-      row.push({ char: " ", fg: PALETTE.FOREGROUND, bg: bgColor });
+      row.push({ char: " ", fg, bg: bgColor });
     }
     cells.push(row);
   }
@@ -95,13 +123,19 @@ export function recordClippedText(text: string): void {
   if (clipped.length < CLIPPED_CAP) clipped.push(text);
 }
 
-/** Render a static text block. */
+/** Render a static text block.
+ *
+ * `fg` defaults to the core palette's green, and `bg` to its background.
+ * A shell that honours an accessibility mode passes the live palette's
+ * colours instead — the text should not sit on a colour the mode changed.
+ */
 export function setText(
   grid: Grid,
   x: number,
   y: number,
   text: string,
-  fg: string = PALETTE.GREEN_NEON,
+  fg: string = CORE_PALETTE.GREEN_NEON,
+  bg: string = CORE_PALETTE.BACKGROUND,
 ): Grid {
   // Off-grid text is dropped whole — the same loss as a cut, so the same record.
   if (x + text.length > grid.width || y < 0 || y >= grid.height) {
@@ -111,7 +145,7 @@ export function setText(
   for (let i = 0; i < text.length && x + i < grid.width; i++) {
     const ch = text[i];
     if (ch === undefined) break;
-    const cell: Cell = { char: ch, fg, bg: PALETTE.BACKGROUND };
+    const cell: Cell = { char: ch, fg, bg };
     current = setCell(current, { x: x + i, y }, cell);
   }
   return current;

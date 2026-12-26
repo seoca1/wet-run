@@ -38,6 +38,7 @@ import { campaignContinues, type Campaign } from "./campaign";
 import { addStacks } from "./wallet";
 import { UNIQUE_PROGRAMS } from "./card_reward";
 import { isTerminalNode } from "./run_end";
+import { withStorage, storageOf, type CoreStorage } from "../contract/storage";
 import missionsData from "../../data/missions.json";
 import type { RunMutator } from "./run_mutators";
 import {
@@ -169,8 +170,13 @@ function startNextLeg(previous: GameState, finished: GameState): GameState {
   if (campaign === undefined || leg === undefined) return finished;
   const deck = [...previous.deck, ...previous.drawPile, ...previous.discardPile];
   const fresh = makeInitialState(leg.mission, leg.ice, deck);
+  // The storage port rides across the leg boundary like every other field:
+  // `makeInitialState` builds a fresh state, and a fresh state carries no
+  // port. The next leg's rules persist through the same store as the last.
+  const port = storageOf(previous);
   return {
     ...fresh,
+    ...(port !== null ? withStorage(fresh, port) : {}),
     campaign: { legs: campaign.legs, completed: campaign.completed + 1 },
     player: { ...fresh.player, credits: previous.player.credits },
     ...(previous.uniquePickDone ? { uniquePickDone: true } : {}),
@@ -196,53 +202,71 @@ function startNextLeg(previous: GameState, finished: GameState): GameState {
   };
 }
 
-/** Pure reducer — apply an action to a state, returning a new state. */
-export function applyAction(state: GameState, action: GameAction): GameState {
+/** Pure reducer — apply an action to a state, returning a new state.
+ *
+ * `storage` is the profile store the reducer may persist through. It is
+ * optional: without it the reducer sees "no storage", which every core rule
+ * treats as "a fresh profile" rather than an error. The shell passes its own
+ * store (`app/storage.ts`); a test passes an in-memory one; a native shell
+ * passes whatever it has.
+ *
+ * The port is attached to the *input* state before the reducer runs, because a
+ * few rules persist from inside the reducer (the loot stop records a finished
+ * mission; a victory banks the prep stockpile). Attaching it up front lets the
+ * port ride the reducer's own spreads to the next state — see
+ * `contract/storage.ts` for why it rides on a symbol.
+ */
+export function applyAction(
+  state: GameState,
+  action: GameAction,
+  storage?: CoreStorage | null,
+): GameState {
+  const input = storage === undefined ? state : withStorage(state, storage);
   if (action.type === "idle_tick") {
-    return applyIdleAlarmTick(state, action.idleSinceMs, Date.now());
+    return applyIdleAlarmTick(input, action.idleSinceMs, Date.now());
   }
-  if (state.runPhase === "matrix") {
-    return applyMatrixAction(state, action);
+  if (input.runPhase === "matrix") {
+    return applyMatrixAction(input, action);
   }
-  if (state.runPhase === "loot") {
-    const next = applyLootAction(state, action);
+  if (input.runPhase === "loot") {
+    const next = applyLootAction(input, action);
     // ADR-0315 slice 2: a finished mission with another leg behind it starts
     // that leg instead of ending the run. The reducer resolved an ending on the
     // way through (it cannot know about the contract), so this boundary — which
     // owns `makeInitialState` — replaces it with the next mission.
-    if (next.runPhase === "ending" && campaignContinues(state.campaign)) {
-      return startNextLeg(state, next);
+    if (next.runPhase === "ending" && campaignContinues(input.campaign)) {
+      return startNextLeg(input, next);
     }
     return next;
   }
-  if (state.runPhase === "ending") {
-    return applyEndingAction(state, action);
+  if (input.runPhase === "ending") {
+    return applyEndingAction(input, action);
   }
-  if (state.runPhase === "dead") {
-    return applyDeathAction(state, action);
+  if (input.runPhase === "dead") {
+    return applyDeathAction(input, action);
   }
-  switch (state.phase) {
+  switch (input.phase) {
     case "menu":
-      return applyMenuAction(state, action);
+      return applyMenuAction(input, action);
     case "approach":
-      return applyApproachAction(state, action);
+      return applyApproachAction(input, action);
     case "combat": {
-      const result = applyCombatAction(state, action);
+      const result = applyCombatAction(input, action);
       if (result.runPhase !== "loot") return result;
       // Both program kills and companion kills resolve through this run boundary.
-      const cleared = state.clearedEncounterNodes ?? [];
+      const cleared = input.clearedEncounterNodes ?? [];
       return {
         ...result,
-        clearedEncounterNodes: cleared.includes(state.currentNodeIndex)
+        clearedEncounterNodes: cleared.includes(input.currentNodeIndex)
           ? cleared
-          : [...cleared, state.currentNodeIndex],
+          : [...cleared, input.currentNodeIndex],
       };
     }
     case "victory":
     case "defeat":
-      return applyEndAction(state, action);
+      return applyEndAction(input, action);
     case "exit":
-      return state;
+      return input;
   }
 }
 

@@ -22,7 +22,7 @@ import {
   LAYERED_MAX_WIDTH,
   SCENE_LAYER_RATIO,
   type Layout,
-} from "../src/core/layout";
+} from "../src/platform/layout";
 import { canvasGeometry } from "../src/renderer/canvas_geometry";
 import { AsciiRenderer, LAYERED_HUD_INSET } from "../src/renderer/canvas";
 import { renderDungeonMap, renderDungeonUi } from "../src/renderer/dungeon";

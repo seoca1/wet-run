@@ -25,7 +25,7 @@ import { renderGrid } from "../src/renderer/combat_grid";
 import { pickProgramVfxKind } from "../src/core/state/state_helpers";
 import { shakeStateFor } from "../src/renderer/screen_shake";
 import { composeCombatScreen, renderCombatScreen } from "../src/renderer/run_screen";
-import { triggerCombatVfxMs } from "../src/renderer/combat_vfx_core";
+import { triggerCombatVfxMs } from "../src/core/contract/vfx";
 import type { GameState, Ice, Program } from "../src/core/types";
 import iceJson from "../src/data/ice_types.json" with { type: "json" };
 import programsJson from "../src/data/programs.json" with { type: "json" };

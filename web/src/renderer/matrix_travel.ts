@@ -9,7 +9,7 @@
  * seen by the balance harness. Reduced motion (ADR-0236) means no travel.
  */
 import type { GameState, Grid } from "../core/types";
-import { setCell } from "../core/grid";
+import { setCell } from "./grid";
 import { PALETTE } from "./palette";
 import type { PanelRect } from "./panel";
 import type { BoardPlan } from "./matrix_board_layout";

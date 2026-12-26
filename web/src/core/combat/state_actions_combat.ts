@@ -11,7 +11,7 @@
  */
 
 import type { GameState, GameAction, Ice, BossPhase } from "../types";
-import type { CombatVfxInstance } from "../../renderer/combat_vfx";
+import type { CombatVfxInstance } from "../contract/vfx";
 import { AUTO_ATTACK_INTERVAL_MS, COMBO_BONUSES } from "./combat_engine";
 import { DEFAULT_BOSS_PROFILE, checkPhaseTransition } from "./boss_phases";
 import { enemyShouldUseSkill, selectSkillByPersonality } from "./ice_ai";

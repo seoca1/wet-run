@@ -5,7 +5,7 @@
  * the first registry entry, owned or not. This store is the missing axis —
  * tier-0 starters are owned, everything else is earned by crafting.
  */
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import {
   STARTING_OWNED,
   isOwned,
@@ -16,6 +16,7 @@ import {
   writeOwnedIds,
 } from "../src/core/state/owned_equipment";
 import { DEFAULT_REGISTRY } from "../src/core/state/equipment";
+import { memoryStorage, type MemoryStorage } from "./helpers/memory_storage";
 
 const KEY = "wetrun_owned_equipment";
 
@@ -63,23 +64,28 @@ describe("owned_equipment", () => {
   });
 
   describe("persistence", () => {
-    beforeEach(() => localStorage.removeItem(KEY));
-    afterEach(() => localStorage.removeItem(KEY));
+    // The ownership record reads through the core's storage port rather than
+    // naming `localStorage` (see `src/core/contract/storage.ts`), so the test
+    // hands it an in-memory store.
+    let store: MemoryStorage;
+    beforeEach(() => {
+      store = memoryStorage();
+    });
 
     it("round-trips through storage", () => {
-      writeOwnedIds(ownEquipment({}, "deck_street"));
-      expect(readOwnedIds()).toEqual({ deck_street: true });
-      expect(isOwned(readOwnedIds(), "deck_street")).toBe(true);
+      writeOwnedIds(store, ownEquipment({}, "deck_street"));
+      expect(readOwnedIds(store)).toEqual({ deck_street: true });
+      expect(isOwned(readOwnedIds(store), "deck_street")).toBe(true);
     });
 
     it("degrades to empty on malformed storage", () => {
-      localStorage.setItem(KEY, "{not json");
-      expect(readOwnedIds()).toEqual({});
+      store.setItem(KEY, "{not json");
+      expect(readOwnedIds(store)).toEqual({});
     });
 
     it("drops non-true values", () => {
-      localStorage.setItem(KEY, JSON.stringify({ a: false, b: true, c: 1 }));
-      expect(readOwnedIds()).toEqual({ b: true });
+      store.setItem(KEY, JSON.stringify({ a: false, b: true, c: 1 }));
+      expect(readOwnedIds(store)).toEqual({ b: true });
     });
   });
 });

@@ -12,7 +12,7 @@
  * and the menu renderer) is covered by the existing `state_actions.test.ts`
  * + `menu.test.ts` regression tests added in this commit.
  */
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import {
   arcOneMissionIds,
   FAR_GRID_LOCKED_MESSAGE,
@@ -27,94 +27,85 @@ import {
   resetFarGridUnlocked,
   setFarGridUnlocked,
 } from "../src/core/dungeon/far_grid_gate";
+import { memoryStorage, type MemoryStorage } from "./helpers/memory_storage";
 
 const FLAG_STORAGE_KEY = "wetrun_far_grid_unlocked";
 const COMPLETED_STORAGE_KEY = "wetrun_completed_missions";
 
-beforeEach(() => {
-  // Each test starts from a clean localStorage so writes don't leak between
-  // test cases (mirrors tutorial.test.ts convention).
-  try {
-    localStorage.removeItem(FLAG_STORAGE_KEY);
-    localStorage.removeItem(COMPLETED_STORAGE_KEY);
-  } catch {
-    // localStorage may be unavailable in some test environments — fall back.
-  }
-});
+// The gate reads through the core's storage port rather than naming
+// `localStorage` (see `src/core/contract/storage.ts`), so each test owns a
+// store. That also keeps the suite independent of the environment providing a
+// DOM — and lets the test read back exactly what the gate wrote.
+let store: MemoryStorage;
 
-afterEach(() => {
-  try {
-    localStorage.removeItem(FLAG_STORAGE_KEY);
-    localStorage.removeItem(COMPLETED_STORAGE_KEY);
-  } catch {
-    // ignore
-  }
+beforeEach(() => {
+  store = memoryStorage();
 });
 
 describe("far_grid_gate: locked-by-default", () => {
   it("returns false when localStorage has no entry (fresh save)", () => {
-    expect(isFarGridUnlocked()).toBe(false);
+    expect(isFarGridUnlocked(store)).toBe(false);
   });
 
   it("returns false when the stored value is anything other than '1'", () => {
-    localStorage.setItem(FLAG_STORAGE_KEY, "0");
-    expect(isFarGridUnlocked()).toBe(false);
-    localStorage.setItem(FLAG_STORAGE_KEY, "true");
-    expect(isFarGridUnlocked()).toBe(false);
-    localStorage.setItem(FLAG_STORAGE_KEY, "");
-    expect(isFarGridUnlocked()).toBe(false);
-    localStorage.setItem(FLAG_STORAGE_KEY, "garbage");
-    expect(isFarGridUnlocked()).toBe(false);
+    store.setItem(FLAG_STORAGE_KEY, "0");
+    expect(isFarGridUnlocked(store)).toBe(false);
+    store.setItem(FLAG_STORAGE_KEY, "true");
+    expect(isFarGridUnlocked(store)).toBe(false);
+    store.setItem(FLAG_STORAGE_KEY, "");
+    expect(isFarGridUnlocked(store)).toBe(false);
+    store.setItem(FLAG_STORAGE_KEY, "garbage");
+    expect(isFarGridUnlocked(store)).toBe(false);
   });
 });
 
 describe("far_grid_gate: unlocked-after-flag", () => {
   it("setFarGridUnlocked flips the flag and isFarGridUnlocked reads true", () => {
-    expect(isFarGridUnlocked()).toBe(false);
-    setFarGridUnlocked();
-    expect(isFarGridUnlocked()).toBe(true);
-    expect(localStorage.getItem(FLAG_STORAGE_KEY)).toBe("1");
+    expect(isFarGridUnlocked(store)).toBe(false);
+    setFarGridUnlocked(store);
+    expect(isFarGridUnlocked(store)).toBe(true);
+    expect(store.getItem(FLAG_STORAGE_KEY)).toBe("1");
   });
 
   it("setFarGridUnlocked is idempotent — returns false on re-call", () => {
-    setFarGridUnlocked();
-    expect(setFarGridUnlocked()).toBe(false);
-    expect(isFarGridUnlocked()).toBe(true);
+    setFarGridUnlocked(store);
+    expect(setFarGridUnlocked(store)).toBe(false);
+    expect(isFarGridUnlocked(store)).toBe(true);
   });
 
   it("setFarGridUnlocked returns true only on the first flip", () => {
-    expect(setFarGridUnlocked()).toBe(true);
-    expect(setFarGridUnlocked()).toBe(false);
-    expect(setFarGridUnlocked()).toBe(false);
+    expect(setFarGridUnlocked(store)).toBe(true);
+    expect(setFarGridUnlocked(store)).toBe(false);
+    expect(setFarGridUnlocked(store)).toBe(false);
   });
 
   it("resetFarGridUnlocked returns to the locked state", () => {
-    setFarGridUnlocked();
-    expect(isFarGridUnlocked()).toBe(true);
-    resetFarGridUnlocked();
-    expect(isFarGridUnlocked()).toBe(false);
-    expect(localStorage.getItem(FLAG_STORAGE_KEY)).toBeNull();
+    setFarGridUnlocked(store);
+    expect(isFarGridUnlocked(store)).toBe(true);
+    resetFarGridUnlocked(store);
+    expect(isFarGridUnlocked(store)).toBe(false);
+    expect(store.getItem(FLAG_STORAGE_KEY)).toBeNull();
   });
 });
 
 describe("far_grid_gate: persistence round-trip", () => {
   it("survives a simulated reload — write, reset module, read still true", () => {
-    setFarGridUnlocked();
-    expect(localStorage.getItem(FLAG_STORAGE_KEY)).toBe("1");
+    setFarGridUnlocked(store);
+    expect(store.getItem(FLAG_STORAGE_KEY)).toBe("1");
     // Simulate a fresh module import / page reload by re-reading only —
     // localStorage is the source of truth and the helper is stateless.
-    expect(isFarGridUnlocked()).toBe(true);
-    expect(isFarGridUnlocked()).toBe(true);
+    expect(isFarGridUnlocked(store)).toBe(true);
+    expect(isFarGridUnlocked(store)).toBe(true);
     // Cleanup
-    resetFarGridUnlocked();
-    expect(isFarGridUnlocked()).toBe(false);
+    resetFarGridUnlocked(store);
+    expect(isFarGridUnlocked(store)).toBe(false);
   });
 
   it("survives reset+write sequence without leaking between tests", () => {
     // Pre-state: locked (from beforeEach)
-    expect(isFarGridUnlocked()).toBe(false);
-    setFarGridUnlocked();
-    expect(isFarGridUnlocked()).toBe(true);
+    expect(isFarGridUnlocked(store)).toBe(false);
+    setFarGridUnlocked(store);
+    expect(isFarGridUnlocked(store)).toBe(true);
   });
 });
 
@@ -178,159 +169,159 @@ describe("far_grid_gate: dynamic Arc-1 derivation", () => {
 
 describe("far_grid_gate: completion record", () => {
   it("starts empty on a fresh save", () => {
-    expect(getCompletedMissions()).toEqual([]);
+    expect(getCompletedMissions(store)).toEqual([]);
   });
 
   it("recordMissionComplete adds an id and persists", () => {
-    expect(recordMissionComplete("data_retrieval")).toBe(true);
-    expect(getCompletedMissions()).toEqual(["data_retrieval"]);
+    expect(recordMissionComplete(store, "data_retrieval")).toBe(true);
+    expect(getCompletedMissions(store)).toEqual(["data_retrieval"]);
     expect(
-      JSON.parse(localStorage.getItem(COMPLETED_STORAGE_KEY) as string),
+      JSON.parse(store.getItem(COMPLETED_STORAGE_KEY) as string),
     ).toEqual(["data_retrieval"]);
   });
 
   it("recordMissionComplete returns false on duplicate id (idempotent)", () => {
-    expect(recordMissionComplete("data_retrieval")).toBe(true);
-    expect(recordMissionComplete("data_retrieval")).toBe(false);
-    expect(getCompletedMissions()).toEqual(["data_retrieval"]);
+    expect(recordMissionComplete(store, "data_retrieval")).toBe(true);
+    expect(recordMissionComplete(store, "data_retrieval")).toBe(false);
+    expect(getCompletedMissions(store)).toEqual(["data_retrieval"]);
   });
 
   it("recordMissionComplete rejects empty / non-string ids", () => {
-    expect(recordMissionComplete("")).toBe(false);
-    expect(getCompletedMissions()).toEqual([]);
+    expect(recordMissionComplete(store, "")).toBe(false);
+    expect(getCompletedMissions(store)).toEqual([]);
   });
 
   it("getCompletedMissions is defensive against non-JSON payloads", () => {
-    localStorage.setItem(COMPLETED_STORAGE_KEY, "{not json");
-    expect(getCompletedMissions()).toEqual([]);
+    store.setItem(COMPLETED_STORAGE_KEY, "{not json");
+    expect(getCompletedMissions(store)).toEqual([]);
   });
 
   it("getCompletedMissions is defensive against non-array payloads", () => {
-    localStorage.setItem(COMPLETED_STORAGE_KEY, JSON.stringify({ a: 1 }));
-    expect(getCompletedMissions()).toEqual([]);
+    store.setItem(COMPLETED_STORAGE_KEY, JSON.stringify({ a: 1 }));
+    expect(getCompletedMissions(store)).toEqual([]);
   });
 
   it("getCompletedMissions drops non-string entries", () => {
-    localStorage.setItem(
+    store.setItem(
       COMPLETED_STORAGE_KEY,
       JSON.stringify(["data_retrieval", 42, null, "", "delivery_to_finn"]),
     );
-    expect(getCompletedMissions()).toEqual([
+    expect(getCompletedMissions(store)).toEqual([
       "data_retrieval",
       "delivery_to_finn",
     ]);
   });
 
   it("resetCompletedMissions clears the record but leaves the flag intact", () => {
-    setFarGridUnlocked();
-    recordMissionComplete("data_retrieval");
-    resetCompletedMissions();
-    expect(getCompletedMissions()).toEqual([]);
+    setFarGridUnlocked(store);
+    recordMissionComplete(store, "data_retrieval");
+    resetCompletedMissions(store);
+    expect(getCompletedMissions(store)).toEqual([]);
     // Legacy flag survives — already-unlocked saves stay unlocked.
-    expect(isFarGridUnlocked()).toBe(true);
+    expect(isFarGridUnlocked(store)).toBe(true);
   });
 });
 
 describe("far_grid_gate: full-clear predicate (isArcOneCleared)", () => {
   it("returns false on a fresh save (no completions recorded)", () => {
-    expect(isArcOneCleared()).toBe(false);
+    expect(isArcOneCleared(store)).toBe(false);
   });
 
   it("returns false when 5 of 6 required ids are recorded", () => {
     const ids = arcOneMissionIds();
     expect(ids.length).toBe(6);
     for (let i = 0; i < 5; i++) {
-      expect(recordMissionComplete(ids[i] as string)).toBe(true);
+      expect(recordMissionComplete(store, ids[i] as string)).toBe(true);
     }
-    expect(isArcOneCleared()).toBe(false);
+    expect(isArcOneCleared(store)).toBe(false);
   });
 
   it("returns true when all 6 required ids are recorded", () => {
     for (const id of arcOneMissionIds()) {
-      recordMissionComplete(id);
+      recordMissionComplete(store, id);
     }
-    expect(isArcOneCleared()).toBe(true);
+    expect(isArcOneCleared(store)).toBe(true);
   });
 
   it("returns true vacuously when the required set is empty", () => {
-    expect(isArcOneCleared([])).toBe(true);
+    expect(isArcOneCleared(store, [])).toBe(true);
   });
 
   it("accepts an explicit required set (test isolation from catalog)", () => {
-    expect(isArcOneCleared(["a", "b", "c"])).toBe(false);
-    recordMissionComplete("a");
-    recordMissionComplete("b");
-    expect(isArcOneCleared(["a", "b", "c"])).toBe(false);
-    recordMissionComplete("c");
-    expect(isArcOneCleared(["a", "b", "c"])).toBe(true);
+    expect(isArcOneCleared(store, ["a", "b", "c"])).toBe(false);
+    recordMissionComplete(store, "a");
+    recordMissionComplete(store, "b");
+    expect(isArcOneCleared(store, ["a", "b", "c"])).toBe(false);
+    recordMissionComplete(store, "c");
+    expect(isArcOneCleared(store, ["a", "b", "c"])).toBe(true);
   });
 
   it("ignores completion of non-required ids (far-grid Arc-1 stays irrelevant)", () => {
-    recordMissionComplete("far_grid_prelude");
-    recordMissionComplete("don_mac_audit");
-    expect(isArcOneCleared()).toBe(false);
+    recordMissionComplete(store, "far_grid_prelude");
+    recordMissionComplete(store, "don_mac_audit");
+    expect(isArcOneCleared(store)).toBe(false);
   });
 
   it("is referentially transparent for a fixed completed set", () => {
-    recordMissionComplete("data_retrieval");
-    recordMissionComplete("delivery_to_finn");
-    expect(isArcOneCleared()).toBe(isArcOneCleared());
+    recordMissionComplete(store, "data_retrieval");
+    recordMissionComplete(store, "delivery_to_finn");
+    expect(isArcOneCleared(store)).toBe(isArcOneCleared(store));
   });
 });
 
 describe("far_grid_gate: evaluateFarGridUnlock auto-path", () => {
   it("returns false when no Arc-1 clear has happened yet", () => {
-    expect(evaluateFarGridUnlock()).toBe(false);
-    expect(isFarGridUnlocked()).toBe(false);
+    expect(evaluateFarGridUnlock(store)).toBe(false);
+    expect(isFarGridUnlocked(store)).toBe(false);
   });
 
   it("returns false with 5 of 6 completions (gate stays locked)", () => {
     const ids = arcOneMissionIds();
     for (let i = 0; i < 5; i++) {
-      recordMissionComplete(ids[i] as string);
+      recordMissionComplete(store, ids[i] as string);
     }
-    expect(evaluateFarGridUnlock()).toBe(false);
-    expect(isFarGridUnlocked()).toBe(false);
+    expect(evaluateFarGridUnlock(store)).toBe(false);
+    expect(isFarGridUnlocked(store)).toBe(false);
   });
 
   it("returns true and flips the flag exactly when all 6 ids are recorded", () => {
     const ids = arcOneMissionIds();
     for (let i = 0; i < ids.length - 1; i++) {
-      recordMissionComplete(ids[i] as string);
-      expect(evaluateFarGridUnlock()).toBe(false);
+      recordMissionComplete(store, ids[i] as string);
+      expect(evaluateFarGridUnlock(store)).toBe(false);
     }
-    recordMissionComplete(ids[ids.length - 1] as string);
-    expect(evaluateFarGridUnlock()).toBe(true);
-    expect(isFarGridUnlocked()).toBe(true);
+    recordMissionComplete(store, ids[ids.length - 1] as string);
+    expect(evaluateFarGridUnlock(store)).toBe(true);
+    expect(isFarGridUnlocked(store)).toBe(true);
   });
 
   it("is idempotent — re-evaluating an already-unlocked save is a no-op", () => {
-    for (const id of arcOneMissionIds()) recordMissionComplete(id);
-    expect(evaluateFarGridUnlock()).toBe(true);
-    expect(evaluateFarGridUnlock()).toBe(false);
-    expect(isFarGridUnlocked()).toBe(true);
+    for (const id of arcOneMissionIds()) recordMissionComplete(store, id);
+    expect(evaluateFarGridUnlock(store)).toBe(true);
+    expect(evaluateFarGridUnlock(store)).toBe(false);
+    expect(isFarGridUnlocked(store)).toBe(true);
   });
 
   it("does NOT re-lock a save that was unlocked under the legacy rule", () => {
     // Phase 2 rule: any Arc 1 clear flipped the flag.
-    setFarGridUnlocked();
+    setFarGridUnlocked(store);
     // Phase 2 tightening: completed-mission record is empty (legacy save),
     // full-clear predicate is false — but the flag must stay "1".
-    expect(isArcOneCleared()).toBe(false);
-    expect(evaluateFarGridUnlock()).toBe(false);
-    expect(isFarGridUnlocked()).toBe(true);
+    expect(isArcOneCleared(store)).toBe(false);
+    expect(evaluateFarGridUnlock(store)).toBe(false);
+    expect(isFarGridUnlocked(store)).toBe(true);
   });
 
   it("farGridUnlocked ORs the legacy flag and the full-clear predicate", () => {
     // Legacy-only branch
-    setFarGridUnlocked();
-    expect(farGridUnlocked()).toBe(true);
-    resetFarGridUnlocked();
-    expect(farGridUnlocked()).toBe(false);
+    setFarGridUnlocked(store);
+    expect(farGridUnlocked(store)).toBe(true);
+    resetFarGridUnlocked(store);
+    expect(farGridUnlocked(store)).toBe(false);
     // Full-clear-only branch
-    for (const id of arcOneMissionIds()) recordMissionComplete(id);
-    expect(isFarGridUnlocked()).toBe(false);
-    expect(isArcOneCleared()).toBe(true);
-    expect(farGridUnlocked()).toBe(true);
+    for (const id of arcOneMissionIds()) recordMissionComplete(store, id);
+    expect(isFarGridUnlocked(store)).toBe(false);
+    expect(isArcOneCleared(store)).toBe(true);
+    expect(farGridUnlocked(store)).toBe(true);
   });
 });

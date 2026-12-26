@@ -1,7 +1,7 @@
 import type { Cell, GameState, Grid, Ice, Mission, Program } from "../src/core/types";
 import { makeInitialState } from "../src/core/state/state";
 import { EQUIP_SLOTS, makeLoadout } from "../src/core/state/equipment";
-import { INITIAL_PWA_STATE } from "../src/core/pwa_manager";
+import { INITIAL_PWA_STATE } from "../src/platform/pwa_manager";
 import type { PreGameView } from "../src/renderer/pre_game_screen";
 
 export const mission: Mission = {

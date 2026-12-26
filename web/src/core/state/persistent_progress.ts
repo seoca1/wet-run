@@ -20,6 +20,7 @@
  */
 import type { FactionId, FactionScores } from "./faction_reputation";
 import { DEFAULT_FACTION_SCORES } from "./faction_reputation";
+import { safeGetJson, safeSetJson, type CoreStorage } from "../contract/storage";
 
 export interface PersistentProgress {
   /** Accumulated faction standing. Never reset to zero between runs. */
@@ -36,11 +37,12 @@ export const DEFAULT_PERSISTENT_PROGRESS: PersistentProgress = Object.freeze({
 /** Where the profile's meta progression lives between sessions. */
 export const PERSISTENT_PROGRESS_KEY = "wetrun_progress";
 
-/** Minimal storage port. `localStorage` satisfies it. */
-export interface ProgressStorage {
-  getItem(key: string): string | null;
-  setItem(key: string, value: string): void;
-}
+/** The storage port the meta progression is read through.
+ *
+ * @deprecated Use `CoreStorage` from `core/contract/storage.ts` — this alias
+ *   stays so existing importers keep working.
+ */
+export type ProgressStorage = CoreStorage;
 
 const FACTION_IDS: ReadonlyArray<FactionId> = ["hosaka", "maas", "sense_net", "ta"];
 
@@ -54,24 +56,19 @@ function clampScore(v: unknown): number {
 export function readPersistentProgress(
   storage: ProgressStorage | null | undefined,
 ): PersistentProgress {
-  if (!storage) return DEFAULT_PERSISTENT_PROGRESS;
-  try {
-    const raw = storage.getItem(PERSISTENT_PROGRESS_KEY);
-    if (raw === null) return DEFAULT_PERSISTENT_PROGRESS;
-    const parsed: unknown = JSON.parse(raw);
-    if (parsed === null || typeof parsed !== "object") return DEFAULT_PERSISTENT_PROGRESS;
-    const obj = parsed as Record<string, unknown>;
-    const scoresRaw =
-      obj.factionScores !== null && typeof obj.factionScores === "object"
-        ? (obj.factionScores as Record<string, unknown>)
-        : {};
-    const factionScores = {} as Record<FactionId, number>;
-    for (const f of FACTION_IDS) factionScores[f] = clampScore(scoresRaw[f]);
-    const contracts = Math.max(0, Math.floor(Number(obj.contractsCompleted) || 0));
-    return { factionScores: Object.freeze(factionScores), contractsCompleted: contracts };
-  } catch {
+  const parsed = safeGetJson(storage, PERSISTENT_PROGRESS_KEY);
+  if (parsed === undefined || parsed === null || typeof parsed !== "object") {
     return DEFAULT_PERSISTENT_PROGRESS;
   }
+  const obj = parsed as Record<string, unknown>;
+  const scoresRaw =
+    obj.factionScores !== null && typeof obj.factionScores === "object"
+      ? (obj.factionScores as Record<string, unknown>)
+      : {};
+  const factionScores = {} as Record<FactionId, number>;
+  for (const f of FACTION_IDS) factionScores[f] = clampScore(scoresRaw[f]);
+  const contracts = Math.max(0, Math.floor(Number(obj.contractsCompleted) || 0));
+  return { factionScores: Object.freeze(factionScores), contractsCompleted: contracts };
 }
 
 /** Persist the meta progression. Storage failure is silent (a convenience). */
@@ -79,18 +76,10 @@ export function writePersistentProgress(
   storage: ProgressStorage | null | undefined,
   progress: PersistentProgress,
 ): void {
-  if (!storage) return;
-  try {
-    storage.setItem(
-      PERSISTENT_PROGRESS_KEY,
-      JSON.stringify({
-        factionScores: progress.factionScores,
-        contractsCompleted: Math.max(0, Math.floor(progress.contractsCompleted)),
-      }),
-    );
-  } catch {
-    // Quota / private mode: the profile keeps its in-memory value only.
-  }
+  safeSetJson(storage, PERSISTENT_PROGRESS_KEY, {
+    factionScores: progress.factionScores,
+    contractsCompleted: Math.max(0, Math.floor(progress.contractsCompleted)),
+  });
 }
 
 /** One ICE difficulty step per this many completed contracts. */

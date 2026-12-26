@@ -145,6 +145,9 @@ Accepted — 한 번의 구현·한 번의 골든 재기록.
 
 **Notes**: `CONTRACT_TARGETS` 는 2026-11-17 bare 측정값 그대로다(러틴 게이트 아님).
 geared 기준 표는 `--gear T6` 로 별도 기록할 수 있다.
+**2026-12-16 갱신 (ADR-0379)**: geared 표가 **게이트**가 됐다 — `CONTRACT_TARGETS` 는 geared T6
+측정값(680 계약)으로 재기록되고 `scripts/wet_run_verify.py` 의 `1f_campaign` 게이트가 감시한다.
+본 ADR 의 결정 본문은 그대로다; 중반 난이도 신호는 `CONTRACT_FLOORS`(g3 80 · g4 50)로 살려 두었다.
 
 ## 영향 받는 항목
 

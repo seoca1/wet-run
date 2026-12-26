@@ -69,6 +69,10 @@ wet_run/
 - **업적**: 28개 업적 시스템
 - **PWA**: 오프라인 플레이 지원
 
+## 관련 프로젝트
+
+- [lingotype](../lingotype/README.md) — 외국어 타자 연습 게임 (자매 프로젝트)
+
 ## 라이선스
 
 MIT License

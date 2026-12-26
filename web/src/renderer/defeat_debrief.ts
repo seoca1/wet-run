@@ -9,7 +9,7 @@
  * title surfaces. All text is in the i18n dictionary (EN/KO).
  */
 import type { Grid } from "../core/types";
-import { makeGrid } from "../core/grid";
+import { makeGrid } from "./grid";
 import { t, type Language } from "../core/i18n";
 import type { DefeatDebrief, DefeatMaterial } from "../core/state/defeat_debrief";
 import { PALETTE } from "./palette";

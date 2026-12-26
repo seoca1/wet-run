@@ -1,6 +1,6 @@
 /** PWA controller — boots the browser event listeners that feed `PwaState`.
  *
- * The pure helpers in `core/pwa_manager.ts` (isStandalone, promptInstall,
+ * The pure helpers in `platform/pwa_manager.ts` (isStandalone, promptInstall,
  * applyUpdate, hasWaitingWorker, getOnlineStatus, isServiceWorkerRegistered)
  * stay as-is; this module is the *consumer* that wires them to the live DOM.
  *

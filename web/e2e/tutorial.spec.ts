@@ -45,7 +45,9 @@ test.describe("tutorial first-boot progression", () => {
     const a = page.locator("#wetrun-gamepad-root button", { hasText: "A" });
     for (let i = 0; i < 8 && (await active(page)); i += 1) {
       await a.first().click();
-      await page.waitForTimeout(200);
+      // The virtual pad's pointerdown gate drops a second press within 250 ms
+      // (src/input/touch.ts appendButton); stay clear of that window.
+      await page.waitForTimeout(350);
     }
     await expect.poll(() => active(page), { timeout: 8000 }).toBe(false);
   });
